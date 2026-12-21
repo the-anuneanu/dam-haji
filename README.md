@@ -9,12 +9,24 @@ Prototipe aplikasi untuk mendigitalkan proses DAM haji 1448 H / 2027 M yang dila
 | Cara | Langkah |
 |---|---|
 | Langsung di peramban | Buka situs GitHub Pages repositori ini (Settings → Pages), atau unduh `index.html` lalu buka di peramban. |
-| Server lokal | `npm start`, lalu buka http://localhost:3000 |
+| Server lokal | `npm start` (Node.js 18+, tanpa instal paket), lalu buka http://localhost:3000 |
+| VPS (dev & produksi) | Lihat [docs/DEPLOY.md](docs/DEPLOY.md) |
 | Uji otomatis | `npm install && npx playwright install chromium && npm test` |
 
 Jemaah contoh yang DAM-nya sudah selesai: nomor porsi `1100123456`, NIK `3372015503650002`. Nomor porsi 10 digit dan NIK 16 digit lain akan dibuatkan data Siskohat simulasi.
 
 Data tersimpan di peramban (localStorage). Tombol **Atur ulang data simulasi** di kaki halaman mengembalikan data awal.
+
+## Deploy ke VPS (PM2 + Nginx)
+
+Dua lingkungan di satu VPS, tanpa Docker atau Kubernetes, dengan deploy otomatis dari GitHub Actions:
+
+| Lingkungan | Alamat | Branch | PM2 | Port |
+|---|---|---|---|---|
+| Dev (dengan kata sandi) | https://dev.dam-haji.amalkan.com | `dev` | `sidam-dev` | 3001 |
+| Produksi | https://dam-haji.amalkan.com | `main` | `sidam-prod` | 3000 |
+
+Push ke `dev` men-deploy dev; push ke `main` men-deploy produksi. Panduan lengkap, termasuk DNS, setup VPS pertama kali, SSL, dan secrets GitHub, ada di [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Peran dan alur
 
@@ -70,9 +82,17 @@ Prinsip integrasi:
 ```
 index.html                  Prototipe (satu file, tanpa build)
 api/openapi.yaml            Kontrak API
+server.js                   Server Node.js tanpa dependensi untuk VPS
+ecosystem.config.js         Konfigurasi PM2 (nama & port dari .env)
+.env.*.example              Templat .env dev dan produksi
+deploy/nginx/               Nginx untuk dam-haji.amalkan.com dan dev.dam-haji.amalkan.com
+deploy/update.sh            Skrip deploy per lingkungan
+docs/DEPLOY.md              Panduan deploy VPS
 tests/e2e.mjs               Uji alur ujung-ke-ujung (Playwright)
+tests/server.mjs            Uji asap server.js
 .github/workflows/pages.yml Deploy ke GitHub Pages
 .github/workflows/test.yml  Uji otomatis di setiap push
+.github/workflows/deploy.yml Deploy otomatis ke VPS (dev & main)
 ```
 
 ## Catatan

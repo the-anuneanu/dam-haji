@@ -7,7 +7,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const url = pathToFileURL(path.join(root, "index.html")).href;
+// BASE_URL=http://127.0.0.1:3000/ untuk menguji lewat server.js; tanpa itu file dibuka langsung.
+const url = process.env.BASE_URL || pathToFileURL(path.join(root, "index.html")).href;
 const shots = path.join(root, "tests", "screenshots");
 mkdirSync(shots, { recursive: true });
 

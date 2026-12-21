@@ -1,23 +1,31 @@
 #!/usr/bin/env bash
-# Perbarui prototipe di VPS ke versi terbaru branch main, lalu reload PM2 tanpa downtime berarti.
-# Pakai: bash deploy/update.sh   (dijalankan dari folder repositori)
+# Perbarui satu lingkungan ke commit terbaru branch-nya, lalu reload PM2.
+# Pakai (dari folder deploy): bash deploy/update.sh main   -> produksi
+#                             bash deploy/update.sh dev    -> dev
+# Dipanggil otomatis oleh .github/workflows/deploy.yml.
 set -euo pipefail
+BRANCH="${1:?Sebutkan branch: main atau dev}"
 cd "$(dirname "$0")/.."
 
-echo "==> Ambil versi terbaru"
-git checkout main
-git pull --ff-only origin main
+[ -f .env ] || { echo "GAGAL: .env tidak ada di $(pwd). Salin dari .env.production.example atau .env.development.example."; exit 1; }
+PORT="$(grep -E '^PORT=' .env | cut -d= -f2)"
+APP_NAME="$(grep -E '^APP_NAME=' .env | cut -d= -f2)"
+
+echo "==> $APP_NAME: ambil versi terbaru branch $BRANCH"
+git fetch --prune origin "$BRANCH"
+git checkout -q "$BRANCH"
+git merge --ff-only "origin/$BRANCH"
+echo "    commit $(git rev-parse --short HEAD): $(git log -1 --pretty=%s)"
 
 mkdir -p logs
+echo "==> Reload PM2 ($APP_NAME)"
+pm2 startOrReload ecosystem.config.js --update-env
+pm2 save >/dev/null
 
-echo "==> Reload PM2"
-if pm2 describe sidam-haji >/dev/null 2>&1; then
-  pm2 reload ecosystem.config.js --env production --update-env
-else
-  pm2 start ecosystem.config.js --env production
-fi
-pm2 save
-
-echo "==> Cek kesehatan"
-sleep 1
-curl -fsS http://127.0.0.1:3000/healthz && echo
+echo "==> Cek kesehatan di port $PORT"
+for i in 1 2 3 4 5; do
+  if curl -fsS "http://127.0.0.1:$PORT/healthz"; then echo; exit 0; fi
+  sleep 2
+done
+echo "GAGAL: /healthz tidak menjawab. Lihat: pm2 logs $APP_NAME --lines 50"
+exit 1

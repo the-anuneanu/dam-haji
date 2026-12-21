@@ -1,0 +1,84 @@
+name: Deploy ke VPS
+
+# push ke dev  -> dev.dam-haji.amalkan.com (/var/www/sidam-dev, PM2 sidam-dev)
+# push ke main -> dam-haji.amalkan.com     (/var/www/sidam-prod, PM2 sidam-prod)
+# Secrets repositori: VPS_HOST, VPS_USER, VPS_SSH_KEY (wajib); VPS_PORT, VPS_KNOWN_HOSTS (disarankan).
+# Selama secrets belum diisi, langkah deploy dilewati dan workflow tetap hijau.
+
+on:
+  push:
+    branches: [main, dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm run test:server
+
+  deploy:
+    needs: check
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ github.ref_name == 'main' && 'production' || 'development' }}
+      url: ${{ github.ref_name == 'main' && 'https://dam-haji.amalkan.com' || 'https://dev.dam-haji.amalkan.com' }}
+    env:
+      BRANCH: ${{ github.ref_name }}
+      APP_DIR: ${{ github.ref_name == 'main' && '/var/www/sidam-prod' || '/var/www/sidam-dev' }}
+      SITE: ${{ github.ref_name == 'main' && 'https://dam-haji.amalkan.com' || 'https://dev.dam-haji.amalkan.com' }}
+      HAS_SECRETS: ${{ secrets.VPS_HOST != '' && secrets.VPS_USER != '' && secrets.VPS_SSH_KEY != '' }}
+    steps:
+      - name: Secrets belum diisi
+        if: env.HAS_SECRETS != 'true'
+        run: echo "::notice::Deploy dilewati karena VPS_HOST, VPS_USER, atau VPS_SSH_KEY belum diisi. Lihat docs/DEPLOY.md."
+
+      - name: Siapkan kunci SSH
+        if: env.HAS_SECRETS == 'true'
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT || '22' }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          if [ -n "$KNOWN_HOSTS" ]; then
+            printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            echo "::warning::VPS_KNOWN_HOSTS kosong; sidik jari server diambil dengan ssh-keyscan. Isi secret ini agar koneksi terverifikasi."
+            ssh-keyscan -p "$VPS_PORT" -H "$VPS_HOST" > ~/.ssh/known_hosts 2>/dev/null
+          fi
+
+      - name: Deploy ${{ github.ref_name }}
+        if: env.HAS_SECRETS == 'true'
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_PORT: ${{ secrets.VPS_PORT || '22' }}
+        run: |
+          ssh -i ~/.ssh/id_deploy -p "$VPS_PORT" -o StrictHostKeyChecking=yes -o BatchMode=yes \
+            "$VPS_USER@$VPS_HOST" "cd '$APP_DIR' && bash deploy/update.sh '$BRANCH'"
+
+      - name: Cek situs publik
+        if: env.HAS_SECRETS == 'true'
+        run: |
+          for i in 1 2 3 4 5; do
+            if out=$(curl -fsS "$SITE/healthz"); then
+              echo "$out"
+              echo "$out" | grep -q "\"commit\":\"${GITHUB_SHA::7}\"" || echo "::warning::Commit di server belum sama dengan ${GITHUB_SHA::7}"
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "::error::$SITE/healthz tidak menjawab"; exit 1

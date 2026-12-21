@@ -1,0 +1,197 @@
+# Deploy SiDAM Haji ke VPS: dev dan produksi
+
+Dua lingkungan di satu VPS, dijalankan PM2 di belakang Nginx. Tanpa Docker atau Kubernetes.
+
+| | Dev | Produksi |
+|---|---|---|
+| Alamat | https://dev.dam-haji.amalkan.com | https://dam-haji.amalkan.com |
+| Branch | `dev` | `main` |
+| Folder di VPS | `/var/www/sidam-dev` | `/var/www/sidam-prod` |
+| Aplikasi PM2 | `sidam-dev` | `sidam-prod` |
+| Port lokal | 3001 | 3000 |
+| Akses | Basic auth (kata sandi), tidak diindeks Google | Publik |
+| Penanda | Pita oranye "LINGKUNGAN DEVELOPMENT" di bawah layar | Tidak ada |
+
+```
+                       ┌── dev.dam-haji.amalkan.com ──▶ 127.0.0.1:3001  sidam-dev  (/var/www/sidam-dev,  branch dev)
+Internet ─443─▶ Nginx ─┤
+                       └── dam-haji.amalkan.com ──────▶ 127.0.0.1:3000  sidam-prod (/var/www/sidam-prod, branch main)
+
+git push dev  ─▶ GitHub Actions ─SSH─▶ /var/www/sidam-dev  : deploy/update.sh dev
+git push main ─▶ GitHub Actions ─SSH─▶ /var/www/sidam-prod : deploy/update.sh main
+```
+
+Alur kerja harian: kerjakan perubahan di branch fitur, gabungkan ke `dev` lalu cek di dev. Kalau sudah benar, gabungkan `dev` ke `main` dan produksi ikut ter-deploy.
+
+---
+
+## Yang perlu Anda lakukan sendiri
+
+Hanya tiga hal yang tidak bisa disiapkan dari repositori: **DNS**, **setup VPS pertama kali**, dan **secrets GitHub**. Lakukan berurutan.
+
+### Langkah 1. DNS (di pengelola domain amalkan.com)
+
+Tambahkan dua A record yang mengarah ke IP publik VPS:
+
+| Tipe | Nama | Nilai | TTL |
+|---|---|---|---|
+| A | `dam-haji` | IP VPS | 300 |
+| A | `dev.dam-haji` | IP VPS | 300 |
+
+Jika VPS punya IPv6, tambahkan juga AAAA record dengan nama yang sama. Jika DNS memakai Cloudflare, set ke **DNS only** (awan abu-abu) dulu sampai SSL terpasang.
+
+Cek dari komputer Anda, keduanya harus menampilkan IP VPS:
+
+```bash
+dig +short dam-haji.amalkan.com
+dig +short dev.dam-haji.amalkan.com
+```
+
+### Langkah 2. Setup VPS pertama kali (sekali saja)
+
+Masuk ke VPS lewat SSH sebagai pengguna yang punya `sudo`. Contoh untuk Ubuntu 22.04/24.04.
+
+**2a. Paket dasar**
+
+```bash
+sudo apt update && sudo apt install -y git nginx certbot python3-certbot-nginx apache2-utils curl
+curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+sudo apt install -y nodejs
+sudo npm install -g pm2
+sudo ufw allow OpenSSH && sudo ufw allow 'Nginx Full' && sudo ufw enable
+```
+
+**2b. Pengguna deploy**
+
+Aplikasi berjalan dengan pengguna `deploy`, bukan root. GitHub Actions juga masuk sebagai pengguna ini.
+
+```bash
+sudo adduser --disabled-password --gecos "" deploy
+sudo mkdir -p /var/www/sidam-prod /var/www/sidam-dev
+sudo chown deploy:deploy /var/www/sidam-prod /var/www/sidam-dev
+```
+
+**2c. Kunci SSH untuk GitHub Actions**
+
+```bash
+sudo -u deploy bash -c 'mkdir -p ~/.ssh && chmod 700 ~/.ssh && ssh-keygen -t ed25519 -N "" -C "github-actions-dam-haji" -f ~/.ssh/gha_deploy && cat ~/.ssh/gha_deploy.pub >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys'
+sudo cat /home/deploy/.ssh/gha_deploy     # isi ini nanti untuk secret VPS_SSH_KEY
+```
+
+Simpan isi kunci privat dengan aman, lalu hapus berkasnya dari VPS setelah dimasukkan ke GitHub: `sudo rm /home/deploy/.ssh/gha_deploy`.
+
+**2d. Ambil kode untuk kedua lingkungan**
+
+```bash
+sudo -iu deploy
+git clone -b main https://github.com/the-anuneanu/dam-haji.git /var/www/sidam-prod
+git clone -b dev  https://github.com/the-anuneanu/dam-haji.git /var/www/sidam-dev
+cp /var/www/sidam-prod/.env.production.example  /var/www/sidam-prod/.env
+cp /var/www/sidam-dev/.env.development.example  /var/www/sidam-dev/.env
+```
+
+Jika repositori privat, buat [deploy key](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/managing-deploy-keys) read-only untuk pengguna `deploy`, lalu clone lewat `git@github.com:the-anuneanu/dam-haji.git`.
+
+**2e. Jalankan dengan PM2**
+
+```bash
+cd /var/www/sidam-prod && bash deploy/update.sh main
+cd /var/www/sidam-dev  && bash deploy/update.sh dev
+pm2 status                 # sidam-prod dan sidam-dev harus "online"
+pm2 startup                # salin dan jalankan perintah "sudo env PATH=..." yang dicetak
+pm2 save
+pm2 install pm2-logrotate  # rotasi log otomatis
+exit                       # kembali ke pengguna sudo
+```
+
+**2f. Nginx dan kata sandi dev**
+
+```bash
+sudo cp /var/www/sidam-prod/deploy/nginx/dam-haji.amalkan.com.conf     /etc/nginx/sites-available/
+sudo cp /var/www/sidam-prod/deploy/nginx/dev.dam-haji.amalkan.com.conf /etc/nginx/sites-available/
+sudo ln -s /etc/nginx/sites-available/dam-haji.amalkan.com.conf     /etc/nginx/sites-enabled/
+sudo ln -s /etc/nginx/sites-available/dev.dam-haji.amalkan.com.conf /etc/nginx/sites-enabled/
+sudo htpasswd -c /etc/nginx/.htpasswd-sidam-dev tim     # ganti "tim" dengan nama pengguna; tambah orang lain tanpa -c
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+**2g. SSL Let's Encrypt untuk kedua subdomain**
+
+Setelah DNS dari Langkah 1 aktif:
+
+```bash
+sudo certbot --nginx -d dam-haji.amalkan.com -d dev.dam-haji.amalkan.com --redirect -m EMAIL-ANDA --agree-tos
+sudo certbot renew --dry-run
+```
+
+Certbot menambahkan blok HTTPS dan redirect HTTP ke HTTPS di kedua berkas Nginx. Perpanjangan berjalan otomatis.
+
+Cek: buka https://dam-haji.amalkan.com dan https://dev.dam-haji.amalkan.com (yang dev akan meminta kata sandi).
+
+### Langkah 3. Secrets GitHub
+
+Buka **GitHub → repositori dam-haji → Settings → Secrets and variables → Actions → New repository secret**, lalu isi:
+
+| Secret | Isi | Wajib |
+|---|---|---|
+| `VPS_HOST` | IP publik VPS atau hostname-nya | Ya |
+| `VPS_USER` | `deploy` | Ya |
+| `VPS_SSH_KEY` | Seluruh isi `/home/deploy/.ssh/gha_deploy` dari Langkah 2c, termasuk baris `-----BEGIN ...` dan `-----END ...` | Ya |
+| `VPS_PORT` | Port SSH jika bukan 22 | Tidak |
+| `VPS_KNOWN_HOSTS` | Hasil `ssh-keyscan -H IP-VPS` yang dijalankan dari komputer Anda | Disarankan |
+
+Tanpa `VPS_KNOWN_HOSTS`, workflow tetap jalan tetapi mempercayai sidik jari server apa adanya dan memberi peringatan.
+
+Selama tiga secret wajib belum diisi, workflow **Deploy ke VPS** tetap hijau dan hanya memberi catatan bahwa deploy dilewati.
+
+**Opsional, persetujuan sebelum produksi:** di **Settings → Environments → production**, centang *Required reviewers* dan pilih diri Anda. Setiap deploy ke produksi akan menunggu persetujuan Anda, sedangkan dev tetap otomatis.
+
+### Langkah 4. Uji deploy otomatis
+
+```bash
+git checkout dev
+git commit --allow-empty -m "uji deploy dev"   # atau perubahan kecil apa pun
+git push origin dev
+```
+
+Buka tab **Actions** di GitHub. Workflow *Deploy ke VPS* harus hijau, dan https://dev.dam-haji.amalkan.com/healthz menampilkan commit terbaru. Lakukan hal yang sama di `main` untuk produksi.
+
+---
+
+## Referensi
+
+### Berkas terkait
+
+| Berkas | Fungsi |
+|---|---|
+| `server.js` | Server Node.js tanpa dependensi. Membaca `.env`, melayani aplikasi, `api/openapi.yaml`, dan `/healthz` |
+| `ecosystem.config.js` | Satu konfigurasi PM2 untuk kedua lingkungan; nama dan port diambil dari `.env` di folder masing-masing |
+| `.env.production.example`, `.env.development.example` | Templat `.env` per lingkungan. `.env` asli tidak masuk Git |
+| `deploy/nginx/*.conf` | Server block Nginx per subdomain |
+| `deploy/update.sh` | Tarik branch, reload PM2, cek `/healthz`. Dipakai manual maupun oleh workflow |
+| `.github/workflows/deploy.yml` | Deploy otomatis saat push ke `dev` atau `main` |
+
+### Perintah sehari-hari (sebagai pengguna `deploy`)
+
+| Perlu | Perintah |
+|---|---|
+| Status kedua lingkungan | `pm2 status` |
+| Log | `pm2 logs sidam-prod` atau `pm2 logs sidam-dev` |
+| Deploy manual | `cd /var/www/sidam-dev && bash deploy/update.sh dev` |
+| Restart | `pm2 reload sidam-prod` |
+| Versi yang sedang jalan | `curl -s localhost:3000/healthz` |
+
+### Kembali ke versi sebelumnya (rollback)
+
+Cara paling aman adalah membatalkan commit di GitHub lalu push, sehingga workflow men-deploy ulang:
+
+```bash
+git revert <commit> && git push origin main
+```
+
+Darurat langsung di VPS: `cd /var/www/sidam-prod && git checkout <commit-lama> && pm2 reload sidam-prod`. Setelah itu perbaiki `main`, karena deploy berikutnya akan kembali ke ujung `main`.
+
+### Catatan
+
+- Prototipe menyimpan data di peramban pengguna (localStorage), jadi dev dan produksi tidak berbagi data. Database dan backend nyata akan menambah `.env` (kredensial database, kunci API) per lingkungan; struktur ini sudah menyiapkannya.
+- GitHub Pages tetap men-deploy `main` sebagai cadangan pratinjau statis.

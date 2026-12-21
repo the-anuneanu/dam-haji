@@ -10,7 +10,7 @@ Prototipe aplikasi untuk mendigitalkan proses DAM haji 1448 H / 2027 M yang dila
 |---|---|
 | Langsung di peramban | Buka situs GitHub Pages repositori ini (Settings → Pages), atau unduh `index.html` lalu buka di peramban. |
 | Server lokal | `npm start` (Node.js 18+, tanpa instal paket), lalu buka http://localhost:3000 |
-| VPS dengan PM2 | Lihat [Deploy ke VPS (PM2 + Nginx)](#deploy-ke-vps-pm2--nginx) |
+| VPS (dev & produksi) | Lihat [docs/DEPLOY.md](docs/DEPLOY.md) |
 | Uji otomatis | `npm install && npx playwright install chromium && npm test` |
 
 Jemaah contoh yang DAM-nya sudah selesai: nomor porsi `1100123456`, NIK `3372015503650002`. Nomor porsi 10 digit dan NIK 16 digit lain akan dibuatkan data Siskohat simulasi.
@@ -19,86 +19,14 @@ Data tersimpan di peramban (localStorage). Tombol **Atur ulang data simulasi** d
 
 ## Deploy ke VPS (PM2 + Nginx)
 
-Tanpa Docker atau Kubernetes. `server.js` adalah server Node.js tanpa dependensi yang hanya melayani `index.html`, `api/openapi.yaml`, dan `/healthz`. PM2 menjaganya tetap hidup, dan Nginx menjadi pintu masuk HTTPS.
+Dua lingkungan di satu VPS, tanpa Docker atau Kubernetes, dengan deploy otomatis dari GitHub Actions:
 
-```
-Internet ──443──▶ Nginx (SSL Let's Encrypt) ──▶ 127.0.0.1:3000 server.js ◀── PM2
-```
+| Lingkungan | Alamat | Branch | PM2 | Port |
+|---|---|---|---|---|
+| Dev (dengan kata sandi) | https://dev.dam-haji.amalkan.com | `dev` | `sidam-dev` | 3001 |
+| Produksi | https://dam-haji.amalkan.com | `main` | `sidam-prod` | 3000 |
 
-Contoh di bawah untuk Ubuntu 22.04/24.04 dan domain `dam.contoh.id`. Ganti dengan domain Anda, dan arahkan DNS A record domain itu ke IP VPS lebih dulu.
-
-### 1. Siapkan server (sekali saja)
-
-```bash
-sudo apt update && sudo apt install -y git nginx certbot python3-certbot-nginx
-curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
-sudo apt install -y nodejs
-sudo npm install -g pm2
-
-# Firewall: hanya SSH dan web
-sudo ufw allow OpenSSH && sudo ufw allow 'Nginx Full' && sudo ufw enable
-```
-
-Disarankan menjalankan aplikasi dengan pengguna biasa, bukan root:
-
-```bash
-sudo adduser --disabled-password --gecos "" sidam
-sudo su - sidam
-```
-
-### 2. Ambil kode dan jalankan dengan PM2
-
-```bash
-git clone https://github.com/the-anuneanu/dam-haji.git
-cd dam-haji
-mkdir -p logs
-pm2 start ecosystem.config.js --env production
-pm2 save
-curl http://127.0.0.1:3000/healthz      # {"status":"ok",...}
-```
-
-Agar PM2 hidup lagi setelah VPS restart, jalankan `pm2 startup`, lalu salin dan jalankan perintah `sudo env PATH=...` yang dicetaknya.
-
-Repositori ini privat? Pakai [deploy key](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/managing-deploy-keys) read-only dan clone lewat `git@github.com:the-anuneanu/dam-haji.git`.
-
-### 3. Pasang Nginx
-
-```bash
-# sebagai pengguna dengan sudo
-sudo cp /home/sidam/dam-haji/deploy/nginx/sidam-haji.conf /etc/nginx/sites-available/sidam-haji
-sudo sed -i 's/dam.contoh.id/DOMAIN-ANDA/' /etc/nginx/sites-available/sidam-haji
-sudo ln -s /etc/nginx/sites-available/sidam-haji /etc/nginx/sites-enabled/
-sudo nginx -t && sudo systemctl reload nginx
-```
-
-### 4. Pasang SSL Let's Encrypt
-
-```bash
-sudo certbot --nginx -d DOMAIN-ANDA --redirect -m email-anda@contoh.id --agree-tos
-sudo certbot renew --dry-run            # pastikan perpanjangan otomatis jalan
-```
-
-Certbot menambahkan blok HTTPS dan redirect dari HTTP ke konfigurasi Nginx. Sertifikat diperpanjang otomatis oleh timer systemd.
-
-### 5. Memperbarui ke versi terbaru
-
-```bash
-cd ~/dam-haji && bash deploy/update.sh
-```
-
-Skrip ini menarik `main` (`git pull --ff-only`), me-reload PM2, menyimpan daftar proses, lalu mengecek `/healthz`.
-
-### Perintah PM2 sehari-hari
-
-| Perlu | Perintah |
-|---|---|
-| Status | `pm2 status` |
-| Log langsung | `pm2 logs sidam-haji` |
-| Restart | `pm2 reload sidam-haji` |
-| Pemakaian CPU/memori | `pm2 monit` |
-| Rotasi log | `pm2 install pm2-logrotate` |
-
-Port dan alamat bisa diubah lewat `env_production` di `ecosystem.config.js` (`PORT`, `HOST`). Biarkan `HOST` di `127.0.0.1` agar aplikasi hanya bisa diakses lewat Nginx.
+Push ke `dev` men-deploy dev; push ke `main` men-deploy produksi. Panduan lengkap, termasuk DNS, setup VPS pertama kali, SSL, dan secrets GitHub, ada di [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Peran dan alur
 
@@ -155,13 +83,16 @@ Prinsip integrasi:
 index.html                  Prototipe (satu file, tanpa build)
 api/openapi.yaml            Kontrak API
 server.js                   Server Node.js tanpa dependensi untuk VPS
-ecosystem.config.js         Konfigurasi PM2
-deploy/nginx/               Contoh konfigurasi Nginx reverse proxy
-deploy/update.sh            Skrip pembaruan di VPS
+ecosystem.config.js         Konfigurasi PM2 (nama & port dari .env)
+.env.*.example              Templat .env dev dan produksi
+deploy/nginx/               Nginx untuk dam-haji.amalkan.com dan dev.dam-haji.amalkan.com
+deploy/update.sh            Skrip deploy per lingkungan
+docs/DEPLOY.md              Panduan deploy VPS
 tests/e2e.mjs               Uji alur ujung-ke-ujung (Playwright)
 tests/server.mjs            Uji asap server.js
 .github/workflows/pages.yml Deploy ke GitHub Pages
 .github/workflows/test.yml  Uji otomatis di setiap push
+.github/workflows/deploy.yml Deploy otomatis ke VPS (dev & main)
 ```
 
 ## Catatan

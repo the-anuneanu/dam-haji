@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prototipe SiDAM Haji</title>
+<meta name="claude:search" content="Prototipe aplikasi digital untuk pendaftaran, pembayaran, penyembelihan dan penyaluran DAM haji di Indonesia. Pengguna berpindah peran antara jemaah, bank penerima, lembaga amil zakat dan Kementerian untuk mencoba alur lengkap dengan data simulasi. Tampil sebagai ponsel aplikasi jemaah, panel operasional, dasbor pemantauan dan katalog API.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d1517);--ink:light-dark(#141a1c,#eaf0f1);--mut:light-dark(#5a666a,#9aa9ad);
+--pri:light-dark(#0b4f57,#0b4f57);--pri2:light-dark(#0b4f57,#6cc7cf);--acc:#f0a531;--soft:light-dark(#eef4f4,#162427);
+--line:light-dark(#dbe4e5,#263539);--card:light-dark(#ffffff,#121d20);--ok:light-dark(#0f7a4a,#5fd39a);--bad:light-dark(#b42318,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0 0 .4em}
+h1{font-size:clamp(30px,4vw,46px);font-weight:800;letter-spacing:-.02em}
+h2{font-size:clamp(22px,2.4vw,28px);font-weight:800}
+h3{font-size:17px;font-weight:700}
+p{margin:0 0 .8em}
+a{color:inherit}
+button,input,select,textarea{font:inherit;font-size:16px}
+button{cursor:pointer;border:0;border-radius:12px;padding:0 16px;min-height:44px;font-weight:700;background:var(--pri);color:#fff}
+button.sec{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+button.acc{background:var(--acc);color:#1c1406}
+button.sm{min-height:36px;padding:0 12px;font-size:14px;border-radius:10px}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select,textarea{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--card);color:var(--ink)}
+label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--pri);color:#fff;padding:14px max(5vw,16px) 0}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;margin-right:auto}
+.brand small{font-weight:500;font-size:13px;opacity:.8}
+nav{display:flex;gap:4px;overflow-x:auto;width:100%}
+nav a{flex:none;text-decoration:none;padding:12px 16px;border-radius:12px 12px 0 0;font-weight:700;font-size:15px;color:#d5e9ea}
+nav a.on{background:var(--bg);color:var(--ink)}
+.proto{font-size:13px;background:#ffffff22;padding:4px 10px;border-radius:99px}
+.grid{display:grid;gap:20px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:16px 0 24px}
+.kpi{background:var(--soft);border-radius:16px;padding:16px}
+.kpi b{display:block;overflow-wrap:anywhere;font-size:clamp(22px,2.4vw,30px);font-weight:800;line-height:1.1}
+.kpi span{font-size:14px;color:var(--mut)}
+.kpi.hi{background:var(--pri);color:#fff}.kpi.hi span{color:#cfe7e9}
+.mut{color:var(--mut)}.small{font-size:14px}
+.chip{display:inline-block;font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--soft);white-space:nowrap}
+.s0{background:#fde7c4;color:#6b4200}.s1{background:#dcebfb;color:#0b3c6e}.s2{background:#e6e0fb;color:#3b2a7a}.s3{background:#d9f1ef;color:#0b4f57}.s4{background:#fbe0dc;color:#7a1f12}.s5{background:#d6f2e2;color:#0b5a36}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:13px;color:var(--mut);font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.sp{margin-left:auto}
+.bar{height:12px;background:var(--soft);border-radius:99px;overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.two{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+/* jemaah */
+.jm{background:var(--soft)}
+.jgrid{display:grid;grid-template-columns:360px minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:start}
+@media(max-width:820px){.jgrid{grid-template-columns:minmax(0,1fr)}.phone{margin:0 auto}}
+.phone{width:min(360px,100%);background:#0f1517;border-radius:44px;padding:12px;box-shadow:0 30px 60px -20px #0b4f5766,inset 0 0 0 2px #2c3a3d}
+.scr{background:#fff;color:#141a1c;border-radius:34px;height:700px;overflow-y:auto;position:relative;color-scheme:light}
+.scr input,.scr select{background:#fff;color:#141a1c;border-color:#d4dcdd}
+.sbar{display:flex;justify-content:space-between;font-size:13px;font-weight:700;padding:12px 24px 4px}
+.ah{background:var(--pri);color:#fff;padding:14px 20px 18px}
+.ah h3{margin:0;font-size:18px}.ah p{margin:2px 0 0;font-size:13px;opacity:.85}
+.pb{padding:16px 20px 24px}
+.dots{display:flex;gap:6px;margin-top:10px}.dots i{flex:1;height:4px;border-radius:9px;background:#ffffff40}.dots i.on{background:var(--acc)}
+.box{border:1px solid #dbe4e5;border-radius:14px;padding:12px 14px;margin:10px 0;font-size:14px}
+.box dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:0}.box dt{color:#5a666a}.box dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.opt{display:flex;gap:10px;align-items:center;border:1px solid #dbe4e5;border-radius:12px;padding:10px 12px;margin:6px 0;font-size:14px;font-weight:600;cursor:pointer;min-height:44px}
+.opt input{width:20px;min-height:20px;flex:none;accent-color:#0b4f57}
+.opt:has(input:checked){border-color:#0b4f57;background:#eef4f4}
+.scr button{width:100%;margin-top:14px}
+.err{color:#b42318;font-size:14px;margin-top:8px}
+.otp{background:#e7f8ec;border:1px solid #b6e3c4;border-radius:12px;padding:10px 12px;font-size:14px;margin-top:10px}
+canvas.sig{width:100%;height:120px;border:1px dashed #9aa9ad;border-radius:12px;touch-action:none;background:#fbfcfc;display:block}
+.va{font-size:24px;font-weight:800;letter-spacing:.04em;text-align:center;background:#eef4f4;border-radius:14px;padding:14px;margin:8px 0}
+.tl{list-style:none;margin:10px 0;padding:0}
+.tl li{position:relative;padding:0 0 16px 28px;font-size:14px}
+.tl li::before{content:"";position:absolute;left:5px;top:4px;width:12px;height:12px;border-radius:50%;background:#dbe4e5}
+.tl li::after{content:"";position:absolute;left:10px;top:18px;bottom:0;width:2px;background:#dbe4e5}
+.tl li:last-child::after{display:none}
+.tl li.d::before{background:#0b4f57}.tl li.d::after{background:#0b4f57}
+.tl li.c::before{background:var(--acc);box-shadow:0 0 0 4px #f0a53140}
+.tl b{display:block}.tl span{color:#5a666a;font-size:13px}
+.foto{width:100%;border-radius:12px;display:block;aspect-ratio:4/3;object-fit:cover;background:#eef4f4}
+.wa{background:#e9f7ef;border-radius:12px;padding:8px 12px;margin:6px 0;font-size:13px}
+.wa b{color:#0b5a36}
+.steps{list-style:none;padding:0;margin:18px 0;display:grid;gap:8px}
+.steps li{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.steps li.on{border-color:var(--pri2);box-shadow:0 0 0 2px var(--pri2) inset}
+.steps li.dn{opacity:.65}
+.steps em{font-style:normal;flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--soft);font-weight:800;font-size:14px}
+.steps li.on em{background:var(--acc);color:#1c1406}
+.steps p{margin:0;font-size:14px;color:var(--mut)}
+.hint{font-size:14px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:10px;padding:10px 14px}
+/* dialog */
+dialog{border:0;border-radius:20px;padding:0;width:min(520px,calc(100vw - 24px));background:var(--card);color:var(--ink);max-height:90vh}
+dialog::backdrop{background:#0008}
+dialog form{padding:20px}
+.dlgbtn{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#141a1c;color:#fff;padding:12px 18px;border-radius:12px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:calc(100vw - 32px);z-index:9}
+#toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+.log{font:13px/1.5 ui-monospace,Menlo,monospace;background:var(--soft);border-radius:12px;padding:10px;max-height:420px;overflow:auto}
+.log div{padding:6px 4px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.m{display:inline-block;min-width:46px;font-weight:700}
+.m.GET{color:var(--ok)}.m.POST{color:#c27a00}
+.hash{font:12px ui-monospace,Menlo,monospace;color:var(--mut)}
+.ok{color:var(--ok);font-weight:700}.bad{color:var(--bad);font-weight:700}
+.cert{border:2px solid #0b4f57;border-radius:16px;padding:20px;text-align:center;background:#fff;color:#141a1c}
+.cert h2{color:#0b4f57}
+.qr{width:120px;height:120px;margin:10px auto;display:block}
+footer{background:var(--pri);color:#d5e9ea;font-size:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:112px;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:104px;margin-inline-start:-112px;white-space:normal;color:var(--mut);font-size:12px}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="brand"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="3" y="3" width="24" height="24" rx="7" fill="#f0a531"/><path d="M9 16l4 4 8-10" stroke="#0b4f57" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>SiDAM Haji <small>1448 H / 2027 M</small></div>
+  <span class="proto">Prototipe · semua data simulasi</span>
+  <nav id="nav">
+    <a href="#jemaah">Jemaah</a><a href="#bank">Bank penerima</a><a href="#laz">LAZ pelaksana</a><a href="#kementerian">Kementerian</a><a href="#api">API &amp; integrasi</a>
+  </nav>
+</div></header>
+<main id="v"></main>
+<footer class="band"><div class="wrap row">
+  <span>SiDAM Haji, prototipe penyedia solusi. Integrasi Siskohat, core banking, dan WhatsApp masih disimulasikan.</span>
+  <button class="sec sm sp" id="reset" type="button">Atur ulang data simulasi</button>
+</div></footer>
+<dialog id="dlg"><form id="dlgf" method="dialog"></form></dialog>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const LAZ=["Badan Amil Zakat Nasional (BAZNAS)","LAZISKU KB PII","LAZNAS IKADI","LAZNAS Al-Washliyah","LAZIS Muhammadiyah (LAZISMU)","LAZNAS Al-Irsyad","LAZNAS Baitul Maal Hidayatullah (BMH)","LAZNAS Dewan Dakwah Islamiyah Indonesia","LAZNAS Wadah Inspirasi Zakat","LAZNAS Syarikat Islam","LAZ Nurul Hayat"];
+const SH=["BAZNAS","LAZISKU KB PII","IKADI","Al-Washliyah","LAZISMU","Al-Irsyad","BMH","Dewan Dakwah","Wadah Inspirasi Zakat","Syarikat Islam","Nurul Hayat"];
+const NOM=3500000;
+const ST=["Menunggu pembayaran","Lunas","Dana diteruskan ke LAZ","Hewan dialokasikan","Disembelih","Daging disalurkan"];
+const STD=["Virtual account terbit, menunggu dana masuk","Dana diterima bank penerima","Bank meneruskan dana ke rekening LAZ","LAZ menetapkan hewan dan nomor eartag","Penyembelihan tercatat dengan foto, waktu, dan GPS","Daging diterima mustahik di daerah"];
+const EMB=[["SOC","Solo",-7.57,110.82],["SUB","Surabaya",-7.25,112.75],["JKG","Jakarta",-6.29,106.89],["KNO","Medan",3.59,98.67],["UPG","Makassar",-5.14,119.42],["BTH","Batam",1.05,104.03],["PDG","Padang",-.95,100.35],["LOP","Lombok",-8.58,116.1],["BDJ","Banjarmasin",-3.32,114.59],["BPN","Balikpapan",-1.24,116.85]];
+const FN=["Ahmad","Siti","Muhammad","Nur","Abdul","Sri","Hasan","Aminah","Rahmat","Fatimah","Bambang","Dewi","Yusuf","Khadijah","Agus","Halimah","Ridwan","Zainab","Hendra","Maryam","Syamsul","Rohani","Imam","Sumarni"];
+const LN=["Hidayat","Rahmawati","Saputra","Wahyuni","Syahputra","Lestari","Nasution","Hasibuan","Pratama","Kurniasih","Harahap","Setiawan","Daeng Matona","Sulistyowati","Hamid","Ningsih","Siregar","Rauf"];
+const JURU=["Ust. Mahmud","Pak Darto","Ust. Fauzan","Pak Ilyas","Ust. Rizal","Pak Sukri"];
+const PET=["Kelompok Ternak Barokah","Peternakan Mitra Umat","KUD Ternak Sejahtera","Peternak Binaan LAZ"];
+const DESA=["Desa Sukamaju","Kel. Karangrejo","Desa Tanjung Harapan","Desa Air Bening","Kampung Baru","Desa Sumber Rejeki","Kel. Pasar Lama"];
+const KEY="sidam-proto-v1";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rpS=n=>n>=1e9?"Rp"+(n/1e9).toLocaleString("id-ID",{maximumFractionDigits:2})+" M":"Rp"+(n/1e6).toLocaleString("id-ID",{maximumFractionDigits:1})+" jt";
+const rp=n=>"Rp"+Math.round(n).toLocaleString("id-ID");
+const num=n=>n.toLocaleString("id-ID");
+const fT=t=>t?new Date(t).toLocaleString("id-ID",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}):"";
+const fnv=s=>{let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0}return h.toString(16).padStart(8,"0")};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let S,wz;
+
+function mul(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function d(y,m,dd,h,mi){return new Date(y,m-1,dd,h,mi).getTime()}
+
+function seed(){
+  const r=mul(1448),pick=a=>a[Math.floor(r()*a.length)];
+  const st={recs:[],audit:[],log:[],wa:{},win:"2027-05-16",sim:"2027-05-19",seq:0,me:null,tamper:false};
+  const ev=[];
+  for(let i=0;i<64;i++){
+    const e=Math.floor(r()*EMB.length),laz=Math.floor(r()*r()*11.99)%11;
+    const roll=r();const s=roll<.1?0:roll<.25?1:roll<.42?2:roll<.6?3:roll<.8?4:5;
+    const t0=d(2027,2+Math.floor(r()*2),1+Math.floor(r()*27),8+Math.floor(r()*10),Math.floor(r()*60));
+    const rec={id:"DAM48-"+String(++st.seq).padStart(6,"0"),porsi:String(1100000000+Math.floor(r()*899999999)),nik:"3"+String(Math.floor(r()*1e15)).padStart(15,"0"),
+      nama:pick(FN)+" "+pick(LN),emb:e,kloter:EMB[e][0]+"-"+String(1+Math.floor(r()*40)).padStart(2,"0"),rek:"7"+String(Math.floor(r()*1e9)).padStart(9,"0"),hp:"0812"+String(Math.floor(r()*1e8)).padStart(8,"0"),
+      laz,status:s,va:"9884"+String(Math.floor(r()*1e12)).padStart(12,"0"),t:[t0],sig:true,sample:true};
+    ev.push([t0,"Jemaah","Pendaftaran DAM & tanda tangan elektronik",rec.id]);
+    if(s>=1){rec.t[1]=s===1?d(2027,5,3+Math.floor(r()*15),9+Math.floor(r()*8),Math.floor(r()*60)):t0+864e5*(1+Math.floor(r()*5));ev.push([rec.t[1],"Bank","Pembayaran lunas "+rp(NOM),rec.id])}
+    if(s>=2){rec.t[2]=d(2027,5,2+Math.floor(r()*6),10,0);rec.dana="TRF-"+SH[laz].slice(0,3).toUpperCase()+"-"+(1000+Math.floor(r()*9000));ev.push([rec.t[2],"Bank","Dana diteruskan ke "+SH[laz]+" ("+rec.dana+")",rec.id])}
+    if(s>=3){rec.t[3]=d(2027,5,12+Math.floor(r()*3),9,Math.floor(r()*60));rec.hewan={tag:"ET-"+String(100000+Math.floor(r()*899999)),jenis:r()<.6?"Kambing":"Domba",pet:pick(PET)};ev.push([rec.t[3],SH[laz],"Hewan "+rec.hewan.tag+" dialokasikan",rec.id])}
+    if(s>=4){rec.t[4]=d(2027,5,16+Math.floor(r()*2),7+Math.floor(r()*4),Math.floor(r()*60));const c=EMB[e];rec.sem={juru:pick(JURU),lat:+(c[2]+(r()-.5)*.2).toFixed(5),lng:+(c[3]+(r()-.5)*.2).toFixed(5),lok:"RPH "+c[1]};ev.push([rec.t[4],SH[laz],"Penyembelihan "+rec.hewan.tag+" (foto+GPS)",rec.id])}
+    if(s>=5){rec.t[5]=rec.t[4]+3600e3*(3+Math.floor(r()*20));rec.sal={desa:pick(DESA)+", "+EMB[e][1],kk:3+Math.floor(r()*8)};ev.push([rec.t[5],SH[laz],"Daging disalurkan ke "+rec.sal.kk+" KK",rec.id])}
+    st.recs.push(rec);
+  }
+  // one known demo jemaah, fully completed
+  const demo=st.recs.find(x=>x.status===5);demo.nama="Siti Aminah Rahmawati";demo.porsi="1100123456";demo.nik="3372015503650002";
+  ev.sort((a,b)=>a[0]-b[0]).forEach(x=>pushAudit(st,...x));
+  return st;
+}
+function pushAudit(st,t,actor,act,ref){const prev=st.audit.length?st.audit[st.audit.length-1].h:"00000000";st.audit.push({t,actor,act,ref,h:fnv(prev+JSON.stringify([t,actor,act,ref]))})}
+function verify(){let prev="00000000";for(let i=0;i<S.audit.length;i++){const a=S.audit[i];if(fnv(prev+JSON.stringify([a.t,a.actor,a.act,a.ref]))!==a.h)return i;prev=a.h}return -1}
+function now(){const n=new Date(),[y,m,dd]=S.sim.split("-").map(Number);return new Date(y,m-1,dd,n.getHours(),n.getMinutes(),n.getSeconds()).getTime()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){try{localStorage.setItem(KEY,JSON.stringify(strip()))}catch(e2){}}}
+function strip(){return {...S,recs:S.recs.map(r=>r.sem&&r.sem.foto?{...r,sem:{...r.sem,foto:null}}:r)}}
+function load(){try{const x=JSON.parse(localStorage.getItem(KEY));return x&&x.recs?x:null}catch(e){return null}}
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("on"),2600)}
+function wa(id,msg){(S.wa[id]=S.wa[id]||[]).unshift({t:now(),msg});api("POST","/v1/notifications/whatsapp",{to:"jemaah:"+id,template:"dam_status"},()=>({queued:true}),true)}
+function setSt(r,s,actor,act){r.status=s;r.t[s]=now();pushAudit(S,r.t[s],actor,act,r.id);wa(r.id,ST[s]+": "+act)}
+
+/* ---------- mock API layer ---------- */
+async function api(method,path,req,fn,quiet){
+  const t0=performance.now();if(!quiet)await sleep(250+Math.random()*350);
+  let res,code=200;try{res=fn()}catch(e){res={error:e.message};code=422}
+  S.log.unshift({t:Date.now(),method,path,code,ms:Math.round(performance.now()-t0),req,res});S.log.length=Math.min(S.log.length,80);
+  save();if(code!==200)throw new Error(res.error);return res;
+}
+function siskohat(porsi,nik){
+  const ex=S.recs.find(r=>r.porsi===porsi);
+  if(ex){if(ex.nik!==nik)throw new Error("NIK tidak cocok dengan nomor porsi");return {registered:true,id:ex.id}}
+  const r=mul(+porsi.slice(-6)+ +nik.slice(-4)),e=Math.floor(r()*EMB.length);
+  return {registered:false,porsi,nik,nama:FN[Math.floor(r()*FN.length)]+" "+LN[Math.floor(r()*LN.length)],emb:e,kloter:EMB[e][0]+"-"+String(1+Math.floor(r()*40)).padStart(2,"0"),tahun:"1448 H / 2027 M",status_pelunasan_bipih:"LUNAS"};
+}
+
+/* ---------- views ---------- */
+const V={jemaah,bank,laz,kementerian,api:apiView};
+function route(){let h=location.hash.slice(1);if(!V[h])h="jemaah";document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("on",a.hash==="#"+h));V[h]();}
+
+/* JEMAAH */
+const WZ=["Masuk dengan nomor porsi","Lengkapi rekening & kontak","Pilih LAZ pelaksana","Pernyataan & tanda tangan","Bayar Rp3.500.000","Pantau sampai daging tersalur"];
+const WZD=["Data jemaah ditarik dari Siskohat, jadi tidak ada salah ketik nama, NIK, atau kloter.","Rekening bank dipakai untuk autodebet. Nomor HP untuk OTP dan notifikasi WhatsApp.","Satu dari 11 LAZ resmi yang ditunjuk Kementerian Haji & Umrah.","Pernyataan formulir bagian D, disetujui dengan tanda tangan elektronik dan OTP.","Virtual account atau autodebet. Kuitansi digital langsung terbit.","Setiap tahap tercatat bertanda waktu dan masuk jejak audit yang bisa diverifikasi."];
+function jemaah(){
+  const me=S.me&&S.recs.find(r=>r.id===S.me);const step=me?(me.status===0?4:5):wz.step;
+  $("#v").innerHTML=`<section class="band jm"><div class="wrap jgrid">
+    <div class="phone"><div class="scr" id="scr"></div></div>
+    <div><h1>Formulir DAM jadi aplikasi jemaah</h1>
+      <p class="mut">Semua isian formulir kertas (data jemaah, lokasi, pilihan LAZ, pernyataan) dipindah ke ponsel, lalu jemaah bisa memantau hewannya sampai daging tersalur.</p>
+      <ol class="steps">${WZ.map((w,i)=>`<li class="${i===step?"on":i<step?"dn":""}"><em>${i+1}</em><div><b>${w}</b><p>${WZD[i]}</p></div></li>`).join("")}</ol>
+      <div class="hint">Coba masuk dengan porsi <b>1100123456</b> dan NIK <b>3372015503650002</b> untuk melihat jemaah yang DAM-nya sudah selesai. Nomor porsi 10 digit dan NIK 16 digit lain akan dibuatkan data Siskohat simulasi.</div>
+    </div></div></section>`;
+  phone();
+}
+function ph(title,sub,body,dots){return `<div class="sbar"><span>09:41</span><span>SiDAM</span></div><div class="ah"><h3>${title}</h3><p>${sub}</p>${dots!=null?`<div class="dots">${[0,1,2,3].map(i=>`<i class="${i<=dots?"on":""}"></i>`).join("")}</div>`:""}</div><div class="pb">${body}</div>`}
+function phone(){
+  const sc=$("#scr");if(!sc)return;const me=S.me&&S.recs.find(r=>r.id===S.me);const D=wz.data;
+  if(me){sc.innerHTML=me.status===0?payScreen(me):statusScreen(me);bindPhone();return}
+  const s=wz.step;let h="";
+  if(s===0)h=ph("Assalamu'alaikum","Daftar DAM Haji 1448 H / 2027 M",`
+    <p style="font-size:14px">Masuk dengan data dari Kemenhaj. Kami akan mengambil data Anda dari Siskohat.</p>
+    <label for="porsi">Nomor porsi</label><input id="porsi" inputmode="numeric" maxlength="10" value="${esc(D.porsi||"")}" placeholder="10 digit">
+    <label for="nik">NIK</label><input id="nik" inputmode="numeric" maxlength="16" value="${esc(D.nik||"")}" placeholder="16 digit">
+    <div class="err" id="err"></div><button type="button" id="go0">Cek data di Siskohat</button>`,0);
+  if(s===1)h=ph("Data jemaah","Diambil dari Siskohat",`
+    <div class="box"><dl><dt>Nama</dt><dd>${esc(D.nama)}</dd><dt>No. porsi</dt><dd>${esc(D.porsi)}</dd><dt>NIK</dt><dd>${esc(D.nik)}</dd><dt>Embarkasi</dt><dd>${esc(EMB[D.emb][1])} (${esc(D.kloter)})</dd><dt>Tahun</dt><dd>1448 H / 2027 M</dd></dl></div>
+    <label for="rek">Nomor rekening BSN</label><input id="rek" inputmode="numeric" maxlength="10" value="${esc(D.rek||"")}" placeholder="10 digit">
+    <label for="hp">Nomor HP (WhatsApp)</label><input id="hp" inputmode="tel" maxlength="13" value="${esc(D.hp||"")}" placeholder="08xxxxxxxxxx">
+    <div class="err" id="err"></div><button type="button" id="go1">Lanjut</button><button type="button" class="sec" id="back">Kembali</button>`,1);
+  if(s===2)h=ph("Pilih LAZ","Lokasi pelaksanaan: Indonesia",`
+    <p style="font-size:14px">Pilih salah satu dari 11 LAZ resmi yang ditunjuk Kementerian Haji & Umrah. Nominal <b>${rp(NOM)}</b> per jemaah.</p>
+    ${LAZ.map((l,i)=>`<label class="opt"><input type="radio" name="laz" id="laz${i}" value="${i}" ${D.laz===i?"checked":""}>${esc(l)}</label>`).join("")}
+    <div class="err" id="err"></div><button type="button" id="go2">Lanjut</button><button type="button" class="sec" id="back">Kembali</button>`,2);
+  if(s===3)h=ph("Pernyataan","Tanda tangan elektronik",`
+    <div class="box"><dl><dt>Nama</dt><dd>${esc(D.nama)}</dd><dt>Lokasi</dt><dd>Di Indonesia</dd><dt>LAZ</dt><dd>${esc(SH[D.laz])}</dd><dt>Nominal</dt><dd>${rp(NOM)}</dd></dl></div>
+    <label class="opt" style="align-items:flex-start;font-weight:500"><input type="checkbox" id="agree" ${D.agree?"checked":""}>Dengan ini saya menyatakan bahwa data yang saya isi adalah benar. Saya memilih pelaksanaan DAM di Indonesia sesuai ketentuan yang berlaku dan menyetujui pembayaran sebesar Rp3.500.000,00 per jemaah.</label>
+    <label>Tanda tangan</label><canvas class="sig" id="sig" aria-label="Area tanda tangan"></canvas>
+    <div class="row" style="justify-content:space-between"><span style="font-size:13px;color:#5a666a">Tanda tangani dengan jari atau mouse</span><button type="button" class="sec sm" id="clr" style="width:auto;margin:4px 0 0">Hapus</button></div>
+    ${D.otp?`<div class="otp"><b>WhatsApp · SiDAM</b><br>Kode OTP persetujuan DAM Anda: <b>${D.otp}</b></div><label for="otpin">Kode OTP</label><input id="otpin" inputmode="numeric" maxlength="4">`:""}
+    <div class="err" id="err"></div><button type="button" id="go3">${D.otp?"Setujui & daftar":"Kirim OTP ke WhatsApp"}</button><button type="button" class="sec" id="back">Kembali</button>`,3);
+  sc.innerHTML=h;bindPhone();
+}
+function payScreen(r){return ph("Pembayaran DAM",esc(r.id),`
+  <p style="font-size:14px">Bayar melalui virtual account dari mobile banking, ATM, atau teller.</p>
+  <div class="va">${r.va.replace(/(\d{4})/g,"$1 ").trim()}</div>
+  <div class="box"><dl><dt>Nominal</dt><dd>${rp(NOM)}</dd><dt>Atas nama</dt><dd>${esc(r.nama)}</dd><dt>LAZ</dt><dd>${esc(SH[r.laz])}</dd></dl></div>
+  <button type="button" id="autodebet">Bayar dengan autodebet rekening ${esc(r.rek.slice(0,3))}••••${esc(r.rek.slice(-3))}</button>
+  <p style="font-size:13px;color:#5a666a;margin-top:10px">Di prototipe, tombol ini mensimulasikan callback pembayaran dari core banking. Pembayaran lewat VA juga bisa disimulasikan dari tab Bank penerima.</p>
+  <button type="button" class="sec" id="out">Keluar</button>`)}
+function statusScreen(r){
+  const cur=r.status;const msgs=S.wa[r.id]||[];
+  return ph(esc(r.nama),`${esc(r.id)} · ${esc(SH[r.laz])}`,`
+    <span class="chip s${cur}">${ST[cur]}</span>
+    <ul class="tl">${ST.slice(1).map((s,j)=>{const i=j+1;return `<li class="${i<=cur?"d":i===cur+1?"c":""}"><b>${s}</b><span>${r.t[i]?fT(r.t[i]):STD[i]}</span></li>`}).join("")}</ul>
+    ${r.hewan?`<div class="box"><dl><dt>Hewan</dt><dd>${esc(r.hewan.jenis)}, eartag ${esc(r.hewan.tag)}</dd><dt>Peternak</dt><dd>${esc(r.hewan.pet)}</dd></dl></div>`:""}
+    ${r.sem?`<h3 style="margin-top:14px">Bukti penyembelihan</h3>${foto(r)}<div class="box"><dl><dt>Waktu</dt><dd>${fT(r.t[4])}</dd><dt>Lokasi</dt><dd>${esc(r.sem.lok)}</dd><dt>GPS</dt><dd>${r.sem.lat}, ${r.sem.lng}</dd><dt>Juru sembelih</dt><dd>${esc(r.sem.juru)}</dd></dl></div>`:""}
+    ${r.sal?`<div class="box"><dl><dt>Penyaluran</dt><dd>${esc(r.sal.desa)}</dd><dt>Penerima</dt><dd>${r.sal.kk} KK</dd></dl></div>`:""}
+    ${cur>=4?`<button type="button" class="acc" id="cert">Lihat sertifikat DAM</button>`:""}
+    ${msgs.length?`<h3 style="margin-top:16px">Notifikasi WhatsApp</h3>${msgs.slice(0,4).map(m=>`<div class="wa"><b>SiDAM</b> · ${fT(m.t)}<br>${esc(m.msg)}</div>`).join("")}`:""}
+    <button type="button" class="sec" id="out">Keluar</button>`)}
+function foto(r){return r.sem.foto?`<img class="foto" src="${esc(r.sem.foto)}" alt="Foto penyembelihan ${esc(r.hewan.tag)}">`:goat(r.hewan.tag)}
+function goat(tag){return `<svg class="foto" viewBox="0 0 320 240" role="img" aria-label="Ilustrasi foto contoh hewan ${esc(tag)}"><rect width="320" height="240" fill="#cfe3d9"/><rect y="170" width="320" height="70" fill="#9cc29a"/><ellipse cx="160" cy="200" rx="90" ry="12" fill="#7fa77d"/><ellipse cx="155" cy="140" rx="70" ry="38" fill="#f2efe8"/><ellipse cx="150" cy="152" rx="62" ry="22" fill="#e1dccf"/><rect x="105" y="160" width="12" height="40" rx="5" fill="#d8d2c4"/><rect x="130" y="165" width="12" height="36" rx="5" fill="#e1dccf"/><rect x="175" y="165" width="12" height="36" rx="5" fill="#e1dccf"/><rect x="198" y="160" width="12" height="40" rx="5" fill="#d8d2c4"/><ellipse cx="228" cy="108" rx="24" ry="20" fill="#f2efe8"/><path d="M220 92q-6-22 10-26" stroke="#8a7a5c" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="235" cy="104" r="3" fill="#141a1c"/><path d="M228 128l-4 16" stroke="#e1dccf" stroke-width="6" stroke-linecap="round"/><rect x="210" y="118" width="16" height="10" rx="2" fill="#f0a531"/><rect x="12" y="12" width="150" height="26" rx="6" fill="#0b4f57"/><text x="22" y="30" fill="#fff" font-size="14" font-family="sans-serif" font-weight="700">${esc(tag)} · foto contoh</text></svg>`}
+let sigInk=false;
+function bindPhone(){
+  const sc=$("#scr");const D=wz.data;const err=m=>{const e=$("#err");if(e)e.textContent=m};
+  const busy=(b,t)=>{b.disabled=true;b.textContent=t};
+  sc.querySelectorAll("input").forEach(i=>i.addEventListener("input",()=>{if(i.type==="radio")D.laz=+i.value;else if(i.type==="checkbox")D.agree=i.checked;else if(i.id!=="otpin")D[i.id]=i.value.trim();snap()}));
+  sc.querySelector("#back")?.addEventListener("click",()=>{wz.step--;phone();jemaahSide()});
+  sc.querySelector("#out")?.addEventListener("click",()=>{S.me=null;wz={step:0,data:{}};save();jemaah()});
+  sc.querySelector("#go0")?.addEventListener("click",async e=>{
+    if(!/^\d{10}$/.test(D.porsi||""))return err("Nomor porsi harus 10 digit.");
+    if(!/^\d{16}$/.test(D.nik||""))return err("NIK harus 16 digit.");
+    busy(e.target,"Menghubungi Siskohat…");
+    try{const r=await api("GET","/v1/siskohat/jemaah?porsi="+D.porsi,{porsi:D.porsi,nik:"****"+D.nik.slice(-4)},()=>siskohat(D.porsi,D.nik));
+      if(r.registered){S.me=r.id;save();toast("Jemaah sudah terdaftar, menampilkan status DAM");return jemaah()}
+      Object.assign(D,r);wz.step=1;phone();jemaahSide()}catch(x){e.target.disabled=false;e.target.textContent="Cek data di Siskohat";err(x.message)}});
+  sc.querySelector("#go1")?.addEventListener("click",()=>{
+    if(!/^\d{10}$/.test(D.rek||""))return err("Nomor rekening harus 10 digit.");
+    if(!/^08\d{8,11}$/.test(D.hp||""))return err("Nomor HP diawali 08, 10 sampai 13 digit.");
+    wz.step=2;phone();jemaahSide()});
+  sc.querySelector("#go2")?.addEventListener("click",()=>{if(D.laz==null)return err("Pilih salah satu LAZ.");wz.step=3;phone();jemaahSide()});
+  const cv=sc.querySelector("#sig");
+  if(cv){const w=cv.clientWidth,h=cv.clientHeight,dpr=devicePixelRatio||1;cv.width=w*dpr;cv.height=h*dpr;const c=cv.getContext("2d");c.scale(dpr,dpr);c.lineWidth=2.2;c.lineCap="round";c.strokeStyle="#0b4f57";
+    if(D.sigImg){const im=new Image();im.onload=()=>c.drawImage(im,0,0,w,h);im.src=D.sigImg}
+    let dn=false;const pos=e=>{const b=cv.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
+    cv.addEventListener("pointerdown",e=>{dn=true;cv.setPointerCapture(e.pointerId);c.beginPath();c.moveTo(...pos(e))});
+    cv.addEventListener("pointermove",e=>{if(!dn)return;c.lineTo(...pos(e));c.stroke();sigInk=true});
+    cv.addEventListener("pointerup",()=>{dn=false;if(sigInk)D.sigImg=cv.toDataURL()});
+    sc.querySelector("#clr").addEventListener("click",()=>{c.clearRect(0,0,w,h);sigInk=false;D.sigImg=null});
+    if(D.sigImg)sigInk=true}
+  sc.querySelector("#go3")?.addEventListener("click",async e=>{
+    if(!D.agree)return err("Centang pernyataan terlebih dahulu.");
+    if(!sigInk)return err("Bubuhkan tanda tangan di kotak.");
+    if(!D.otp){D.otp=String(1000+Math.floor(Math.random()*9000));await api("POST","/v1/otp",{hp:D.hp.slice(0,4)+"****"+D.hp.slice(-3),channel:"whatsapp"},()=>({sent:true,expires_in:300}));phone();return}
+    if($("#otpin").value!==D.otp)return err("Kode OTP tidak sesuai.");
+    busy(e.target,"Mendaftarkan…");
+    const rec=await api("POST","/v1/dam/registrations",{porsi:D.porsi,nik:"****"+D.nik.slice(-4),laz_id:D.laz+1,lokasi:"ID",nominal:NOM,signature:"sha:"+fnv(D.sigImg||""),otp_verified:true},()=>{
+      const r={id:"DAM48-"+String(++S.seq).padStart(6,"0"),porsi:D.porsi,nik:D.nik,nama:D.nama,emb:D.emb,kloter:D.kloter,rek:D.rek,hp:D.hp,laz:D.laz,status:0,va:"9884"+D.porsi+D.hp.slice(-2),t:[now()],sig:true};
+      S.recs.unshift(r);pushAudit(S,r.t[0],"Jemaah","Pendaftaran DAM & tanda tangan elektronik",r.id);return{id:r.id,va:r.va,status:"MENUNGGU_PEMBAYARAN"}});
+    S.me=rec.id;wa(rec.id,"Pendaftaran DAM berhasil. Bayar "+rp(NOM)+" ke VA "+rec.va);wz={step:0,data:{}};save();toast("Pendaftaran berhasil, kode "+rec.id);jemaah()});
+  sc.querySelector("#autodebet")?.addEventListener("click",async e=>{busy(e.target,"Memproses autodebet…");const r=S.recs.find(x=>x.id===S.me);await pay(r,"autodebet");jemaah()});
+  sc.querySelector("#cert")?.addEventListener("click",()=>cert(S.recs.find(x=>x.id===S.me)));
+}
+function jemaahSide(){const me=S.me&&S.recs.find(r=>r.id===S.me);const step=me?(me.status===0?4:5):wz.step;document.querySelectorAll(".steps li").forEach((l,i)=>l.className=i===step?"on":i<step?"dn":"")}
+async function pay(r,via){await api("POST","/v1/payments/callback",{va:r.va,amount:NOM,channel:via,ref:"BSN"+Date.now().toString().slice(-8)},()=>{if(r.status!==0)throw new Error("Sudah dibayar");setSt(r,1,"Bank","Pembayaran lunas "+rp(NOM)+" via "+via);return{status:"PAID"}});toast(r.nama+" lunas, kuitansi digital terbit")}
+function cert(r){
+  const v="https://sidam.example/v/"+r.id;
+  dlg(`<div class="cert"><p class="small" style="margin:0">Sertifikat pelaksanaan DAM haji</p><h2>${esc(r.id)}</h2>
+  <p><b>${esc(r.nama)}</b><br>Porsi ${esc(r.porsi)} · ${esc(r.kloter)}</p>
+  <p class="small">DAM telah dilaksanakan oleh <b>${esc(LAZ[r.laz])}</b> pada ${fT(r.t[4])} di ${esc(r.sem.lok)}, hewan ${esc(r.hewan.jenis.toLowerCase())} eartag ${esc(r.hewan.tag)}.</p>
+  ${qr(r.id)}<p class="small" style="margin:0">Pindai untuk verifikasi keaslian<br><span class="hash">${esc(v)} · ${fnv(r.id+r.t[4])}</span></p></div>`,`<button type="submit">Tutup</button>`)}
+function qr(s){const r=mul(parseInt(fnv(s),16)||7);let c="";const n=21;for(let y=0;y<n;y++)for(let x=0;x<n;x++){const f=(x<7&&y<7)||(x>13&&y<7)||(x<7&&y>13);const on=f?((x%14<7&&y%14<7)&&(Math.max(Math.abs((x%14)-3),Math.abs((y%14)-3))!==2)):r()<.48;if(on)c+=`<rect x="${x}" y="${y}" width="1" height="1"/>`}return `<svg class="qr" viewBox="-1 -1 23 23" aria-label="Kode QR verifikasi"><rect x="-1" y="-1" width="23" height="23" fill="#fff"/><g fill="#141a1c">${c}</g></svg>`}
+
+/* BANK */
+function bank(){
+  const lunas=S.recs.filter(r=>r.status>=1),fwd=S.recs.filter(r=>r.status>=2),wait=S.recs.filter(r=>r.status===0),hold=S.recs.filter(r=>r.status===1);
+  const byL=LAZ.map((l,i)=>({i,n:hold.filter(r=>r.laz===i).length})).filter(x=>x.n);
+  $("#v").innerHTML=`<section class="band"><div class="wrap">
+  <h1>Dana DAM masuk, tercocokkan, dan diteruskan ke LAZ</h1>
+  <p class="mut">Bank penerima (BSN pada formulir) menerima setoran per jemaah, menampungnya, lalu meneruskan ke rekening tiap LAZ dengan referensi transfer yang terkait ke setiap nomor DAM.</p>
+  <div class="kpis"><div class="kpi hi"><b>${rpS(lunas.length*NOM)}</b><span>Dana masuk dari ${num(lunas.length)} jemaah</span></div>
+  <div class="kpi"><b>${rpS(fwd.length*NOM)}</b><span>Sudah diteruskan ke LAZ</span></div>
+  <div class="kpi"><b>${rpS(hold.length*NOM)}</b><span>Saldo penampungan, ${hold.length} jemaah</span></div>
+  <div class="kpi"><b>${wait.length}</b><span>Virtual account belum dibayar</span></div></div>
+  <div class="two"><div class="panel"><div class="row"><h2 style="margin:0">Penerusan dana ke LAZ</h2>${byL.length?`<button class="sm sp" id="fwdall" type="button">Teruskan semua</button>`:""}</div>
+    ${byL.length?`<div class="scroll"><table><thead><tr><th>LAZ</th><th>Jemaah</th><th>Nominal</th><th></th></tr></thead><tbody>${byL.map(x=>`<tr><td>${esc(SH[x.i])}</td><td>${x.n}</td><td>${rp(x.n*NOM)}</td><td><button class="sm" data-fwd="${x.i}" type="button">Teruskan</button></td></tr>`).join("")}</tbody></table></div>`:`<p class="mut" style="margin-top:12px">Tidak ada dana tertahan. Semua dana lunas sudah diteruskan ke LAZ.</p>`}</div>
+  <div class="panel"><h2>Virtual account terbuka</h2>
+    ${wait.length?`<table class="stack"><thead><tr><th>Jemaah</th><th>VA</th><th></th></tr></thead><tbody>${wait.map(r=>`<tr><td><b>${esc(r.nama)}</b><br><span class="small mut">${esc(r.id)}</span></td><td class="small">${esc(r.va)}</td><td><button class="sm sec" data-pay="${esc(r.id)}" type="button">Simulasikan bayar</button></td></tr>`).join("")}</tbody></table>`:`<p class="mut">Semua virtual account sudah dibayar.</p>`}
+  </div></div>
+  <div class="panel" style="margin-top:20px"><h2>Rekonsiliasi</h2><p class="small mut">Setiap rupiah yang masuk harus sama dengan dana tertahan ditambah dana yang diteruskan.</p>
+   <div class="row" style="font-size:17px"><span>Masuk <b>${rp(lunas.length*NOM)}</b></span><span>=</span><span>Diteruskan <b>${rp(fwd.length*NOM)}</b></span><span>+</span><span>Tertahan <b>${rp(hold.length*NOM)}</b></span><span class="ok sp">Cocok</span></div></div>
+  </div></section>`;
+  document.querySelectorAll("[data-pay]").forEach(b=>b.addEventListener("click",async()=>{b.disabled=true;await pay(S.recs.find(r=>r.id===b.dataset.pay),"virtual account");bank()}));
+  const fwdL=async i=>{const rs=S.recs.filter(r=>r.status===1&&r.laz===i);const ref="TRF-"+SH[i].slice(0,3).toUpperCase()+"-"+Math.floor(1000+Math.random()*9000);
+    await api("POST","/v1/disbursements",{laz_id:i+1,amount:rs.length*NOM,items:rs.map(r=>r.id)},()=>{rs.forEach(r=>{r.dana=ref;setSt(r,2,"Bank","Dana diteruskan ke "+SH[i]+" ("+ref+")")});return{ref,count:rs.length}});};
+  document.querySelectorAll("[data-fwd]").forEach(b=>b.addEventListener("click",async()=>{b.disabled=true;await fwdL(+b.dataset.fwd);toast("Dana diteruskan ke "+SH[+b.dataset.fwd]);bank()}));
+  $("#fwdall")?.addEventListener("click",async e=>{e.target.disabled=true;for(const x of byL)await fwdL(x.i);toast("Semua dana diteruskan");bank()});
+}
+
+/* LAZ */
+function laz(){
+  const me=S.me&&S.recs.find(r=>r.id===S.me);if(S.lz==null)S.lz=me?me.laz:4;const i=S.lz;
+  const rs=S.recs.filter(r=>r.laz===i&&r.status>=1);const cnt=k=>rs.filter(r=>r.status===k).length;
+  const open=S.sim>=S.win;
+  $("#v").innerHTML=`<section class="band"><div class="wrap">
+  <div class="row"><h1 style="margin:0">Setiap hewan tercatat dari kandang sampai mustahik</h1></div>
+  <div class="row" style="margin:14px 0"><label for="lzsel" style="margin:0">Masuk sebagai</label><select id="lzsel" style="width:auto;max-width:100%">${LAZ.map((l,j)=>`<option value="${j}" ${j===i?"selected":""}>${esc(l)}</option>`).join("")}</select>
+   <span class="chip ${open?"s5":"s0"}">${open?"Jendela penyembelihan terbuka":"Jendela penyembelihan belum dibuka ("+esc(S.win)+")"}</span></div>
+  <div class="kpis"><div class="kpi"><b>${cnt(1)}</b><span>Lunas, menunggu dana</span></div><div class="kpi hi"><b>${cnt(2)}</b><span>Perlu dialokasikan hewan</span></div><div class="kpi"><b>${cnt(3)}</b><span>Siap disembelih</span></div><div class="kpi"><b>${cnt(4)}</b><span>Daging belum disalurkan</span></div><div class="kpi"><b>${cnt(5)}</b><span>Selesai</span></div></div>
+  <div class="panel"><div class="row"><h2 style="margin:0">Daftar DAM jemaah</h2>${cnt(2)?`<button class="sm sp" id="alloc" type="button">Alokasikan semua (${cnt(2)})</button>`:""}</div>
+  <table class="stack"><thead><tr><th>Jemaah</th><th>Kloter</th><th>Status</th><th>Hewan</th><th>Tindakan</th></tr></thead><tbody>
+  ${rs.sort((a,b)=>a.status-b.status||(b.id===S.me)-(a.id===S.me)).map(r=>`<tr><td><b>${esc(r.nama)}</b>${r.id===S.me?' <span class="chip s0">jemaah Anda</span>':""}<br><span class="small mut">${esc(r.id)}</span></td><td>${esc(r.kloter)}</td><td><span class="chip s${r.status}">${ST[r.status]}</span></td><td class="small">${r.hewan?esc(r.hewan.jenis+" "+r.hewan.tag):""}</td>
+  <td>${r.status===1?'<span class="small mut">Menunggu dana dari bank</span>':r.status===2?`<button class="sm" data-a="${esc(r.id)}" type="button">Alokasikan hewan</button>`:r.status===3?`<button class="sm acc" data-s="${esc(r.id)}" type="button" ${open?"":"disabled"}>Catat penyembelihan</button>`:r.status===4?`<button class="sm" data-d="${esc(r.id)}" type="button">Catat penyaluran</button>`:`<button class="sm sec" data-v="${esc(r.id)}" type="button">Lihat bukti</button>`}</td></tr>`).join("")||`<tr><td colspan="5" class="mut">Belum ada jemaah lunas untuk LAZ ini.</td></tr>`}
+  </tbody></table></div></div></section>`;
+  $("#lzsel").addEventListener("change",e=>{S.lz=+e.target.value;save();laz()});
+  const alloc=r=>{r.hewan={tag:"ET-"+String(100000+Math.floor(Math.random()*899999)),jenis:Math.random()<.6?"Kambing":"Domba",pet:PET[Math.floor(Math.random()*PET.length)]};setSt(r,3,SH[i],"Hewan "+r.hewan.tag+" dialokasikan")};
+  $("#alloc")?.addEventListener("click",async e=>{e.target.disabled=true;const xs=rs.filter(r=>r.status===2);await api("POST",`/v1/laz/${i+1}/allocations`,{items:xs.map(r=>r.id)},()=>{xs.forEach(alloc);return{count:xs.length}});toast(xs.length+" hewan dialokasikan");laz()});
+  document.querySelectorAll("[data-a]").forEach(b=>b.addEventListener("click",()=>{const r=S.recs.find(x=>x.id===b.dataset.a);
+    dlg(`<h2>Alokasikan hewan</h2><p class="mut small">${esc(r.nama)} · ${esc(r.id)}</p><label for="aj">Jenis hewan</label><select id="aj"><option>Kambing</option><option>Domba</option></select><label for="ap">Peternak</label><select id="ap">${PET.map(p=>`<option>${esc(p)}</option>`).join("")}</select><label for="at">Nomor eartag</label><input id="at" value="ET-${100000+Math.floor(Math.random()*899999)}">`,
+    `<button class="sec" value="x" formnovalidate>Batal</button><button id="ok" type="button">Simpan</button>`,async()=>{const h={jenis:$("#aj").value,pet:$("#ap").value,tag:$("#at").value.trim()||"ET-000000"};closeDlg();
+      await api("POST",`/v1/laz/${i+1}/allocations`,{items:[r.id],...h},()=>{r.hewan=h;setSt(r,3,SH[i],"Hewan "+h.tag+" dialokasikan");return{ok:true}});toast("Hewan dialokasikan");laz()})}));
+  document.querySelectorAll("[data-s]").forEach(b=>b.addEventListener("click",()=>{const r=S.recs.find(x=>x.id===b.dataset.s);const c=EMB[r.emb];let img=null,gps=null;
+    dlg(`<h2>Catat penyembelihan</h2><p class="mut small">${esc(r.nama)} · ${esc(r.hewan.jenis)} ${esc(r.hewan.tag)}</p>
+    <label for="sf">Foto atau video saat penyembelihan</label><input id="sf" type="file" accept="image/*"><div id="sfp" style="margin-top:8px"></div>
+    <label for="sj">Juru sembelih</label><select id="sj">${JURU.map(j=>`<option>${esc(j)}</option>`).join("")}</select>
+    <label for="sl">Lokasi</label><input id="sl" value="RPH ${esc(c[1])}">
+    <div class="row" style="margin-top:12px"><button class="sec sm" type="button" id="gps">Ambil lokasi GPS</button><span id="gpsv" class="small mut">Belum ada koordinat</span></div>
+    <p class="small mut" style="margin-top:10px">Waktu dicatat otomatis oleh server: ${fT(now())}. Foto tanpa GPS akan ditandai di dasbor Kementerian.</p>`,
+    `<button class="sec" value="x" formnovalidate>Batal</button><button id="ok" type="button">Simpan bukti</button>`,async()=>{
+      const sem={juru:$("#sj").value,lok:$("#sl").value.trim(),lat:gps?gps[0]:null,lng:gps?gps[1]:null,foto:img};closeDlg();
+      await api("POST",`/v1/laz/${i+1}/slaughters`,{dam_id:r.id,eartag:r.hewan.tag,juru:sem.juru,gps:gps,photo:img?"sha:"+fnv(img):null},()=>{r.sem=sem;setSt(r,4,SH[i],"Penyembelihan "+r.hewan.tag+(gps?" (foto+GPS)":" (tanpa GPS)"));return{ok:true}});toast("Penyembelihan tercatat, jemaah diberi tahu lewat WhatsApp");laz()});
+    $("#gps").addEventListener("click",()=>{gps=[+(c[2]+(Math.random()-.5)*.1).toFixed(5),+(c[3]+(Math.random()-.5)*.1).toFixed(5)];$("#gpsv").textContent=gps.join(", ")+" (simulasi)"});
+    $("#sf").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{const k=Math.min(1,480/im.width),cv=document.createElement("canvas");cv.width=im.width*k;cv.height=im.height*k;cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);img=cv.toDataURL("image/jpeg",.7);$("#sfp").innerHTML=`<img class="foto" src="${img}" alt="Pratinjau foto">`;URL.revokeObjectURL(im.src)};im.src=URL.createObjectURL(f)})}));
+  document.querySelectorAll("[data-d]").forEach(b=>b.addEventListener("click",()=>{const r=S.recs.find(x=>x.id===b.dataset.d);
+    dlg(`<h2>Catat penyaluran daging</h2><p class="mut small">${esc(r.nama)} · ${esc(r.hewan.tag)}</p><label for="dd">Desa atau kelurahan penerima</label><input id="dd" value="${esc(DESA[0]+", "+EMB[r.emb][1])}"><label for="dk">Jumlah KK penerima</label><input id="dk" type="number" min="1" value="5">`,
+    `<button class="sec" value="x" formnovalidate>Batal</button><button id="ok" type="button">Simpan</button>`,async()=>{const sal={desa:$("#dd").value.trim(),kk:Math.max(1,+$("#dk").value||1)};closeDlg();
+      await api("POST",`/v1/laz/${i+1}/distributions`,{dam_id:r.id,...sal},()=>{r.sal=sal;setSt(r,5,SH[i],"Daging disalurkan ke "+sal.kk+" KK, "+sal.desa);return{ok:true}});toast("Penyaluran tercatat");laz()})}));
+  document.querySelectorAll("[data-v]").forEach(b=>b.addEventListener("click",()=>{const r=S.recs.find(x=>x.id===b.dataset.v);
+    dlg(`<h2>Bukti DAM ${esc(r.id)}</h2>${foto(r)}<p class="small" style="margin-top:10px">${esc(r.hewan.jenis)} ${esc(r.hewan.tag)} · ${fT(r.t[4])} · ${esc(r.sem.lok)} · GPS ${r.sem.lat??"tidak ada"}, ${r.sem.lng??""}<br>Disalurkan ke ${r.sal.kk} KK, ${esc(r.sal.desa)}</p>`,`<button type="submit">Tutup</button>`)}));
+}
+
+/* KEMENTERIAN */
+function anomalies(){
+  const a=[];S.recs.forEach(r=>{
+    if(r.status>=4&&r.t[4]&&new Date(r.t[4]).toLocaleDateString("sv")<S.win)a.push([r,"Penyembelihan tercatat sebelum jendela "+S.win]);
+    if(r.status>=4&&r.sem&&r.sem.lat==null)a.push([r,"Bukti penyembelihan tanpa koordinat GPS"]);
+    if(r.status===1&&now()-r.t[1]>14*864e5)a.push([r,"Dana tertahan di bank lebih dari 14 hari"]);
+    if(r.status===4&&now()-r.t[4]>2*864e5)a.push([r,"Daging belum disalurkan lebih dari 2 hari"]);});
+  return a}
+function kementerian(){
+  const n=S.recs.length,c=k=>S.recs.filter(r=>r.status>=k).length,an=anomalies(),bad=verify();
+  const rows=LAZ.map((l,i)=>{const rs=S.recs.filter(r=>r.laz===i);return{i,n:rs.length,s:[0,1,2,3,4,5].map(k=>rs.filter(r=>r.status===k).length)}}).sort((a,b)=>b.n-a.n);
+  const col=["#f0a531","#7fb3e8","#9b8ae0","#4aa3a8","#e0795f","#2f9e66"];
+  $("#v").innerHTML=`<section class="band"><div class="wrap">
+  <h1>${c(4)} dari ${n} DAM sudah disembelih, ${c(5)} sudah sampai ke mustahik</h1>
+  <p class="mut">Rekap nasional seketika dari semua LAZ dan bank penerima, dengan jejak audit berantai yang bisa diverifikasi siapa pun.</p>
+  <div class="kpis"><div class="kpi hi"><b>${num(n)}</b><span>Jemaah terdaftar DAM di Indonesia</span></div><div class="kpi"><b>${rpS(c(1)*NOM)}</b><span>Dana terkumpul</span></div><div class="kpi"><b>${num(c(4))}</b><span>Hewan disembelih</span></div><div class="kpi"><b>${num(S.recs.reduce((s,r)=>s+(r.sal?r.sal.kk:0),0))}</b><span>KK penerima daging</span></div><div class="kpi"><b class="${an.length?"bad":"ok"}">${an.length}</b><span>Temuan perlu ditindaklanjuti</span></div></div>
+  <div class="panel"><h2>Tahapan DAM nasional</h2>
+   ${ST.map((s,k)=>{const v=c(k);return `<div style="display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 3.5em;gap:12px;align-items:center;margin:8px 0"><span class="small">${k===0?"Terdaftar":s}</span><div class="bar"><i style="width:${n?v/n*100:0}%;background:${col[k]}"></i></div><b style="text-align:right">${v}</b></div>`}).join("")}
+  </div>
+  <div class="panel" style="margin-top:20px"><h2>Progres per LAZ</h2>
+   <div class="row small" style="margin-bottom:8px">${ST.map((s,k)=>`<span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${col[k]};margin-right:5px"></i>${s}</span>`).join("")}</div>
+   ${rows.map(x=>`<div style="display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 3em;gap:12px;align-items:center;margin:8px 0"><span class="small"><b>${esc(SH[x.i])}</b></span><div class="bar">${x.s.map((v,k)=>v?`<i title="${ST[k]}: ${v}" style="width:${v/Math.max(1,x.n)*100}%;background:${col[k]}"></i>`:"").join("")}</div><span class="small" style="text-align:right">${x.n}</span></div>`).join("")}
+  </div>
+  <div class="two" style="margin-top:20px">
+   <div class="panel"><h2>Temuan otomatis</h2>${an.length?`<table class="stack"><thead><tr><th>DAM</th><th>LAZ</th><th>Temuan</th></tr></thead><tbody>${an.slice(0,12).map(([r,m])=>`<tr><td class="small"><b>${esc(r.id)}</b><br>${esc(r.nama)}</td><td class="small">${esc(SH[r.laz])}</td><td class="small">${esc(m)}</td></tr>`).join("")}</tbody></table>${an.length>12?`<p class="small mut">dan ${an.length-12} temuan lain</p>`:""}`:`<p class="ok">Tidak ada temuan.</p>`}</div>
+   <div class="panel"><h2>Pengaturan pelaksanaan</h2>
+    <label for="win">Jendela penyembelihan dibuka</label><input id="win" type="date" value="${esc(S.win)}">
+    <p class="small mut">Perkiraan 10 Zulhijah 1448 H. Tanggal final mengikuti penetapan Kementerian Haji & Umrah dan ketentuan syariat yang berlaku. LAZ tidak bisa mencatat penyembelihan sebelum tanggal ini.</p>
+    <label for="sim">Tanggal simulasi sistem</label><input id="sim" type="date" value="${esc(S.sim)}">
+    <p class="small mut">Ubah untuk mencoba skenario, misalnya sebelum jendela dibuka.</p></div>
+  </div>
+  <div class="panel" style="margin-top:20px"><div class="row"><h2 style="margin:0">Jejak audit berantai</h2><span class="sp ${bad<0?"ok":"bad"}" id="vres">${bad<0?"Rantai utuh, "+S.audit.length+" catatan":"Rantai putus di catatan #"+(bad+1)}</span></div>
+   <p class="small mut">Setiap catatan menyimpan sidik (hash) dari catatan sebelumnya. Mengubah satu catatan lama akan memutus rantai dan langsung terdeteksi.</p>
+   <div class="row" style="margin-bottom:10px"><button class="sm" id="ver" type="button">Verifikasi rantai</button><button class="sm sec" id="tam" type="button">Simulasikan manipulasi data</button><button class="sm sec" id="csv" type="button">Salin rekap CSV</button></div>
+   <div class="scroll"><table><thead><tr><th>Waktu</th><th>Pelaku</th><th>Kejadian</th><th>DAM</th><th>Hash</th></tr></thead><tbody>${S.audit.slice(-15).reverse().map(a=>`<tr><td class="small">${fT(a.t)}</td><td class="small">${esc(a.actor)}</td><td class="small">${esc(a.act)}</td><td class="small">${esc(a.ref)}</td><td class="hash">${esc(a.h)}</td></tr>`).join("")}</tbody></table></div>
+  </div></div></section>`;
+  $("#win").addEventListener("change",e=>{if(e.target.value){S.win=e.target.value;pushAudit(S,now(),"Kementerian","Jendela penyembelihan diatur ke "+S.win,"-");save();kementerian()}});
+  $("#sim").addEventListener("change",e=>{if(e.target.value){S.sim=e.target.value;save();kementerian()}});
+  $("#ver").addEventListener("click",()=>{const b=verify();toast(b<0?"Rantai audit utuh":"Manipulasi terdeteksi di catatan #"+(b+1));kementerian()});
+  $("#tam").addEventListener("click",()=>{const k=Math.floor(S.audit.length*.3);S.audit[k].act=S.audit[k].act.replace(/\d/,"9")+" ";save();toast("Satu catatan lama diubah diam-diam. Tekan Verifikasi rantai.")});
+  $("#csv").addEventListener("click",async()=>{const t=["LAZ,Terdaftar,Lunas,Disembelih,Disalurkan",...rows.map(x=>[`"${SH[x.i]}"`,x.n,x.s.slice(1).reduce((a,b)=>a+b,0),x.s[4]+x.s[5],x.s[5]].join(","))].join("\n");try{await navigator.clipboard.writeText(t);toast("Rekap CSV disalin")}catch(e){toast("Penyalinan tidak diizinkan di peramban ini")}});
+}
+
+/* API */
+const EP=[["GET","/v1/siskohat/jemaah","Ambil data jemaah dari Siskohat berdasarkan nomor porsi dan NIK","Siskohat Kemenhaj"],["POST","/v1/otp","Kirim OTP persetujuan ke WhatsApp jemaah","WhatsApp Business API"],["POST","/v1/dam/registrations","Simpan pendaftaran, pilihan LAZ, tanda tangan, terbitkan VA","SiDAM"],["POST","/v1/payments/callback","Notifikasi pembayaran VA atau autodebet dari core banking","Core banking BSN"],["POST","/v1/disbursements","Penerusan dana dari rekening penampungan ke rekening LAZ","Core banking BSN"],["POST","/v1/laz/{id}/allocations","Alokasi hewan dan eartag per nomor DAM","Aplikasi LAZ"],["POST","/v1/laz/{id}/slaughters","Bukti penyembelihan: foto, waktu server, GPS, juru sembelih","Aplikasi LAZ"],["POST","/v1/laz/{id}/distributions","Lokasi dan jumlah penerima daging","Aplikasi LAZ"],["POST","/v1/notifications/whatsapp","Notifikasi status ke jemaah","WhatsApp Business API"],["GET","/v1/reports/summary","Rekap nasional untuk dasbor Kementerian dan publik","SiDAM"]];
+function apiView(){
+  $("#v").innerHTML=`<section class="band"><div class="wrap">
+  <h1>Satu lapisan API, siap disambungkan ke sistem nyata</h1>
+  <p class="mut">Saat ini setiap panggilan dijawab oleh layanan tiruan di dalam prototipe. Saat integrasi, adaptornya diganti ke Siskohat, core banking, dan gateway WhatsApp tanpa mengubah layar aplikasi.</p>
+  <div class="two" style="margin-top:20px"><div class="panel"><h2>Katalog endpoint</h2><table class="stack"><thead><tr><th>Metode</th><th>Endpoint</th><th>Fungsi</th><th>Sistem tujuan</th></tr></thead><tbody>${EP.map(e=>`<tr><td><span class="m ${e[0]}">${e[0]}</span></td><td><code>${e[1]}</code></td><td class="small">${e[2]}</td><td class="small">${e[3]}</td></tr>`).join("")}</tbody></table></div>
+  <div class="panel"><div class="row"><h2 style="margin:0">Log panggilan langsung</h2><span class="small mut sp">${S.log.length} panggilan</span></div><p class="small mut">Coba mendaftar di tab Jemaah atau memproses di tab LAZ, lalu kembali ke sini.</p>
+  <div class="log">${S.log.length?S.log.map(l=>`<div><span class="m ${l.method}">${l.method}</span> ${esc(l.path)} <span class="${l.code===200?"ok":"bad"}">${l.code}</span> <span class="mut">${l.ms} ms</span><br><span class="mut">req</span> ${esc(JSON.stringify(l.req))}<br><span class="mut">res</span> ${esc(JSON.stringify(l.res))}</div>`).join(""):"Belum ada panggilan di sesi ini."}</div></div></div>
+  <div class="panel" style="margin-top:20px"><h2>Prinsip integrasi</h2>
+   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">${[["Data induk dari Siskohat","Nama, NIK, kloter, dan embarkasi tidak diketik ulang. SiDAM hanya menyimpan nomor porsi sebagai kunci."],["Uang tidak lewat SiDAM","Dana bergerak di core banking. SiDAM hanya menerima callback bertanda tangan dan referensi transfer."],["Bukti dari lapangan","Waktu diambil dari server, foto disidik (hash), koordinat GPS wajib. Data tanpa GPS otomatis ditandai."],["Jejak audit berantai","Setiap kejadian dirangkai dengan hash sebelumnya dan bisa diverifikasi Kementerian atau auditor."]].map(x=>`<div><h3>${x[0]}</h3><p class="small mut">${x[1]}</p></div>`).join("")}</div></div>
+  </div></section>`;
+}
+
+/* dialog */
+function dlg(body,btns,onOk){const f=$("#dlgf");f.innerHTML=body+`<div class="dlgbtn">${btns}</div>`;$("#dlg").showModal();if(onOk)$("#ok").addEventListener("click",onOk)}
+function closeDlg(){$("#dlg").close()}
+
+function snap(){}
+function start(data){
+  S=(data&&data.S)||load()||seed();wz=(data&&data.wz)||{step:0,data:{}};
+  window.claude?.hot?.snapshot?.(()=>({S:strip(),wz:{step:wz.step,data:{...wz.data,sigImg:null,otp:null}}}));
+  addEventListener("hashchange",route);
+  $("#reset").addEventListener("click",()=>{S=seed();wz={step:0,data:{}};save();route();toast("Data simulasi diatur ulang")});
+  addEventListener("claude:export",e=>e.detail.setRows("#v",S.recs.map(r=>({"Kode DAM":r.id,"Nama":r.nama,"Kloter":r.kloter,"LAZ":SH[r.laz],"Status":ST[r.status]}))));
+  route();
+}
+window.claude?.hot?.ready?window.claude.hot.ready(d=>start(d)):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

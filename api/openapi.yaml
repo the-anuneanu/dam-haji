@@ -1,0 +1,176 @@
+openapi: 3.0.3
+info:
+  title: SiDAM Haji API
+  version: 0.1.0
+  description: |
+    Kontrak API SiDAM Haji untuk digitalisasi DAM haji di Indonesia.
+    Di prototipe, seluruh endpoint dijawab oleh layanan tiruan (mock) di dalam index.html.
+    Saat integrasi, adaptor diarahkan ke Siskohat, core banking bank penerima, dan WhatsApp Business API.
+servers:
+  - url: https://api.sidam.example/v1
+    description: Contoh alamat produksi (belum ada)
+tags:
+  - name: Jemaah
+  - name: Pembayaran
+  - name: LAZ
+  - name: Notifikasi
+  - name: Laporan
+components:
+  securitySchemes:
+    oauth2:
+      type: oauth2
+      flows:
+        clientCredentials:
+          tokenUrl: https://api.sidam.example/oauth/token
+          scopes:
+            jemaah: Akses aplikasi jemaah
+            bank: Callback dan penyaluran dana oleh bank
+            laz: Pencatatan oleh LAZ
+            kementerian: Dasbor dan laporan
+    webhookSignature:
+      type: apiKey
+      in: header
+      name: X-Signature
+      description: HMAC-SHA256 atas body, untuk callback dari core banking
+  schemas:
+    Status:
+      type: string
+      enum: [MENUNGGU_PEMBAYARAN, LUNAS, DANA_DITERUSKAN, HEWAN_DIALOKASIKAN, DISEMBELIH, DAGING_DISALURKAN]
+    Jemaah:
+      type: object
+      properties:
+        porsi: { type: string, pattern: '^\d{10}$' }
+        nik: { type: string, pattern: '^\d{16}$' }
+        nama: { type: string }
+        embarkasi: { type: string, example: SOC }
+        kloter: { type: string, example: SOC-12 }
+        tahun: { type: string, example: 1448 H / 2027 M }
+        status_pelunasan_bipih: { type: string, example: LUNAS }
+    Registrasi:
+      type: object
+      required: [porsi, nik, rekening, hp, laz_id, lokasi, nominal, signature, otp]
+      properties:
+        porsi: { type: string }
+        nik: { type: string }
+        rekening: { type: string }
+        hp: { type: string }
+        laz_id: { type: integer, minimum: 1, maximum: 11 }
+        lokasi: { type: string, enum: [ID] }
+        nominal: { type: integer, example: 3500000 }
+        signature: { type: string, description: Gambar tanda tangan (base64) atau hash-nya }
+        otp: { type: string }
+    Dam:
+      type: object
+      properties:
+        id: { type: string, example: DAM48-000123 }
+        status: { $ref: '#/components/schemas/Status' }
+        va: { type: string }
+        laz_id: { type: integer }
+        timeline:
+          type: array
+          items:
+            type: object
+            properties:
+              status: { $ref: '#/components/schemas/Status' }
+              at: { type: string, format: date-time }
+              actor: { type: string }
+              hash: { type: string, description: Hash berantai jejak audit }
+    Sembelih:
+      type: object
+      required: [dam_id, eartag, waktu_server, gps, foto]
+      properties:
+        dam_id: { type: string }
+        eartag: { type: string }
+        juru_sembelih: { type: string }
+        lokasi: { type: string }
+        gps:
+          type: object
+          properties:
+            lat: { type: number }
+            lng: { type: number }
+            akurasi_m: { type: number }
+        foto: { type: string, format: binary }
+        waktu_server: { type: string, format: date-time, readOnly: true }
+security:
+  - oauth2: []
+paths:
+  /siskohat/jemaah:
+    get:
+      tags: [Jemaah]
+      summary: Ambil data jemaah dari Siskohat berdasarkan nomor porsi dan NIK
+      parameters:
+        - { name: porsi, in: query, required: true, schema: { type: string } }
+        - { name: nik, in: query, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Data jemaah, content: { application/json: { schema: { $ref: '#/components/schemas/Jemaah' } } } }
+        '422': { description: NIK tidak cocok dengan nomor porsi }
+  /otp:
+    post:
+      tags: [Jemaah]
+      summary: Kirim OTP persetujuan ke WhatsApp jemaah
+      requestBody: { content: { application/json: { schema: { type: object, properties: { hp: { type: string } } } } } }
+      responses: { '200': { description: "OTP terkirim, berlaku 300 detik" } }
+  /dam/registrations:
+    post:
+      tags: [Jemaah]
+      summary: Simpan pendaftaran DAM, pilihan LAZ, tanda tangan, dan terbitkan virtual account
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Registrasi' } } } }
+      responses: { '201': { description: Terdaftar, content: { application/json: { schema: { $ref: '#/components/schemas/Dam' } } } } }
+  /dam/{id}:
+    get:
+      tags: [Jemaah]
+      summary: Status dan jejak DAM seorang jemaah
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { '200': { description: Detail DAM, content: { application/json: { schema: { $ref: '#/components/schemas/Dam' } } } } }
+  /payments/callback:
+    post:
+      tags: [Pembayaran]
+      summary: Notifikasi pembayaran VA atau autodebet dari core banking
+      security: [{ webhookSignature: [] }]
+      requestBody: { content: { application/json: { schema: { type: object, properties: { va: { type: string }, amount: { type: integer }, channel: { type: string }, ref: { type: string } } } } } }
+      responses: { '200': { description: "Diterima, status DAM menjadi LUNAS" } }
+  /disbursements:
+    post:
+      tags: [Pembayaran]
+      summary: Catat penerusan dana dari rekening penampungan ke rekening LAZ
+      requestBody: { content: { application/json: { schema: { type: object, properties: { laz_id: { type: integer }, amount: { type: integer }, items: { type: array, items: { type: string } }, ref: { type: string } } } } } }
+      responses: { '200': { description: Status DAM menjadi DANA_DITERUSKAN } }
+  /laz/{id}/allocations:
+    post:
+      tags: [LAZ]
+      summary: Alokasi hewan dan nomor eartag per nomor DAM
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      requestBody: { content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { type: object, properties: { dam_id: { type: string }, eartag: { type: string }, jenis: { type: string, enum: [Kambing, Domba] }, peternak: { type: string } } } } } } } } }
+      responses: { '200': { description: Status menjadi HEWAN_DIALOKASIKAN } }
+  /laz/{id}/slaughters:
+    post:
+      tags: [LAZ]
+      summary: Bukti penyembelihan (foto, waktu server, GPS, juru sembelih)
+      description: Ditolak bila tanggal server sebelum jendela penyembelihan yang ditetapkan Kementerian.
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      requestBody: { content: { multipart/form-data: { schema: { $ref: '#/components/schemas/Sembelih' } } } }
+      responses:
+        '200': { description: "Status menjadi DISEMBELIH, notifikasi WhatsApp dikirim" }
+        '409': { description: Jendela penyembelihan belum dibuka }
+  /laz/{id}/distributions:
+    post:
+      tags: [LAZ]
+      summary: Lokasi dan jumlah penerima daging
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      requestBody: { content: { application/json: { schema: { type: object, properties: { dam_id: { type: string }, desa: { type: string }, kk: { type: integer } } } } } }
+      responses: { '200': { description: Status menjadi DAGING_DISALURKAN } }
+  /notifications/whatsapp:
+    post:
+      tags: [Notifikasi]
+      summary: Kirim notifikasi status ke jemaah
+      responses: { '202': { description: Masuk antrean } }
+  /reports/summary:
+    get:
+      tags: [Laporan]
+      summary: Rekap nasional per tahap dan per LAZ, untuk dasbor Kementerian dan publik
+      responses: { '200': { description: Rekap } }
+  /audit/verify:
+    get:
+      tags: [Laporan]
+      summary: Verifikasi keutuhan rantai hash jejak audit
+      responses: { '200': { description: "Hasil verifikasi, termasuk indeks catatan pertama yang rusak bila ada" } }

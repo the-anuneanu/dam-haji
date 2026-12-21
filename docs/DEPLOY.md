@@ -38,7 +38,13 @@ Tambahkan dua A record yang mengarah ke IP publik VPS:
 | A | `dam-haji` | IP VPS | 300 |
 | A | `dev.dam-haji` | IP VPS | 300 |
 
-Jika VPS punya IPv6, tambahkan juga AAAA record dengan nama yang sama. Jika DNS memakai Cloudflare, set ke **DNS only** (awan abu-abu) dulu sampai SSL terpasang.
+Jika VPS punya IPv6, tambahkan juga AAAA record dengan nama yang sama.
+
+**Jika DNS di Cloudflare:** sertifikat gratis Cloudflare (Universal SSL, `*.amalkan.com`) hanya mencakup satu tingkat subdomain. `dam-haji.amalkan.com` tercakup, tetapi `dev.dam-haji.amalkan.com` tidak. Karena itu:
+
+- Set record `dev.dam-haji` ke **DNS only** (awan abu-abu). Sertifikatnya dibuat Certbot di VPS (Langkah 2g), dan browser terhubung langsung ke VPS.
+- Record `dam-haji` boleh **Proxied** (awan oranye). Pasang juga sertifikat Certbot di VPS, lalu set **SSL/TLS → Overview** ke **Full (strict)**. Jika Certbot gagal validasi saat proxied, ubah sementara ke DNS only, jalankan Certbot, lalu nyalakan proxy lagi.
+- CNAME ke nama host lain juga bisa, asalkan ujungnya mengarah ke IP VPS.
 
 Cek dari komputer Anda, keduanya harus menampilkan IP VPS:
 
@@ -121,8 +127,12 @@ Setelah DNS dari Langkah 1 aktif:
 
 ```bash
 sudo certbot --nginx -d dam-haji.amalkan.com -d dev.dam-haji.amalkan.com --redirect -m EMAIL-ANDA --agree-tos
+# atau satu per satu:
+# sudo certbot --nginx -d dev.dam-haji.amalkan.com --redirect
 sudo certbot renew --dry-run
 ```
+
+Tulis nama domain lengkap dengan `.com`; tanpa itu Let's Encrypt menolak dengan pesan *Domain name does not end with a valid public suffix*. Certbot juga butuh server block Nginx dengan `server_name` yang sama (Langkah 2f) dan port 80 terbuka.
 
 Certbot menambahkan blok HTTPS dan redirect HTTP ke HTTPS di kedua berkas Nginx. Perpanjangan berjalan otomatis.
 

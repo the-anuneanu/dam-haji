@@ -4,10 +4,15 @@
   "private": true,
   "description": "Prototipe SiDAM Haji: digitalisasi pendaftaran, pembayaran, penyembelihan, dan penyaluran DAM haji di Indonesia",
   "scripts": {
-    "start": "npx --yes serve -l 3000 .",
-    "test": "node tests/e2e.mjs"
+    "start": "node server.js",
+    "start:static": "npx --yes serve -l 3000 .",
+    "test": "node tests/e2e.mjs",
+    "test:server": "node tests/server.mjs"
   },
   "devDependencies": {
     "playwright": "1.49.1"
+  },
+  "engines": {
+    "node": ">=18"
   }
 }

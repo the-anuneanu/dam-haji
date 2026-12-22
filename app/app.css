@@ -381,6 +381,6 @@ div.md{background:none}
   .kartu td.cek{display:block;position:absolute;right:0;top:12px;padding:0;z-index:1}
   td button:not(.tautan){min-height:44px}
 }
-@media(max-width:480px){.urutan li:not([aria-current]){font-size:0;flex:0 1 32px}}
+@media(max-width:480px){dialog .tindakan:has(.sebaris button) #tutup{display:none}.urutan li:not([aria-current]){font-size:0;flex:0 1 32px}}
 @media(prefers-reduced-motion:no-preference){.terbit{animation:muncul .35s ease-out}@keyframes muncul{from{opacity:0;transform:translateY(10px)}}}
 @media print{body{display:block;background:#fff}#sisi,#kabar,.terbit,.langkah,#cetak{display:none!important}main{padding:0}.kuitansi{border:0}}

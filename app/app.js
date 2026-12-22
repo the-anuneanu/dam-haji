@@ -233,7 +233,8 @@ function halDaftar() {
     $('#porsi').value = j.porsi; $('#nama').value = j.nama; kartu(j);
     const adaJarak = d.laz.some((l) => l.kantor);
     const f = $('#lanjut');
-    f.innerHTML = `<section class="langkah"><h2>3. Isi NIK</h2>
+    f.innerHTML = `<section class="langkah"><div class="baris"><h2>2. Verifikasi nomor HP</h2><span class="status ok">Selesai</span></div></section>
+      <section class="langkah"><h2>3. Isi NIK</h2>
         <div class="dua"><div><label for="nik">NIK</label><input id="nik" class="angka" inputmode="numeric" maxlength="20" autocomplete="off" placeholder="16 digit"></div></div>
         ${S.demo ? '<p class="kecil redup">Demo menerima angka sembarang, jadi jangan isi NIK sungguhan. <button type="button" class="tautan" id="acak">Isi angka contoh</button></p>' : ''}</section>
       <section class="langkah"><div><h2>4. Pilih LAZ</h2><p class="kecil redup">${adaJarak ? `Diurutkan dari kantor terdekat ke ${esc(daerah(j.kab_kota))}. Jaraknya perkiraan antar pusat kab/kota.` : `Jarak dari ${esc(daerah(j.kab_kota))} belum tersedia.`}</p></div>

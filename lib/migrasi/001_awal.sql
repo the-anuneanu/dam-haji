@@ -55,6 +55,7 @@ CREATE TABLE impor (
   provinsi    text,
   sha256      text NOT NULL,
   baris       integer NOT NULL,
+  tiruan      boolean NOT NULL,
   dibuat_pada timestamptz NOT NULL DEFAULT now()
 );
 
@@ -62,13 +63,23 @@ CREATE TABLE jemaah (
   id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   porsi      text NOT NULL UNIQUE CHECK (porsi ~ '^[0-9]{10}$'),
   nama       text NOT NULL,
-  tgl_lahir  date NOT NULL,
+  tgl_lahir  date NOT NULL, -- tanpa akun, tanggal lengkap dan alamat hanya dikirim setelah OTP benar
   alamat     text NOT NULL,
   kab_kota   text NOT NULL,
   prioritas_lansia boolean NOT NULL,
   impor_id   bigint NOT NULL REFERENCES impor (id)
 );
 CREATE INDEX jemaah_kab ON jemaah (kab_kota);
+
+-- Kode OTP: berlaku singkat, disimpan sebagai sidik berkunci, dan dihapus setelah dipakai.
+CREATE TABLE otp (
+  id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  jemaah_id  bigint NOT NULL REFERENCES jemaah (id) ON DELETE CASCADE,
+  hp_enc     text NOT NULL,
+  kode_hash  text NOT NULL,
+  percobaan  smallint NOT NULL DEFAULT 0,
+  berlaku_sampai timestamptz NOT NULL
+);
 
 CREATE TABLE dam (
   id           bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -82,13 +93,14 @@ CREATE TABLE dam (
                                  'DISEMBELIH', 'DAGING_DISALURKAN', 'DIBATALKAN')),
   -- Data sensitif disimpan terenkripsi (AES-256-GCM); hanya bentuk tersamar yang ditampilkan.
   nik_enc      text NOT NULL,
-  nik_indeks   text NOT NULL,
+  nik_indeks   text, -- kosong di mode demo, karena NIK contoh boleh berulang
   nik_samar    text NOT NULL,
-  rekening_enc text NOT NULL,
-  rekening_samar text NOT NULL,
   hp_enc       text NOT NULL,
   hp_samar     text NOT NULL,
-  didaftarkan_oleh bigint NOT NULL REFERENCES pengguna (id),
+  kantor_daerah text, -- kab/kota kantor LAZ terdekat; kosong jika belum terdata
+  kantor_alamat text,
+  kanal        text NOT NULL CHECK (kanal IN ('jemaah', 'amil')),
+  didaftarkan_oleh bigint REFERENCES pengguna (id), -- kosong di mode demo
   didaftarkan_pada timestamptz NOT NULL,
   alasan_batal text,
   dibatalkan_pada timestamptz

@@ -43,7 +43,7 @@ let COMMIT = process.env.GIT_COMMIT || null;
 try { if (!COMMIT) COMMIT = require('node:child_process').execSync('git rev-parse --short HEAD', { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch { /* bukan checkout git */ }
 // Pita penanda di lingkungan selain produksi, supaya dev tidak tertukar dengan produksi.
 const BANNER = APP_ENV === 'production' ? '' :
-  `<div style="position:fixed;z-index:99999;left:0;right:0;bottom:0;padding:4px 10px;background:#E0795F;color:#fff;font:600 12px/1.4 system-ui,sans-serif;text-align:center;pointer-events:none">LINGKUNGAN ${APP_ENV.toUpperCase()} · data uji, bukan produksi</div>`;
+  `<div style="position:fixed;z-index:99999;left:0;right:0;bottom:0;padding:4px 10px;background:#E0795F;color:#fff;font:600 12px/1.4 system-ui,sans-serif;text-align:center;pointer-events:none">LINGKUNGAN ${APP_ENV.toUpperCase()} · data uji, bukan produksi${process.env.MODE_DEMO === '1' ? ' · <a href="/app" style="pointer-events:auto;color:#fff">Buka pendaftaran DAM (tahap 1–3)</a>' : ''}</div>`;
 
 function load(file) {
   if (process.env.NODE_ENV === 'production' && cache.has(file)) return cache.get(file);

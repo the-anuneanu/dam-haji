@@ -413,4 +413,4 @@ body.publik{display:block}.publik header{background:var(--hijau);color:#fff;padd
 @page sertifikat{size:A4 landscape;margin:0}
 @media print{.sertifikat,dialog{display:none}dialog::backdrop{display:none}body[data-cetak=sertifikat] .kuitansi,body[data-cetak=sertifikat] .sertifikat>:not(.gulir),body[data-cetak=label] main,body[data-cetak=label] dialog .judul,body[data-cetak=label] dialog .tindakan,body[data-cetak=label] dialog .silang{display:none!important}
   body[data-cetak=sertifikat] .sertifikat{display:block;margin:0;page:sertifikat}body[data-cetak=sertifikat] main,body[data-cetak=sertifikat] .daftar{max-width:none}body[data-cetak=sertifikat] .gulir{overflow:visible}body[data-cetak=sertifikat] .srt{width:100%;max-height:100vh}
-  body[data-cetak=label] dialog{display:block;position:static;margin:0;width:auto;max-width:none;max-height:none;padding:0}body[data-cetak=label] .label4{grid-template-columns:1fr 1fr}}
+  body[data-cetak=label] dialog{display:block;position:static;border:0;border-radius:0;overflow:visible;margin:0;width:auto;max-width:none;max-height:none;padding:0}body[data-cetak=label] .label4{grid-template-columns:1fr 1fr}}

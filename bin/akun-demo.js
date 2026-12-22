@@ -12,9 +12,11 @@ const { PERAN } = require('../lib/peran');
 // Jemaah dan amil tidak ada di sini, karena di dev keduanya masuk tanpa akun.
 const AKUN = [
   ['demo.petugas-bank', 'petugas_bank', 'BANKSIM'], ['demo.otorisasi-bank', 'pejabat_otorisasi_bank', 'BANKSIM'], ['demo.rekonsiliasi', 'petugas_rekonsiliasi', 'BANKSIM'],
-  ['demo.keuangan-laz', 'keuangan_laz', 'BAZNAS'], ['demo.pimpinan-laz', 'pimpinan_laz', 'BAZNAS'], ['demo.admin-laz', 'admin_lembaga', 'BAZNAS'],
+  ['demo.keuangan-laz', 'keuangan_laz', 'BAZNAS'], ['demo.pimpinan-laz', 'pimpinan_laz', 'BAZNAS'], ['demo.admin-laz', 'admin_lembaga', 'BAZNAS'], ['demo.pelaksana-laz', 'pelaksana_program', 'BAZNAS'],
   ['demo.pengawas', 'pengawas_kementerian', 'KEMENHAJ'], ['demo.penetapan', 'pejabat_penetapan', 'KEMENHAJ'],
-  ['demo.operator', 'pimpinan_operator', 'OPERATORSIM'], ['demo.rph', 'petugas_rph', 'RPHSIM'], ['demo.logistik', 'petugas_pengiriman', 'LOGISTIKSIM'],
+  ['demo.koordinator', 'koordinator_wilayah', 'OPERATORSIM'], ['demo.perencana', 'perencana_operator', 'OPERATORSIM'], ['demo.operator', 'pimpinan_operator', 'OPERATORSIM'],
+  ['demo.dokter-hewan', 'dokter_hewan', 'DOKTERSIM'], ['demo.rph', 'petugas_rph', 'RPHSIM'], ['demo.juleha', 'juleha', 'RPHSIM'], ['demo.pengawas-mutu', 'pengawas_mutu_rph', 'RPHSIM'],
+  ['demo.logistik', 'petugas_pengiriman', 'LOGISTIKSIM'],
   ['demo.auditor', 'auditor', 'AUDITORSIM'], ['demo.platform', 'admin_platform', 'SIDAM'],
 ];
 async function main() {

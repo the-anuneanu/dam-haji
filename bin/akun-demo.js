@@ -14,6 +14,7 @@ const AKUN = [
   ['demo.petugas-bank', 'petugas_bank', 'BANKSIM'], ['demo.otorisasi-bank', 'pejabat_otorisasi_bank', 'BANKSIM'], ['demo.rekonsiliasi', 'petugas_rekonsiliasi', 'BANKSIM'],
   ['demo.keuangan-laz', 'keuangan_laz', 'BAZNAS'], ['demo.pimpinan-laz', 'pimpinan_laz', 'BAZNAS'], ['demo.admin-laz', 'admin_lembaga', 'BAZNAS'],
   ['demo.pengawas', 'pengawas_kementerian', 'KEMENHAJ'], ['demo.penetapan', 'pejabat_penetapan', 'KEMENHAJ'],
+  ['demo.operator', 'pimpinan_operator', 'OPERATORSIM'], ['demo.rph', 'petugas_rph', 'RPHSIM'], ['demo.logistik', 'petugas_pengiriman', 'LOGISTIKSIM'],
   ['demo.auditor', 'auditor', 'AUDITORSIM'], ['demo.platform', 'admin_platform', 'SIDAM'],
 ];
 async function main() {

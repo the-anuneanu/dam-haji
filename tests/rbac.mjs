@@ -40,7 +40,7 @@ try {
 
   s = await server(3995, demo);
   const publik = klien(s.url), A = {};
-  for (const [k, un] of Object.entries({ bank: "petugas-bank", otorisasi: "otorisasi-bank", rekon: "rekonsiliasi", keuangan: "keuangan-laz", pimpinan: "pimpinan-laz", admin: "admin-laz", pengawas: "pengawas", penetapan: "penetapan", auditor: "auditor", platform: "platform" })) {
+  for (const [k, un] of Object.entries({ bank: "petugas-bank", otorisasi: "otorisasi-bank", rekon: "rekonsiliasi", keuangan: "keuangan-laz", pimpinan: "pimpinan-laz", admin: "admin-laz", pengawas: "pengawas", penetapan: "penetapan", auditor: "auditor", platform: "platform", operator: "operator", rph: "rph", logistik: "logistik" })) {
     A[k] = klien(s.url); r = await A[k]("/masuk", { username: "demo." + un, sandi }, { "x-real-ip": "10.1.0.1" });
     if (r.s !== 200) throw new Error("GAGAL: masuk " + un);
   }
@@ -72,16 +72,17 @@ try {
   const rute = { "dam.daftar": ["/jemaah/cari", { q: "siti" }], "dam.lihat": ["/dam"], "dana.lihat": ["/transfer"], "transfer.siapkan": ["/transfer", {}], "transfer.putus": ["/transfer/TRF48-99999/putus", { setuju: true }], "dana.terima": ["/transfer/TRF48-99999/terima", { nominal: 1 }],
     "dana.sahkan": ["/transfer/TRF48-99999/sahkan", {}], "rekon.lihat": ["/rekonsiliasi"], "rekon.jalankan": ["/rekonsiliasi", {}], "selisih.jelaskan": ["/selisih/999/jelaskan", { penjelasan: "contoh" }], "selisih.setuju": ["/selisih/999/setuju", {}], "sla.lihat": ["/sla"], "sla.atur": ["/sla/TIDAK_ADA", { nilai: 1 }],
     "akun.lihat": ["/akun"], "akun.usul": ["/akun", {}], "akun.putus": ["/akun/999/putus", { setuju: true }], "peran.lihat": ["/peran"], "audit.lihat": ["/audit"], "dam.batal": ["/dam/DAM48-999999/batal", { alasan: "contoh" }], "dam.bayar": ["/dam/DAM48-999999/bayar-simulasi", {}] };
-  const kode = { bank: "petugas_bank", otorisasi: "pejabat_otorisasi_bank", rekon: "petugas_rekonsiliasi", keuangan: "keuangan_laz", pimpinan: "pimpinan_laz", admin: "admin_lembaga", pengawas: "pengawas_kementerian", penetapan: "pejabat_penetapan", auditor: "auditor", platform: "admin_platform" };
+  const kode = { bank: "petugas_bank", otorisasi: "pejabat_otorisasi_bank", rekon: "petugas_rekonsiliasi", keuangan: "keuangan_laz", pimpinan: "pimpinan_laz", admin: "admin_lembaga", pengawas: "pengawas_kementerian", penetapan: "pejabat_penetapan", auditor: "auditor", platform: "admin_platform", operator: "pimpinan_operator", rph: "petugas_rph", logistik: "petugas_pengiriman" };
   let salah = [], periksa = 0;
   for (const [k, api] of Object.entries(A)) for (const [hak, [jalur, body]] of Object.entries(rute)) {
     const st = (await api(jalur, body)).s; periksa++;
     if ((st === 403) === PERAN[kode[k]].hak.includes(hak)) salah.push(`${k} ${hak} ${st}`);
   }
   assert(!salah.length, `${periksa} kombinasi peran dan hak sesuai rancangan ${salah.join("; ")}`);
+  assert(cli("buat-pengguna.js", ["x.operator", "pimpinan_operator:OPERATORSIM"]).kode === 1, "peran yang baru punya dasbor contoh belum bisa dibuatkan akun sungguhan");
   assert((await publik("/transfer")).s === 403 && (await publik("/akun")).s === 403 && (await publik("/transfer", { laz_id: 1 })).s === 403, "pengunjung tanpa akun tidak bisa membuka dana dan akun");
   r = await A.auditor("/audit");
-  assert(r.d.baris.some((a) => a.hasil === "DITOLAK" && a.aksi === "AKSES" && a.peran === "Auditor"), "penolakan tercatat beserta perannya");
+  assert(r.d.baris.some((a) => a.hasil === "DITOLAK" && a.aksi === "AKSES" && a.peran) && (await db.query("SELECT 1 FROM audit WHERE isi::json->>'peran' = 'auditor' AND isi::json->>'hasil' = 'DITOLAK'")).rowCount > 0, "penolakan tercatat beserta perannya");
   assert((await publik("/audit")).d.baris.every((a) => a.dam), "pengunjung tanpa akun hanya melihat kejadian DAM");
 
   console.log("Transfer dan penerimaan");
@@ -121,6 +122,15 @@ try {
   await db.query("UPDATE dam SET status = 'DANA_DITERUSKAN' WHERE nomor = $1", [D[1].nomor]);
   r = (await A.pengawas("/rekonsiliasi")).d.baris.find((b) => b.laz.includes("BAZNAS"));
   assert(r.masuk === 10500000 && r.diteruskan === 10500000 && r.diterima === 10400000 && r.selisih === -100000, "ringkasan rekonsiliasi benar");
+  r = (await A.bank("/ringkasan")).d;
+  assert(r.harian.length === 14 && r.harian.at(-1).nominal === 14000000 && r.dana.masuk === 14000000 && r.dana.diteruskan === 14000000 && r.dana.diterima === 10400000 && r.dana.selisih === -100000, "angka dasbor bank sesuai dengan transaksinya");
+  assert(r.per_laz.find((l) => l.nama.includes("BAZNAS")).diteruskan === 3 && !r.audit_kelompok && !r.per_kab.length, "dasbor bank tanpa asal jemaah dan tanpa rekap audit");
+  r = (await A.keuangan("/ringkasan")).d;
+  assert(r.dana.masuk === 10500000 && !r.per_laz.length && !r.audit_kelompok, "dasbor LAZ hanya memuat dananya sendiri");
+  r = (await A.pengawas("/ringkasan")).d;
+  assert(r.audit_kelompok.reduce((a, k) => a + k.n, 0) === (await db.query("SELECT count(*)::int AS n FROM audit")).rows[0].n, "rekap jejak audit pengawas lengkap");
+  r = (await publik("/ringkasan")).d;
+  assert(!r.dana && !r.harian && !r.audit_kelompok, "pengunjung tanpa akun tidak menerima angka transaksi dan audit");
   const wib = (t) => new Date(t + "+07:00"), batas = (...a) => hitungBatas(...a).getTime();
   assert(batas({ satuan: "HARI_KERJA", nilai: 1 }, wib("2026-12-25T10:00")) === wib("2026-12-28T10:00").getTime(), "1 hari kerja dari Jumat jatuh di Senin");
   assert(batas({ satuan: "JAM_ESOK", nilai: 10 }, wib("2026-12-22T03:00")) === wib("2026-12-23T10:00").getTime(), "rekonsiliasi jatuh pukul 10.00 WIB esok harinya");

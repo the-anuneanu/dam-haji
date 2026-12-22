@@ -45,7 +45,7 @@ try {
 
   await p.goto(s.url + "/app#masuk"); await p.selectOption("#akunDemo", "demo.petugas-bank"); await shot("app-5-masuk");
   await p.fill("#ks", sandi); await p.click("form button"); await p.waitForSelector("#gantiPeran");
-  const peran = async (un, hal) => { await p.goto(s.url + "/app#" + hal); await p.selectOption("#gantiPeran", un); await p.waitForFunction((x) => document.querySelector("#gantiPeran")?.value === x, un); await p.waitForTimeout(400); };
+  const peran = async (un, hal) => { await p.goto(s.url + "/app#" + hal); await p.evaluate(() => { document.querySelector("#gantiPeran").dataset.lama = "1"; }); await p.selectOption("#gantiPeran", un); await p.waitForSelector("#gantiPeran:not([data-lama])"); await p.waitForLoadState("networkidle"); await p.waitForTimeout(400); };
   await p.goto(s.url + "/app#dana"); await p.click("[data-siap]"); await p.waitForSelector("[data-trf]");
   await peran("demo.otorisasi-bank", "dana"); await p.click("[data-trf]"); await p.waitForSelector("#setujuT"); await shot("app-6-setujui-transfer"); await p.click("#setujuT"); await p.waitForSelector(".status.DITRANSFER");
   await peran("demo.keuangan-laz", "dana"); await p.click("[data-trf]"); await p.click("#terimaT"); await p.fill("#nominalT", "3.400.000"); await p.click("dialog button:not([type])"); await p.waitForSelector(".status.DITERIMA");
@@ -63,11 +63,23 @@ try {
   await peran("demo.pengawas", "dasbor"); await shot("app-11-pengawas");
   await p.goto(s.url + "/app#peran"); await p.waitForSelector("td"); await shot("app-12-peran");
   await p.goto(s.url + "/app#audit"); await p.waitForSelector("td"); await shot("app-13-audit");
+  // Dasbor tiap pihak, dengan data nyata dan data contoh.
+  await p.setViewportSize({ width: 1440, height: 900 });
+  for (const [un, nama, judul] of [["demo.pengawas", "kementerian", "Pengawasan nasional"], ["demo.petugas-bank", "bank", "Dana DAM"], ["demo.keuangan-laz", "laz", "Amanah 1 jemaah"], ["demo.operator", "operator", "Control tower"], ["demo.rph", "rph", "Produksi harian"], ["demo.logistik", "logistik", "Dari kandang"]]) {
+    await peran(un, "dasbor"); await p.waitForSelector(".dsb .gr");
+    const nyata = !["operator", "rph", "logistik"].includes(nama);
+    assert((await p.textContent("#judul")).includes(judul) && (await p.isVisible("#tanda")) === !nyata, `dasbor ${nama} tampil${nyata ? " dengan data nyata" : " sebagai data contoh"}`); await shot("dasbor-" + nama);
+    if (nyata) { await p.click(".peran label >> nth=1"); await p.waitForSelector("#tanda:visible"); await shot("dasbor-" + nama + "-contoh"); await p.click(".peran label >> nth=0"); await p.waitForSelector("#tanda", { state: "hidden" }); }
+  }
   await p.setViewportSize({ width: 390, height: 800 });
+  for (const un of ["demo.pengawas", "demo.petugas-bank", "demo.keuangan-laz", "demo.operator", "demo.rph", "demo.logistik"]) { await peran(un, "dasbor"); await p.waitForSelector(".dsb .gr"); assert(await p.evaluate(() => document.documentElement.scrollWidth <= 390), `dasbor ${un} muat di ponsel`); if (un === "demo.keuangan-laz") await shot("dasbor-ponsel"); }
+  await peran("demo.pengawas", "dana");
   for (const h of ["dana", "rekon", "sla", "peran"]) { await p.goto(s.url + "/app#" + h); await p.waitForTimeout(400); assert(await p.evaluate(() => document.documentElement.scrollWidth <= 390), `halaman ${h} muat di ponsel`); if (h === "dana") await shot("app-14-ponsel"); }
+  await p.setViewportSize({ width: 1440, height: 900 });
   await p.selectOption("#gantiPeran", ""); await p.waitForSelector("#porsi");
+  await p.goto(s.url + "/app#contoh-jemaah"); await p.waitForSelector(".pn"); await shot("dasbor-jemaah"); await p.goto(s.url + "/app#daftar");
   await p.setViewportSize({ width: 390, height: 800 });
-  for (const h of ["daftar", "dasbor", "audit", "masuk"]) { await p.goto(s.url + "/app#" + h); await p.waitForTimeout(300); assert(await p.evaluate(() => document.documentElement.scrollWidth <= 390), `halaman ${h} muat di ponsel`); }
+  for (const h of ["daftar", "dasbor", "jemaah", "contoh-jemaah", "audit", "masuk"]) { await p.goto(s.url + "/app#" + h); await p.waitForTimeout(300); assert(await p.evaluate(() => document.documentElement.scrollWidth <= 390), `halaman ${h} muat di ponsel`); }
   assert(galat.length === 0, "tanpa galat di peramban" + galat.join("; "));
   console.log("Semua uji aplikasi lulus.");
 } finally { await browser.close(); await s.tutup(); await db.end(); }

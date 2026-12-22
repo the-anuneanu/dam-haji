@@ -55,14 +55,15 @@ function tampilMasuk() {
 /* ---------- rangka ---------- */
 // Menu mengikuti hak peran. Ini hanya kenyamanan: pembatas yang sebenarnya ada di server.
 const HALAMAN = {
-  daftar: ['Daftar DAM', () => halDaftar(), 'dam.daftar'], dasbor: ['Dasbor', () => halDasbor(), 'dam.lihat'], dana: ['Dana', () => halDana(), 'dana.lihat'],
+  daftar: ['Daftar DAM', () => halDaftar(), 'dam.daftar'], dasbor: ['Dasbor', () => halDasbor(), 'dam.lihat', 'dasbor.contoh'], jemaah: ['Data jemaah', () => halJemaah(), 'dam.lihat'], dana: ['Dana ke LAZ', () => halDana(), 'dana.lihat'],
   rekon: ['Rekonsiliasi', () => halRekon(), 'rekon.lihat'], sla: ['SLA', () => halSla(), 'sla.lihat'], akun: ['Akun', () => halAkun(), 'akun.lihat'],
-  peran: ['Peran', () => halPeran(), 'peran.lihat'], audit: ['Jejak audit', () => halAudit(), 'audit.lihat'], masuk: ['Masuk petugas', tampilMasuk],
+  peran: ['Peran', () => halPeran(), 'peran.lihat'], audit: ['Jejak audit', () => halAudit(), 'audit.lihat'], 'contoh-jemaah': ['Contoh layar jemaah', () => halContohJemaah()], masuk: ['Masuk petugas', tampilMasuk],
 };
+const terbuka = (h) => (['masuk', 'contoh-jemaah'].includes(h) ? S.pengguna.id === null : HALAMAN[h].slice(2).some(boleh));
 function rute() {
   if (!S) return;
   clearInterval(pewaktu); giliran++;
-  const ada = Object.keys(HALAMAN).filter((h) => (h === 'masuk' ? S.pengguna.id === null : boleh(HALAMAN[h][2])));
+  const ada = Object.keys(HALAMAN).filter(terbuka);
   const h = ada.includes(location.hash.slice(1)) ? location.hash.slice(1) : ada[0];
   $('#menu').innerHTML = ada.map((k) => `<a href="#${k}" ${k === h ? 'aria-current="page"' : ''}>${HALAMAN[k][0]}</a>`).join('');
   document.title = HALAMAN[h][0] + ' · SiDAM Haji';
@@ -202,7 +203,7 @@ function halDaftar() {
 }
 // Perjalanan DAM dari sisi jemaah. Langkah yang belum terjadi tidak diberi perkiraan waktu.
 function langkahDam(d) {
-  const t = d.transfer, l = [['Terdaftar', d.didaftarkan_pada], ['Pembayaran lunas', d.pembayaran?.dibayar_pada], ['Dana diteruskan ke LAZ', t?.diteruskan_pada], ['Dana diterima LAZ', t?.diterima_pada]];
+  const t = d.transfer, l = [['Terdaftar', d.didaftarkan_pada], ['Pembayaran lunas', d.pembayaran?.dibayar_pada], ['Dana diteruskan ke LAZ', t?.diteruskan_pada], ['Dana diterima LAZ', t?.diterima_pada], ['Ternak dan SKSH'], ['Disembelih'], ['Daging tersalur'], ['Sertifikat DAM terbit']];
   return `<ol class="tahapan">${l.map(([nama, w]) => `<li class="${w ? 'sudah' : ''}"><b>${nama}</b><span>${w ? waktu(w) : 'Belum'}</span></li>`).join('')}</ol>`;
 }
 const kotakBayar = (b, nomor) => (!b ? '' : `<section class="langkah bayar"><div><h2>Bayar DAM</h2><p class="kecil redup">Masa pembayaran resmi ${tglPanjang(S.musim.bayar_mulai)} sampai ${tglPanjang(S.musim.bayar_sampai)}.</p></div>
@@ -255,14 +256,15 @@ const pilihanLaz = () => (S.pengguna.laz_id ? '' : `<div class="pilih"><label fo
 const namaLembaga = () => S.laz.find((l) => l.id === lembaga)?.nama ?? 'Semua LAZ';
 const batang = (b) => { const m = Math.max(...b.map((x) => x.n), 1); return b.map((x) => `<div><span>${esc(x.nama)}</span><i data-w="${(x.n / m) * 100}"></i><b class="angka">${n(x.n)}</b></div>`).join(''); };
 
-function halDasbor() {
+function halJemaah() {
   const ini = giliran, bank = S.pengguna.jenis === 'BANK'; let hal = 1, tunda = null;
   isi(`<div class="kepala"><div><h1 id="judul"></h1><p class="redup">Pendaftar DAM ${S.musim.tahun_h} H, diperbarui otomatis setiap 10 detik.${S.pengguna.demo ? ' Nama dan nomor porsi disamarkan.' : ''}</p></div>${pilihanLaz()}</div>
     <p class="salah" id="galat" role="alert"></p><div class="kpi" id="kpi"></div>
-    <section class="panel"><div class="alat"><h2>Jemaah terdaftar</h2><input id="q" type="search" placeholder="Nomor DAM, nama, atau porsi" aria-label="Cari nomor DAM, nama, atau porsi" maxlength="80"></div>
+    <section class="panel"><div class="alat"><h2>Jemaah terdaftar</h2><input id="q" type="search" placeholder="Nomor DAM, nama, atau porsi" aria-label="Cari nomor DAM, nama, atau porsi" maxlength="80" value="${esc(cariAwal)}"></div>
       <div class="gulir" id="tabel"></div><div class="hal" id="hal"></div></section>
     <section class="panel" id="asal" hidden><h2>Asal jemaah</h2><div class="batang"></div></section>
     <section class="panel" id="perlaz" hidden><h2>Pendaftar per LAZ</h2><div class="batang"></div></section>`);
+  cariAwal = '';
   const blok = (id, b) => { $(id).hidden = !b.some((x) => x.n); $(id + ' .batang').innerHTML = batang(b); $(id).querySelectorAll('i').forEach((i) => { i.style.width = i.dataset.w + '%'; }); };
   let urut = 0;
   async function muat() {

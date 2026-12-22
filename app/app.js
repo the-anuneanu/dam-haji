@@ -13,7 +13,9 @@ const AKUN = { DIUSULKAN: 'Menunggu persetujuan', AKTIF: 'Aktif', DITOLAK: 'Dito
 const AKSI = { DAM_TERDAFTAR: 'Nomor DAM terbit', DAM_DIBATALKAN: 'Pendaftaran dibatalkan', IMPOR_DAFTAR: 'Daftar jemaah diimpor', MASUK: 'Pengguna masuk', PENGGUNA_DIBUAT: 'Akun dibuat', SANDI_DIGANTI: 'Kata sandi diganti', SANDI_DIATUR_ULANG: 'Kata sandi diatur ulang',
   PEMBAYARAN_LUNAS: 'Pembayaran lunas', TRANSFER_DISIAPKAN: 'Transfer disiapkan', TRANSFER_DISETUJUI: 'Transfer disetujui', TRANSFER_DITOLAK: 'Transfer ditolak', DANA_DITERUSKAN: 'Dana diteruskan ke LAZ',
   DANA_DITERIMA: 'Dana diterima LAZ', PENERIMAAN_DISAHKAN: 'Penerimaan disahkan', REKONSILIASI: 'Rekonsiliasi dijalankan', SELISIH_DIJELASKAN: 'Selisih dijelaskan', SELISIH_DISETUJUI: 'Penjelasan selisih disetujui',
-  AKUN_DIUSULKAN: 'Akun diusulkan', AKUN_DISETUJUI: 'Akun disetujui', AKUN_DITOLAK: 'Usulan akun ditolak', AKUN_DICABUT: 'Akun dicabut', AKUN_DEMO_DISIAPKAN: 'Akun demo disiapkan', SLA_DIUBAH: 'Target SLA diubah', AKSES: 'Akses' };
+  AKUN_DIUSULKAN: 'Akun diusulkan', AKUN_DISETUJUI: 'Akun disetujui', AKUN_DITOLAK: 'Usulan akun ditolak', AKUN_DICABUT: 'Akun dicabut', AKUN_DEMO_DISIAPKAN: 'Akun demo disiapkan', SLA_DIUBAH: 'Target SLA diubah',
+  HEWAN_DICATAT: 'Hewan dicatat', SKSH_TERBIT: 'SKSH terbit', SKSH_DITOLAK: 'SKSH ditolak', ALOKASI_DIAJUKAN: 'Alokasi diajukan', ALOKASI_DISETUJUI: 'Alokasi disetujui', ALOKASI_DITOLAK: 'Alokasi ditolak', HEWAN_DIALOKASIKAN: 'Eartag ditautkan ke nomor DAM',
+  HEWAN_DITERIMA: 'Hewan diterima di RPH', HEWAN_LAYAK: 'Hewan layak sembelih', HEWAN_DITOLAK_RPH: 'Hewan ditolak di RPH', PENYEMBELIHAN_DICATAT: 'Penyembelihan dicatat', BUKTI_DILENGKAPI: 'Bukti dilengkapi', BUKTI_DISAHKAN: 'Bukti disahkan', BUKTI_DIKEMBALIKAN: 'Bukti dikembalikan', KARKAS_DICATAT: 'Karkas ditimbang', AKSES: 'Akses' };
 const boleh = (h) => S.hak.includes(h);
 
 let S = null; // hasil /saya
@@ -55,8 +57,8 @@ function tampilMasuk() {
 /* ---------- rangka ---------- */
 // Menu mengikuti hak peran. Ini hanya kenyamanan: pembatas yang sebenarnya ada di server.
 const HALAMAN = {
-  daftar: ['Daftar DAM', () => halDaftar(), 'dam.daftar'], dasbor: ['Dasbor', () => halDasbor(), 'dam.lihat', 'dasbor.contoh'], jemaah: ['Data jemaah', () => halJemaah(), 'dam.lihat'], dana: ['Dana ke LAZ', () => halDana(), 'dana.lihat'],
-  rekon: ['Rekonsiliasi', () => halRekon(), 'rekon.lihat'], sla: ['SLA', () => halSla(), 'sla.lihat'], akun: ['Akun', () => halAkun(), 'akun.lihat'],
+  daftar: ['Daftar DAM', () => halDaftar(), 'dam.daftar'], dasbor: ['Dasbor', () => halDasbor(), 'dam.lihat', 'hewan.lihat', 'dasbor.contoh'], jemaah: ['Data jemaah', () => halJemaah(), 'dam.lihat'], dana: ['Dana ke LAZ', () => halDana(), 'dana.lihat'],
+  rekon: ['Rekonsiliasi', () => halRekon(), 'rekon.lihat'], hewan: ['Hewan', () => halHewan(), 'hewan.lihat'], alokasi: ['Alokasi hewan', () => halAlokasi(), 'hewan.lihat'], sembelih: ['Penyembelihan', () => halSembelih(), 'hewan.lihat'], sla: ['SLA', () => halSla(), 'sla.lihat'], akun: ['Akun', () => halAkun(), 'akun.lihat'],
   peran: ['Peran', () => halPeran(), 'peran.lihat'], audit: ['Jejak audit', () => halAudit(), 'audit.lihat'], 'contoh-jemaah': ['Contoh layar jemaah', () => halContohJemaah()], masuk: ['Masuk petugas', tampilMasuk],
 };
 const terbuka = (h) => (['masuk', 'contoh-jemaah'].includes(h) ? S.pengguna.id === null : HALAMAN[h].slice(2).some(boleh));
@@ -203,8 +205,8 @@ function halDaftar() {
 }
 // Perjalanan DAM dari sisi jemaah. Langkah yang belum terjadi tidak diberi perkiraan waktu.
 function langkahDam(d) {
-  const t = d.transfer, l = [['Terdaftar', d.didaftarkan_pada], ['Pembayaran lunas', d.pembayaran?.dibayar_pada], ['Dana diteruskan ke LAZ', t?.diteruskan_pada], ['Dana diterima LAZ', t?.diterima_pada], ['Ternak dan SKSH'], ['Disembelih'], ['Daging tersalur'], ['Sertifikat DAM terbit']];
-  return `<ol class="tahapan">${l.map(([nama, w]) => `<li class="${w ? 'sudah' : ''}"><b>${nama}</b><span>${w ? waktu(w) : 'Belum'}</span></li>`).join('')}</ol>`;
+  const t = d.transfer, h = d.hewan, l = [['Terdaftar', d.didaftarkan_pada], ['Pembayaran lunas', d.pembayaran?.dibayar_pada], ['Dana diteruskan ke LAZ', t?.diteruskan_pada], ['Dana diterima LAZ', t?.diterima_pada], ['Hewan dialokasikan', h?.dialokasikan_pada, h && `Eartag ${esc(h.eartag)}`], ['Hewan layak sembelih', h?.antemortem_pada], ['Disembelih', h?.waktu, h?.waktu && h.bukti !== 'SAH' ? 'Buktinya masih diperiksa' : ''], ['Bukti penyembelihan sah', h?.bukti === 'SAH' && h.diperiksa_pada], ['Daging tersalur'], ['Sertifikat DAM terbit']];
+  return `<ol class="tahapan">${l.map(([nama, w, ket]) => `<li class="${w ? 'sudah' : ''}"><b>${nama}</b><span>${w ? `${ket ? ket + ' · ' : ''}${waktu(w)}` : 'Belum'}</span></li>`).join('')}</ol>`;
 }
 const kotakBayar = (b, nomor) => (!b ? '' : `<section class="langkah bayar"><div><h2>Bayar DAM</h2><p class="kecil redup">Masa pembayaran resmi ${tglPanjang(S.musim.bayar_mulai)} sampai ${tglPanjang(S.musim.bayar_sampai)}.</p></div>
     <dl><dt>Bank</dt><dd>${esc(b.bank)}</dd><dt>Nomor VA</dt><dd class="angka va">${esc(b.va.replace(/(.{4})(?=.)/g, '$1 '))}</dd><dt>Nominal</dt><dd class="angka">${rp(b.nominal)}</dd></dl>
@@ -227,6 +229,7 @@ function tampilStatus({ dam: d, tiket }) {
     <dt>Nominal</dt><dd class="angka">${rp(d.nominal)}</dd><dt>Status</dt><dd>${STATUS[d.status]}</dd></dl>
     <div class="aksi"><button class="kedua" id="lagi" type="button">Cari jemaah lain</button></div></section>
     <section class="langkah"><h2>Perjalanan DAM</h2>${langkahDam(d)}</section>
+    ${d.hewan?.foto?.length ? `<section class="langkah"><h2>Bukti penyembelihan</h2><figure class="bukti">${d.hewan.foto.map((f) => `<img src="${esc(f)}" alt="Foto penyembelihan hewan ${esc(d.hewan.eartag)}">`).join('')}<figcaption>Eartag ${esc(d.hewan.eartag)} · ${waktu(d.hewan.waktu)}<br>${esc(d.hewan.rph)}</figcaption></figure></section>` : ''}
     ${lunas ? kuitansi(d) : ''}${belum ? kotakBayar(d.pembayaran, d.nomor) : ''}
     ${belum ? `<form class="langkah batal"><h2>Batalkan pendaftaran</h2><div><label for="alasan">Alasan pembatalan</label><input id="alasan" maxlength="300"></div><p class="salah" role="alert"></p><button class="bahaya">Batalkan pendaftaran ini</button></form>` : ''}</div>`);
   $('#lagi').onclick = segarkan;
@@ -321,8 +324,8 @@ function halAudit() {
   isi(`<div class="kepala"><div><h1>Jejak audit</h1><p class="redup">Setiap catatan menyimpan sidik (hash) catatan sebelumnya. Jika satu catatan lama diubah, rantainya putus.</p></div>${pilihanLaz()}</div>
     <section class="panel"><div class="baris"><p id="rantai" aria-live="polite">Rantai belum diperiksa.</p><button type="button" id="periksa">Verifikasi rantai</button></div></section>
     <section class="panel"><p class="salah" id="galat" role="alert"></p><div class="gulir" id="tabel"></div><div class="hal" id="hal"></div></section>`);
-  const rinci = (a) => [a.dam, a.objek !== a.dam && a.objek, a.data.username, a.data.nominal && rp(a.data.nominal), a.data.baris && `${n(a.data.baris)} jemaah`, a.sebelum && a.sesudah && `${kata(a.sebelum)} menjadi ${kata(a.sesudah)}`].filter(Boolean).join(' · ');
-  const kata = (v) => STATUS[v] || TRF[v] || AKUN[v] || v;
+  const rinci = (a) => [a.dam, a.objek !== a.dam && a.objek, a.data.username, a.data.nominal && rp(a.data.nominal), a.data.baris && `${n(a.data.baris)} jemaah`, a.data.kurang?.length && `belum ada ${a.data.kurang.map((k) => KURANG[k]).join(' dan ')}`, a.sebelum && a.sesudah && `${kata(a.sebelum)} menjadi ${kata(a.sesudah)}`].filter(Boolean).join(' · ');
+  const kata = (v) => STATUS[v] || TRF[v] || AKUN[v] || HEWAN[v] || BUKTI[v] || BATCH[v] || v;
   async function muat(lanjut) {
     try {
       const d = await api(`/audit?laz=${lembaga ?? ''}${lanjut ? '&sebelum=' + baris.at(-1).no : ''}`);
@@ -431,11 +434,11 @@ function halRekon() {
 function halSla() {
   halaman('<div><h1>SLA</h1><p class="redup">Jamnya mulai dan berhenti sendiri dari kejadian yang tercatat, jadi tidak ada waktu yang diketik petugas.</p></div>', async () => {
     const d = await api('/sla');
-    const target = (t) => (t.satuan === 'JADWAL' ? tglPanjang(t.jadwal) : t.satuan === 'JAM_ESOK' ? `Pukul ${String(t.nilai).padStart(2, '0')}.00 esok harinya` : `${n(t.nilai)} hari kerja`);
+    const target = (t) => (t.satuan === 'JADWAL' ? tglPanjang(t.jadwal) : t.satuan === 'JAM' ? `${n(t.nilai)} jam` : t.satuan === 'JAM_ESOK' ? `Pukul ${String(t.nilai).padStart(2, '0')}.00 esok harinya` : `${n(t.nilai)} hari kerja`);
     return (el, muat) => {
       el.innerHTML = `<section class="panel"><h2>Target dan capaian</h2>${tabel(['Pekerjaan', 'Target', 'Berjalan', 'Terlambat', 'Selesai tepat waktu', 'Selesai terlambat', ...(boleh('sla.atur') ? [''] : [])], d.target.map((t) => [`${esc(t.nama)}<br><small class="redup">${esc(t.dasar)}</small>`, target(t), `${n(t.berjalan)}${t.mendekati ? `<br><small>${n(t.mendekati)} mendekati batas</small>` : ''}`, t.terlambat ? `<span class="putus">${n(t.terlambat)}</span>` : '0', n(t.tepat), n(t.lewat), ...(boleh('sla.atur') ? [t.satuan === 'JADWAL' ? '' : `<button type="button" class="kedua" data-ubah="${esc(t.kode)}">Ubah target</button>`] : [])]), '')}</section>
         <section class="panel"><h2>Pekerjaan berjalan</h2>${tabel(['Pekerjaan', 'Objek', 'Penanggung jawab', 'Batas', 'Waktu terpakai'], d.jam.map((j) => [esc(j.nama), `<span class="angka">${esc(j.objek.replace(/^\d+:/, ''))}</span>`, esc(j.lembaga), waktu(j.batas), j.persen > 100 ? status('DITOLAK', 'Terlambat') : j.persen >= 75 ? status('', `${n(j.persen)}%`) : `${n(j.persen)}%`]), 'Tidak ada pekerjaan yang sedang dihitung.')}</section>`;
-      el.querySelectorAll('[data-ubah]').forEach((b) => { const t = d.target.find((x) => x.kode === b.dataset.ubah); b.onclick = () => tanya({ judul: `Ubah target: ${esc(t.nama)}`, isi: `<p>Target baru hanya berlaku untuk pekerjaan yang mulai setelah ini.</p>${isian('nilai', t.satuan === 'JAM_ESOK' ? 'Pukul berapa esok harinya' : 'Jumlah hari kerja', `inputmode="numeric" value="${t.nilai}"`)}`, tombol: 'Simpan target', kirim: async (D) => { await api('/sla/' + t.kode, { nilai: Number($('#nilai').value) }); D.close(); await muat(); } }); });
+      el.querySelectorAll('[data-ubah]').forEach((b) => { const t = d.target.find((x) => x.kode === b.dataset.ubah); b.onclick = () => tanya({ judul: `Ubah target: ${esc(t.nama)}`, isi: `<p>Target baru hanya berlaku untuk pekerjaan yang mulai setelah ini.</p>${isian('nilai', { JAM: 'Jumlah jam', JAM_ESOK: 'Pukul berapa esok harinya' }[t.satuan] ?? 'Jumlah hari kerja', `inputmode="numeric" value="${t.nilai}"`)}`, tombol: 'Simpan target', kirim: async (D) => { await api('/sla/' + t.kode, { nilai: Number($('#nilai').value) }); D.close(); await muat(); } }); });
     };
   });
 }
@@ -462,7 +465,7 @@ function halAkun() {
 function halPeran() {
   halaman('<div><h1>Peran dan hak</h1><p class="redup">Server menolak setiap tindakan yang tidak tertulis di sini, dan penolakannya masuk jejak audit.</p></div>', async () => {
     const d = await api('/peran');
-    const ket = (p) => (p.hak.length ? esc(p.hak.join(', ')) : p.jenis === null ? 'Mendaftar, membayar, dan memantau DAM miliknya lewat nomor porsi dan OTP' : `<span class="redup">Aktif mulai tahap ${p.tahap}</span>`);
+    const ket = (p) => (p.hak.length ? esc(p.hak.join(', ')) : p.jenis === null ? 'Mendaftar, membayar, dan memantau DAM miliknya lewat nomor porsi dan OTP' : `<span class="redup">${p.tahap > d.tahap ? `Aktif mulai tahap ${p.tahap}` : 'Menunggu pendaftaran mitra'}</span>`);
     return (el) => { el.innerHTML = `<section class="panel">${tabel(['Peran', 'Hak', 'Identitas jemaah'], d.peran.map((p) => [`<b>${esc(p.nama)}</b>`, ket(p), p.jenis === null ? 'Miliknya sendiri' : !p.hak.length ? '' : !p.hak.includes('Melihat pendaftar') ? 'Tidak terlihat' : p.pribadi ? 'Lengkap, kecuali akun demo' : 'Disamarkan']), '')}</section>`; };
   });
 }

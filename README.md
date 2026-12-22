@@ -92,6 +92,7 @@ npm start                            # http://localhost:3001/app
 
 | Berkas | Isi |
 |---|---|
+| `app/manifest.webmanifest`, `app/sw.js`, `app/luring.html` | PWA untuk `/app`: pemasangan dan halaman luring. Data tidak pernah disimpan di cache |
 | `lib/api.js` | API internal `/api/app/*` dan aturan hak akses |
 | `lib/daftar.js`, `bin/impor-daftar.js` | Pembaca dan impor PDF daftar kuota jemaah |
 | `lib/kantor.js`, `lib/data/kantor-laz.json` | Kantor LAZ di Jawa Timur beserta sumbernya, dan perhitungan jarak |
@@ -112,7 +113,7 @@ Kantor yang sudah terdata: BAZNAS, LAZISMU, Nurul Hayat, BMH, dan Dewan Dakwah. 
 
 Batasan jejak audit: perubahan pada catatan lama terdeteksi, tetapi orang yang menguasai database bisa menyusun ulang seluruh rantai. Untuk produksi, sidik terakhir perlu dititipkan ke pihak lain secara berkala.
 
-Daftar jemaah asli adalah data pribadi. Jangan memasukkan PDF, hasil ekstraksi, atau cuplikannya ke repositori ini. Uji memakai data tiruan: `TEST_DATABASE_URL=postgres://.../sidam_uji npm run test:api`, `test:rbac`, `test:hewan`, `test:distribusi`, dan `test:app`.
+Daftar jemaah asli adalah data pribadi. Jangan memasukkan PDF, hasil ekstraksi, atau cuplikannya ke repositori ini. Uji memakai data tiruan: `TEST_DATABASE_URL=postgres://.../sidam_uji npm run test:api`, `test:rbac`, `test:hewan`, `test:distribusi`, `test:app`, dan `test:pwa` (PWA dan navigasi ponsel).
 
 ## Deploy ke VPS (PM2 + Nginx)
 

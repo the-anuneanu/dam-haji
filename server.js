@@ -29,11 +29,16 @@ const FILES = {
   '/app/verifikasi.js': ['app/verifikasi.js', 'text/javascript; charset=utf-8', 'no-cache'],
   '/app/logo-baznas.png': ['app/logo-baznas.png', 'image/png', 'public, max-age=604800'],
   '/app/app.css': ['app/app.css', 'text/css; charset=utf-8', 'no-cache'],
+  '/app/manifest.webmanifest': ['app/manifest.webmanifest', 'application/manifest+json; charset=utf-8', 'no-cache'],
+  // Halaman aplikasi beralamat /app tanpa garis miring, di luar jangkauan bawaan sw.js (/app/), jadi perlu izin eksplisit.
+  '/app/sw.js': ['app/sw.js', 'text/javascript; charset=utf-8', 'no-cache', { 'Service-Worker-Allowed': '/app' }],
+  '/app/luring': ['app/luring.html', 'text/html; charset=utf-8', 'no-cache'],
+  ...Object.fromEntries(['ikon-192', 'ikon-512', 'ikon-maskable-192', 'ikon-maskable-512', 'ikon-apple-180'].map((i) => [`/app/${i}.png`, [`app/${i}.png`, 'image/png', 'public, max-age=86400']])),
   '/app/jakarta.woff2': ['app/jakarta.woff2', 'font/woff2', 'public, max-age=604800'],
 };
 // Aplikasi memuat data pribadi: hanya sumber dari server sendiri yang boleh jalan.
 const APP_HEADERS = {
-  'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+  'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
   'X-Robots-Tag': 'noindex, nofollow',
 };
 
@@ -85,8 +90,8 @@ const server = http.createServer(async (req, res) => {
   const entry = verifikasi ? ['app/verifikasi.html', 'text/html; charset=utf-8', 'no-cache'] : FILES[url.pathname];
   if (!entry) return send(res, 404, 'text/plain; charset=utf-8', 'Tidak ditemukan');
   try {
-    const [file, type, cacheControl] = entry;
-    send(res, 200, type, load(file), { 'Cache-Control': cacheControl, ...((verifikasi || url.pathname.startsWith('/app')) && APP_HEADERS) });
+    const [file, type, cacheControl, tambahan] = entry;
+    send(res, 200, type, load(file), { 'Cache-Control': cacheControl, ...((verifikasi || url.pathname.startsWith('/app')) && APP_HEADERS), ...tambahan });
   } catch (err) {
     console.error(err);
     send(res, 500, 'text/plain; charset=utf-8', 'Kesalahan server');

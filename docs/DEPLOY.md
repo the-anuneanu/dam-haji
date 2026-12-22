@@ -215,6 +215,45 @@ Batas laju membutuhkan header `X-Real-IP` dari Nginx (sudah ada di `deploy/nginx
 
 **Halaman verifikasi `/v/...`** ditujukan untuk siapa saja yang memindai sertifikat. Jika situs dipasangi kata sandi Nginx, pemindai juga diminta kata sandi itu.
 
+### Langkah 6. Pemasangan PWA `/app` di dev
+
+Berkas PWA (`manifest.webmanifest`, `sw.js`, ikon, halaman luring) dilayani `server.js` dengan tipe MIME dan header `Service-Worker-Allowed: /app` yang benar, jadi ikut terpasang lewat deploy biasa. Konfigurasi Nginx tidak ikut ter-deploy dan perlu ditambah sekali.
+
+Situs dev memakai kata sandi, sedangkan Android dapat mengambil manifest dan ikon tanpa kata sandi itu. Buka `/etc/nginx/sites-available/dev.dam-haji.amalkan.com.conf`, lalu salin blok ini ke dalam `server { ... }` yang memuat `listen 443 ssl`, di atas `location /`. Jangan menimpa seluruh berkas, karena Certbot sudah menambahkan baris SSL di sana.
+
+```nginx
+location ~ ^/app/(manifest\.webmanifest|sw\.js|luring|ikon-[a-z0-9-]+\.png)$ {
+    auth_basic off;
+    proxy_pass http://sidam_dev;
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+```
+
+```bash
+sudo nginx -t && sudo systemctl reload nginx
+curl -I https://dev.dam-haji.amalkan.com/app/manifest.webmanifest   # 200, application/manifest+json
+curl -I https://dev.dam-haji.amalkan.com/app/sw.js                  # 200, Service-Worker-Allowed: /app
+curl -I https://dev.dam-haji.amalkan.com/app                        # tetap 401: halaman aplikasi masih berkata sandi
+```
+
+**Periksa di Chrome desktop:** buka `/app`, lalu DevTools (F12) → **Application**.
+
+- **Manifest:** nama *SiDAM Haji*, Start URL `/app`, empat ikon tampil, dan tidak ada pesan di bagian *Installability*.
+- **Service workers:** `sw.js` berstatus *activated and is running* dengan scope `/app`.
+- **Cache storage:** hanya ada `dam_haji_amalkan_app-luring-v1` berisi empat berkas, tanpa data jemaah.
+- **Network → Offline**, lalu muat ulang: halaman "Tidak ada koneksi internet" tampil.
+
+**Periksa di HP Android:** buka `/app` di Chrome, masuk, lalu menu ⋮ → **Instal aplikasi** (atau *Tambahkan ke layar utama*). Buka dari ikonnya: aplikasi tampil tanpa bilah alamat. Di iPhone pakai Safari → Bagikan → **Tambahkan ke Layar Utama**.
+
+Kalau versi lama pernah dibuka dan pesannya masih muncul, hapus data situs ini saja di Chrome (ikon gembok → Setelan situs → Hapus data), lalu buka ulang.
+
+Saat mengubah `app.css`, `luring.html`, font, atau ikon, naikkan angka versi di `CACHE` pada `app/sw.js`.
+
 ---
 
 ## Referensi

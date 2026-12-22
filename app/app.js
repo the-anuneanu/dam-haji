@@ -131,7 +131,30 @@ const KELOMPOK = { '': ['daftar', 'dasbor', 'jemaah'], Dana: ['dana', 'rekon'], 
 const terbuka = (h) => (h === 'masuk' ? S.pengguna.id === null || S.pengguna.demo : h === 'contoh-jemaah' ? S.pengguna.id === null : HALAMAN[h].slice(2).some(boleh));
 // Tanpa akun, menu mengikuti pilihan jemaah atau amil di halaman depan.
 const MENU_TANPA_AKUN = { jemaah: ['daftar', 'contoh-jemaah'], amil: ['daftar', 'dasbor', 'jemaah', 'audit'] };
-function bukaMenu(v) { $('#sisi').classList.toggle('buka', v); $('#bukaMenu').setAttribute('aria-expanded', v); $('#bukaMenu').textContent = v ? 'Tutup' : 'Menu'; }
+// Navigasi bawah di ponsel: paling banyak empat halaman, dipilih menurut urutan ini. Sisanya ada di lembar Lainnya.
+const PINTAS = ['daftar', 'dasbor', 'kirim', 'mustahik', 'dana', 'jemaah', 'hewan', 'sembelih', 'paket', 'rekon', 'alokasi', 'akun', 'sla', 'audit', 'peran', 'contoh-jemaah'];
+const NAMA_PENDEK = { daftar: 'Daftar', jemaah: 'Jemaah', dana: 'Dana', rekon: 'Rekon', alokasi: 'Alokasi', sembelih: 'Sembelih', paket: 'Paket', kirim: 'Kirim', akun: 'Akun', peran: 'Peran', audit: 'Audit', 'contoh-jemaah': 'Contoh' };
+const GAMBAR = {
+  daftar: 'M9 4H6a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1h-3M9 3h6v4H9zM12 11v6M9 14h6', dasbor: 'M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z',
+  jemaah: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.5 2.9-6 6.5-6s6.5 2.5 6.5 6M16 4.5a3.5 3.5 0 0 1 0 6.2M18 14.5c2.2.8 3.5 2.9 3.5 5.5', dana: 'M4 7h15a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM4 7l12-3v3M16 13.5h.01',
+  rekon: 'M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4', hewan: 'M4 4h8l8 8-8 8-8-8zM8.5 8.5h.01', alokasi: 'M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7L12 7M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7L12 17',
+  sembelih: 'M12 3l8 3v6c0 4.5-3.3 7.7-8 9-4.7-1.3-8-4.5-8-9V6zM8.5 12l2.5 2.5 4.5-5', paket: 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8', kirim: 'M2 6h12v11H2zM14 10h4l4 4v3h-8M6 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
+  mustahik: 'M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z', sla: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3.5 2', akun: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.5-7 8-7s8 3 8 7',
+  peran: 'M8 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 12h9v4M17 12v3', audit: 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01', 'contoh-jemaah': 'M7 3h10v18H7zM11 18h2', lainnya: 'M4 7h16M4 12h16M4 17h16',
+};
+const tombolBawah = (k, nama) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${GAMBAR[k]}"/></svg><span>${nama}</span>`;
+function bukaMenu(v) {
+  const tadi = $('#sisi').classList.contains('buka');
+  $('#sisi').classList.toggle('buka', v); $('#bukaMenu').setAttribute('aria-expanded', v); $('#isi').inert = v;
+  if (v) { $('#laci').scrollTop = 0; $('#laci').focus(); } else if (tadi && $('#laci').contains(document.activeElement)) $('#bukaMenu').focus();
+}
+function tampilBawah(halaman, h, tautan) {
+  const utama = PINTAS.filter((k) => halaman.includes(k)).slice(0, 4);
+  $('#pintas').innerHTML = halaman.filter((k) => utama.includes(k)).map((k) => `<a href="${tautan(k)}" ${k === h ? 'aria-current="page"' : ''}>${tombolBawah(k, NAMA_PENDEK[k] ?? HALAMAN[k][0])}</a>`).join('');
+  $('#bukaMenu').classList.toggle('kini', !utama.includes(h));
+  document.querySelectorAll('#menu a').forEach((a) => a.classList.toggle('dipintas', utama.includes(a.dataset.hal)));
+  $('#bawah').hidden = false;
+}
 function rute() {
   if (!S) return;
   clearInterval(pewaktu); giliran++;
@@ -142,7 +165,9 @@ function rute() {
   if (tanpaAkun && h !== 'masuk') { tujuan = ''; kanal = TANPA_AKUN[isian] ? isian : MENU_TANPA_AKUN[kanal].includes(h) ? kanal : Object.keys(MENU_TANPA_AKUN).find((k) => MENU_TANPA_AKUN[k].includes(h)); }
   document.body.classList.remove('depan'); tampilSiapa();
   const kelompok = (k) => Object.keys(KELOMPOK).find((g) => KELOMPOK[g].includes(k)) ?? 'Lainnya';
-  $('#menu').innerHTML = Object.keys(KELOMPOK).map((g) => [g, ada.filter((k) => k !== 'masuk' && kelompok(k) === g && (!tanpaAkun || MENU_TANPA_AKUN[kanal].includes(k)))]).filter(([, isiG]) => isiG.length).map(([g, isiG]) => `<section>${g && `<h2>${g}</h2>`}${isiG.map((k) => `<a href="#${k}${tanpaAkun && k === 'daftar' ? `=${kanal}` : ''}" ${k === h ? 'aria-current="page"' : ''}>${HALAMAN[k][0]}</a>`).join('')}</section>`).join('');
+  const halaman = ada.filter((k) => k !== 'masuk' && (!tanpaAkun || MENU_TANPA_AKUN[kanal].includes(k))), tautan = (k) => `#${k}${tanpaAkun && k === 'daftar' ? `=${kanal}` : ''}`;
+  $('#menu').innerHTML = Object.keys(KELOMPOK).map((g) => [g, halaman.filter((k) => kelompok(k) === g)]).filter(([, isiG]) => isiG.length).map(([g, isiG]) => `<section>${g && `<h2>${g}</h2>`}${isiG.map((k) => `<a href="${tautan(k)}" data-hal="${k}" ${k === h ? 'aria-current="page"' : ''}>${HALAMAN[k][0]}</a>`).join('')}</section>`).join('');
+  tampilBawah(halaman, h, tautan);
   bukaMenu(false); if ($('#dialog').open) $('#dialog').close();
   document.title = HALAMAN[h][0] + ' · SiDAM Haji';
   HALAMAN[h][1](h === tuju ? isian : undefined);
@@ -556,5 +581,11 @@ function halPeran() {
 
 addEventListener('hashchange', () => { rute(); $('#isi').focus({ preventScroll: true }); });
 $('#bukaMenu').onclick = () => bukaMenu(!$('#sisi').classList.contains('buka'));
-$('#menu').onclick = (e) => { if (e.target.closest('a')) bukaMenu(false); };
+$('#bukaMenu').innerHTML = tombolBawah('lainnya', 'Lainnya');
+for (const x of ['#menu', '#siapa', '#pintas']) $(x).addEventListener('click', (e) => { if (e.target.closest('a')) bukaMenu(false); });
+// Lembar Lainnya tertutup lewat latar gelapnya, tombol Escape, atau saat layar melebar menjadi tampilan desktop.
+$('#sisi').addEventListener('click', (e) => { if (e.target === e.currentTarget) bukaMenu(false); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#dialog').open) bukaMenu(false); });
+matchMedia('(max-width:820px)').addEventListener('change', () => bukaMenu(false));
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/app/sw.js', { scope: '/app', updateViaCache: 'none' }).catch((e) => console.warn('Service worker tidak terpasang:', e.message));
 mulai();

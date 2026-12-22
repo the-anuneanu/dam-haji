@@ -5,7 +5,7 @@
 // Naikkan angka versi setiap kali berkas di BERKAS berubah.
 'use strict';
 const AWALAN = 'dam_haji_amalkan_app';
-const CACHE = `${AWALAN}-luring-v1`;
+const CACHE = `${AWALAN}-luring-v2`;
 const LURING = '/app/luring';
 const BERKAS = [LURING, '/app/app.css', '/app/jakarta.woff2', '/app/ikon-192.png'];
 

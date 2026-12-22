@@ -132,6 +132,19 @@ try {
   await p.goto(s.url + "/app#contoh-jemaah"); await p.waitForSelector(".pn"); await shot("dasbor-jemaah"); await p.goto(s.url + "/app#daftar");
   await p.setViewportSize({ width: 390, height: 800 });
   for (const h of ["daftar", "dasbor", "jemaah", "contoh-jemaah", "audit", "masuk"]) { await p.goto(s.url + "/app#" + h); await p.waitForTimeout(300); assert(await p.evaluate(() => document.documentElement.scrollWidth <= 390), `halaman ${h} muat di ponsel`); }
+  // Tombol Lanjutkan simulasi di rincian DAM: dari pendaftaran baru sampai sertifikat, tanpa berganti peran.
+  const baru = await p.evaluate(async () => {
+    const k = async (j, b) => (await fetch("/api/app" + j, b && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) })).json();
+    const { kunci } = (await k("/jemaah/cari", { q: "ahmad" })).baris.find((x) => !x.terdaftar), o = await k("/otp/kirim", { kunci, hp: "0800123456" }), t = await k("/otp/cek", { otp: o.otp, kode: o.kode_simulasi });
+    return (await k("/dam", { tiket: t.tiket, nik: "1111111111111111", laz_id: 1, pernyataan: true })).nomor;
+  });
+  await p.goto(s.url + "/app#daftar=amil"); await p.waitForSelector("#porsi"); await p.goto(s.url + "/app#jemaah"); await p.click(`[data-dam='${baru}']`);
+  for (let i = 1; i <= 9; i++) {
+    await p.click("#lanjutSim"); await p.waitForSelector(`dialog .tahapan li:nth-child(${i + 1}).sudah`);
+    if (i === 2) { assert((await p.textContent("#hasilSim")).includes("Dana diteruskan ke LAZ") && await p.evaluate(() => document.documentElement.scrollWidth <= 390 && document.querySelector("dialog").scrollWidth <= 390), "tombol Lanjutkan simulasi menyebut hasilnya dan muat di ponsel"); await p.screenshot({ path: path.join(shots, "simulasi-ponsel.png") }); await p.setViewportSize({ width: 1280, height: 900 }); }
+    if (i === 5) await p.screenshot({ path: path.join(shots, "simulasi-lanjut.png") });
+  }
+  assert((await p.locator("dialog .tahapan li:not(.sudah)").count()) === 0 && !(await p.locator("#lanjutSim").count()), "sembilan tekanan membawa pendaftaran baru sampai sertifikat, lalu tombolnya hilang"); await p.screenshot({ path: path.join(shots, "simulasi-selesai.png") }); await p.click("#tutup");
   assert(galat.length === 0, "tanpa galat di peramban" + galat.join("; "));
   console.log("Semua uji aplikasi lulus.");
 } finally { await browser.close(); await s.tutup(); await db.end(); rmSync(folder, { recursive: true, force: true }); }

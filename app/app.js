@@ -403,20 +403,28 @@ function halJemaah() {
   // Tidak menyegarkan saat fokus ada di tabel, supaya pengguna papan ketik tidak kehilangan posisinya.
   pewaktu = setInterval(() => { if (!document.hidden && !$('#dialog').open && !$('#tabel').contains(document.activeElement)) muat(); }, 10000);
 }
-async function rincian(nomor, sesudah) {
+async function rincian(nomor, sesudah, gulir = 0, hasil = '') {
   const D = $('#dialog');
   try {
-    const { dam: d, jejak } = await api('/dam/' + nomor);
+    const { dam: d, jejak, simulasi } = await api('/dam/' + nomor);
     const bisaBatal = d.status === 'MENUNGGU_PEMBAYARAN' && S.pengguna.id !== null && boleh('dam.batal');
     bukaDialog(`<div class="susun">${judulDialog(esc(d.nomor), status(d.status, STATUS[d.status]))}
       <dl><dt>Jemaah</dt><dd>${esc(d.nama)}</dd><dt>Nomor porsi</dt><dd class="angka">${esc(d.porsi)}</dd>${d.kab_kota ? `<dt>Tahun lahir</dt><dd>${d.tahun_lahir}</dd><dt>Kab/kota</dt><dd>${esc(daerah(d.kab_kota))}</dd>` : ''}
       <dt>NIK</dt><dd class="angka">${esc(d.nik_samar)}</dd><dt>Nomor HP</dt><dd class="angka">${esc(d.hp_samar)}</dd><dt>LAZ pelaksana</dt><dd>${esc(d.laz)}</dd>
       <dt>Kantor terdekat</dt><dd>${d.kantor_alamat ? `${esc(d.kantor_alamat)}, ${esc(daerah(d.kantor_daerah))}` : 'Belum terdata'}</dd><dt>Nominal</dt><dd class="angka">${rp(d.nominal)}</dd>
       <dt>Didaftarkan oleh</dt><dd>${esc(d.petugas || (d.kanal === 'amil' ? 'Amil' : 'Jemaah sendiri'))}</dd>${d.alasan_batal ? `<dt>Alasan batal</dt><dd>${esc(d.alasan_batal)}</dd>` : ''}</dl>
-      ${d.status === 'DIBATALKAN' ? '' : `<div><h3>Perjalanan DAM</h3>${langkahDam(d)}</div>`}<div><h3>Jejak audit</h3><ul class="jejak">${jejak.map((a) => `<li><b>${esc(AKSI[a.aksi] || a.aksi)}</b> · ${waktu(a.waktu)}<br>Catatan nomor ${n(a.no)}, sidik <code>${esc(a.hash.slice(0, 16))}…</code></li>`).join('')}</ul></div>
+      ${d.status === 'DIBATALKAN' ? '' : `<div><h3>Perjalanan DAM</h3>${langkahDam(d)}</div>`}${simulasi ? `<p class="catatan">Langkah simulasi berikutnya: <b>${esc(simulasi)}</b>. Tombol Lanjutkan simulasi mengerjakannya atas nama petugas demo, dengan foto dan data contoh.</p>` : ''}<div><h3>Jejak audit</h3><ul class="jejak">${jejak.map((a) => `<li><b>${esc(AKSI[a.aksi] || a.aksi)}</b> · ${waktu(a.waktu)}<br>Catatan nomor ${n(a.no)}, sidik <code>${esc(a.hash.slice(0, 16))}…</code></li>`).join('')}</ul></div>
       <form id="batal" hidden><div><label for="alasan">Alasan pembatalan</label><input id="alasan" maxlength="300"></div><p class="salah" role="alert"></p><button class="bahaya">Batalkan pendaftaran ini</button></form>
-      <div class="tindakan"><button type="button" class="kedua" id="tutup">Tutup</button>${bisaBatal ? '<button type="button" class="bahaya" id="mulaiBatal">Batalkan pendaftaran</button>' : d.sertifikat && boleh('sertifikat.lihat') ? '<button type="button" id="bukaSrt">Lihat sertifikat</button>' : ''}</div></div>`);
+      <div class="tindakan">${hasil ? `<p class="kecil" id="hasilSim" role="status">${esc(hasil)}</p>` : ''}${simulasi ? '<p class="salah" id="galatSim" role="alert"></p>' : ''}<button type="button" class="kedua" id="tutup">Tutup</button>${simulasi ? '<button type="button" id="lanjutSim">Lanjutkan simulasi</button>' : ''}${bisaBatal ? '<button type="button" class="bahaya" id="mulaiBatal">Batalkan pendaftaran</button>' : d.sertifikat && boleh('sertifikat.lihat') ? '<button type="button" id="bukaSrt">Lihat sertifikat</button>' : ''}</div></div>`);
+    D.scrollTop = gulir;
     if ($('#bukaSrt')) $('#bukaSrt').onclick = () => lihatSertifikat(nomor, sesudah);
+    // Setelah satu langkah selesai, dialog dimuat ulang di posisi yang sama supaya tombolnya bisa langsung ditekan lagi.
+    if (simulasi) $('#lanjutSim').onclick = () => kerjakan($('#lanjutSim'), $('#galatSim'), async () => {
+      const r = await api(`/dam/${nomor}/lanjut-simulasi`, { langkah: simulasi });
+      if (!D.open) return sesudah();
+      await rincian(nomor, sesudah, D.scrollTop, `Selesai: ${r.langkah}.${r.ikut ? ` ${n(r.ikut)} nomor DAM lain yang sudah digabung petugas ikut maju.` : ''}`); sesudah();
+      ($('#lanjutSim') ?? $('#bukaSrt') ?? $('#tutup')).focus({ preventScroll: true });
+    });
     if (bisaBatal) $('#mulaiBatal').onclick = () => { $('#batal').hidden = false; $('#mulaiBatal').hidden = true; $('#alasan').focus(); };
     $('#batal').onsubmit = (e) => { e.preventDefault(); kerjakan($('#batal button'), $('#batal .salah'), async () => { await api(`/dam/${nomor}/batal`, { alasan: $('#alasan').value }); D.close(); kabari(`${nomor} dibatalkan`); sesudah(); }); };
   } catch (e) { kabari(e.message); }

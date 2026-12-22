@@ -17,6 +17,38 @@ Jemaah contoh yang DAM-nya sudah selesai: nomor porsi `1100123456`, NIK `3372015
 
 Data tersimpan di peramban (localStorage). Tombol **Atur ulang data simulasi** di kaki halaman mengembalikan data awal.
 
+## Aplikasi pendaftaran (`/app`, tahap 1-3)
+
+Berbeda dari prototipe di `/`, aplikasi ini memakai PostgreSQL sungguhan.
+
+1. Isi nomor porsi untuk menemukan nama, atau isi nama untuk menemukan nomor porsi. Hasilnya disamarkan sampai OTP benar.
+2. Isi nomor HP, lalu masukkan 4 digit kode OTP. Di dev, kodenya tampil di layar.
+3. Isi NIK dan pilih LAZ, yang diurutkan dari kantor terdekat dengan kab/kota jemaah.
+4. Nomor DAM terbit, tercatat di jejak audit berantai, dan muncul di dasbor LAZ.
+
+Jemaah yang sudah terdaftar memakai langkah 1-2 untuk melihat status DAM-nya. Pembayaran dan tahap sesudahnya belum ada di sini.
+
+```bash
+npm install
+cp .env.development.example .env     # lalu isi DATABASE_URL dan DATA_KEY
+npm run data-tiruan -- 2000
+npm start                            # http://localhost:3001/app
+```
+
+| Berkas | Isi |
+|---|---|
+| `lib/api.js` | API internal `/api/app/*` dan aturan hak akses |
+| `lib/daftar.js`, `bin/impor-daftar.js` | Pembaca dan impor PDF daftar kuota jemaah |
+| `lib/kantor.js`, `lib/data/kantor-laz.json` | Kantor LAZ di Jawa Timur beserta sumbernya, dan perhitungan jarak |
+| `lib/audit.js` | Jejak audit berantai dan verifikasinya |
+| `bin/buat-pengguna.js` | Akun amil, admin, dan pengawas untuk mode tanpa demo |
+
+Kantor yang sudah terdata: BAZNAS, LAZISMU, Nurul Hayat, BMH, dan Dewan Dakwah. Enam LAZ lain tampil dengan keterangan "belum terdata". Jarak dihitung garis lurus antar pusat kab/kota.
+
+Batasan jejak audit: perubahan pada catatan lama terdeteksi, tetapi orang yang menguasai database bisa menyusun ulang seluruh rantai. Untuk produksi, sidik terakhir perlu dititipkan ke pihak lain secara berkala.
+
+Daftar jemaah asli adalah data pribadi. Jangan memasukkan PDF, hasil ekstraksi, atau cuplikannya ke repositori ini. Uji memakai data tiruan: `TEST_DATABASE_URL=postgres://.../sidam_uji npm run test:api`.
+
 ## Deploy ke VPS (PM2 + Nginx)
 
 Dua lingkungan di satu VPS, tanpa Docker atau Kubernetes, dengan deploy otomatis dari GitHub Actions:

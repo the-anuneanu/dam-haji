@@ -1,18 +1,27 @@
 {
   "name": "sidam-haji-prototipe",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Prototipe SiDAM Haji: digitalisasi pendaftaran, pembayaran, penyembelihan, dan penyaluran DAM haji di Indonesia",
   "scripts": {
     "start": "node server.js",
     "start:static": "npx --yes serve -l 3000 .",
     "test": "node tests/e2e.mjs",
-    "test:server": "node tests/server.mjs"
+    "test:server": "node tests/server.mjs",
+    "test:daftar": "node tests/daftar.mjs",
+    "test:api": "node tests/api.mjs",
+    "test:app": "node tests/app-e2e.mjs",
+    "impor": "node bin/impor-daftar.js",
+    "buat-pengguna": "node bin/buat-pengguna.js",
+    "data-tiruan": "node bin/impor-daftar.js --tiruan"
   },
   "devDependencies": {
     "playwright": "1.49.1"
   },
   "engines": {
     "node": ">=18"
+  },
+  "dependencies": {
+    "pg": "8.23.1"
   }
 }

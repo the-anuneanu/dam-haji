@@ -217,9 +217,9 @@ Batas laju membutuhkan header `X-Real-IP` dari Nginx (sudah ada di `deploy/nginx
 
 ### Langkah 6. Pemasangan PWA `/app` di dev
 
-Berkas PWA (`manifest.webmanifest`, `sw.js`, ikon, halaman luring) dilayani `server.js` dengan tipe MIME dan header `Service-Worker-Allowed: /app` yang benar, jadi ikut terpasang lewat deploy biasa. Konfigurasi Nginx tidak ikut ter-deploy dan perlu ditambah sekali.
+Berkas PWA (`manifest.webmanifest`, `sw.js`, ikon, halaman luring) dilayani `server.js` dengan tipe MIME dan header `Service-Worker-Allowed: /app` yang benar, jadi ikut terpasang lewat deploy biasa. Kalau situs dibuka tanpa kata sandi Nginx, tidak ada yang perlu diubah di VPS.
 
-Situs dev memakai kata sandi, sedangkan Android dapat mengambil manifest dan ikon tanpa kata sandi itu. Buka `/etc/nginx/sites-available/dev.dam-haji.amalkan.com.conf`, lalu salin blok ini ke dalam `server { ... }` yang memuat `listen 443 ssl`, di atas `location /`. Jangan menimpa seluruh berkas, karena Certbot sudah menambahkan baris SSL di sana.
+**Hanya jika kata sandi Nginx dari Langkah 2f dipasang:** Android dapat mengambil manifest dan ikon tanpa kata sandi itu, jadi berkasnya perlu dikecualikan. Buka `/etc/nginx/sites-available/dev.dam-haji.amalkan.com.conf`, lalu salin blok ini ke dalam `server { ... }` yang memuat `listen 443 ssl`, di atas `location /`. Jangan menimpa seluruh berkas, karena Certbot sudah menambahkan baris SSL di sana.
 
 ```nginx
 location ~ ^/app/(manifest\.webmanifest|sw\.js|luring|ikon-[a-z0-9-]+\.png)$ {
@@ -238,7 +238,7 @@ location ~ ^/app/(manifest\.webmanifest|sw\.js|luring|ikon-[a-z0-9-]+\.png)$ {
 sudo nginx -t && sudo systemctl reload nginx
 curl -I https://dev.dam-haji.amalkan.com/app/manifest.webmanifest   # 200, application/manifest+json
 curl -I https://dev.dam-haji.amalkan.com/app/sw.js                  # 200, Service-Worker-Allowed: /app
-curl -I https://dev.dam-haji.amalkan.com/app                        # tetap 401: halaman aplikasi masih berkata sandi
+curl -I https://dev.dam-haji.amalkan.com/app                        # 401 kalau kata sandi Nginx dipasang, 200 kalau tidak
 ```
 
 **Periksa di Chrome desktop:** buka `/app`, lalu DevTools (F12) → **Application**.

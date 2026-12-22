@@ -48,8 +48,10 @@ try {
   assert((await p.textContent(".kuitansi")).includes("KWT48-000001") && (await p.textContent(".tahapan .sudah >> nth=1")).includes("Pembayaran lunas"), "kuitansi dan status lunas tampil"); await shot("app-4-kuitansi");
 
   await p.goto(s.url + "/app#masuk"); await p.selectOption("#akunDemo", "demo.petugas-bank"); await shot("app-5-masuk");
-  await p.fill("#ks", sandi); await p.click("form button"); await p.waitForSelector("#gantiPeran");
-  const peran = async (un, hal) => { await p.goto(s.url + "/app#" + hal); await p.evaluate(() => { document.querySelector("#gantiPeran").dataset.lama = "1"; }); await p.selectOption("#gantiPeran", un); await p.waitForSelector("#gantiPeran:not([data-lama])"); await p.waitForLoadState("networkidle"); await p.waitForTimeout(400); };
+  await p.fill("#ks", sandi); await p.click("form button:not([type])"); await p.waitForSelector("#gantiPeran");
+  // Di ponsel, pilihan peran ada di dalam menu yang harus dibuka dulu.
+  const bukaMenu = async () => { if (await p.isVisible("#bukaMenu") && !(await p.isVisible("#laci"))) await p.click("#bukaMenu"); };
+  const peran = async (un, hal) => { await p.goto(s.url + "/app#" + hal); await p.waitForSelector("#gantiPeran", { state: "attached" }); await bukaMenu(); await p.evaluate(() => { document.querySelector("#gantiPeran").dataset.lama = "1"; }); await p.selectOption("#gantiPeran", un); await p.waitForSelector("#gantiPeran:not([data-lama])", { state: "attached" }); await p.waitForLoadState("networkidle"); await p.waitForTimeout(400); };
   await p.goto(s.url + "/app#dana"); await p.click("[data-siap]"); await p.waitForSelector("[data-trf]");
   await peran("demo.otorisasi-bank", "dana"); await p.click("[data-trf]"); await p.waitForSelector("#setujuT"); await shot("app-6-setujui-transfer"); await p.click("#setujuT"); await p.waitForSelector(".status.DITRANSFER");
   await peran("demo.keuangan-laz", "dana"); await p.click("[data-trf]"); await p.click("#terimaT"); await p.fill("#nominalT", "3.400.000"); await p.click("dialog button:not([type])"); await p.waitForSelector(".status.DITERIMA");

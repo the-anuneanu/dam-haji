@@ -33,7 +33,7 @@ const NYATA = {
     const r = d.r, t = temuan(d), kel = r.audit_kelompok ?? [], maks = Math.max(...kel.map((k) => k.n), 1);
     return {
       judul: 'Pengawasan nasional DAM/hadyu tanah air', ket: `Seluruh LAZ dan bank penerima dalam satu layar · ${S.musim.tahun_h} H / ${S.musim.tahun_m} M`,
-      kpi: [[n(r.terdaftar), 'Jemaah memilih DAM di Indonesia', `${persen(r.lunas, r.terdaftar)} sudah lunas`, 'h'], [rpS(r.nilai_lunas), `Dana terkumpul (${n(r.lunas)} lunas)`, `Selisih penerimaan ${rpS(r.dana?.selisih ?? 0)}`], [n(r.disembelih), 'Hewan disembelih', sembelihKet(r)], [n(r.paket_diterima), 'Paket daging tersalur', `${n(r.sertifikat)} sertifikat terbit`], [n(t.length), 'Temuan terbuka', t.length ? 'Perlu ditindaklanjuti' : 'Tidak ada temuan', '', t.length]],
+      kpi: [[n(r.terdaftar), 'Jemaah memilih DAM di Indonesia', `${persen(r.lunas, r.terdaftar)} sudah lunas`, 'h'], [rpS(r.nilai_lunas), `Dana terkumpul (${n(r.lunas)} lunas)`, r.dana?.selisih ? `Selisih penerimaan ${rpS(r.dana.selisih)}` : 'Tidak ada selisih'], [n(r.disembelih), 'Hewan disembelih', sembelihKet(r)], [n(r.paket_diterima), 'Paket daging tersalur', `${n(r.sertifikat)} sertifikat terbit`], [n(t.length), 'Temuan terbuka', t.length ? 'Perlu ditindaklanjuti' : 'Tidak ada temuan', '', t.length]],
       panel: {
         'Tahapan pelaksanaan nasional': ['flow', alur([['Terdaftar', r.terdaftar], ['Lunas', r.lunas], ['Dana ke LAZ', r.diteruskan], ['Hewan dialokasikan', r.dialokasikan], ['Diterima & layak di RPH', d.p?.total.layak ?? 0], ['Disembelih', r.disembelih], ['Bukti sah', r.bukti_sah], ['Dikemas', r.dikemas], ['Tersalur lengkap', r.disalurkan]]), 'Dari data SiDAM'],
         'Progres per LAZ': ['bars', { lw: 130, legend: ['Lunas', 'Dana ke LAZ', 'Disembelih'], rows: r.per_laz.map((l) => [esc(pendek(l.nama)), [l.lunas - l.diteruskan, l.diteruskan - l.disembelih, l.disembelih], Math.max(l.n, 1), n(l.n)]) }, 'Jemaah terdaftar'],
@@ -63,7 +63,7 @@ const NYATA = {
       panel: {
         'Status pesanan hadyu': ['flow', alur([['Terdaftar', r.terdaftar], ['Lunas', r.lunas], ['Dana diteruskan', r.diteruskan], ['Hewan dialokasikan', r.dialokasikan], ['Disembelih', r.disembelih], ['Bukti sah', r.bukti_sah], ['Dikemas', r.dikemas], ['Tersalur lengkap', r.disalurkan]])],
         'Distribusi per wilayah': r.per_kab.length ? ['bars', { lw: 150, rows: r.per_kab.map((k) => [esc(daerah(k.nama)), k.n, Math.max(...r.per_kab.map((x) => x.n))]) }, '', 'Asal jemaah'] : ['html', { h: '<p class="kosong">Belum ada pendaftar.</p>' }, '', 'Asal jemaah'],
-        'Bukti pelaksanaan per jemaah': d.dam.baris.length ? ['table', { cols: ['No. DAM', 'Jemaah', 'Kab/kota', 'Status', 'Eartag', 'Waktu sembelih', 'Bukti', 'Sertifikat'], rows: d.dam.baris.slice(0, 8).map((b) => [`<button type="button" class="tautan angka" data-dam="${esc(b.nomor)}">${esc(b.nomor)}</button>`, esc(b.nama), esc(daerah(b.kab_kota)), `${{ MENUNGGU_PEMBAYARAN: 'wa', DIBATALKAN: 'er', LUNAS: 'in' }[b.status] ?? 'ok'}:${STATUS[b.status]}`, b.hewan ? (boleh('hewan.lihat') ? eartagBtn(b.hewan.eartag) : esc(b.hewan.eartag)) : belum, b.hewan?.waktu ? waktu(b.hewan.waktu).replace(/ \d{4}/, '') : belum, cipBukti(b.hewan?.bukti, b.hewan?.kurang), b.sertifikat ? (b.sertifikat.status === 'TERBIT' ? 'ok:Terbit' : 'er:Ditahan') : b.paket?.jumlah ? `in:${b.paket.diterima}/${b.paket.jumlah} paket` : belum]) }] : ['html', { h: '<p class="kosong">Belum ada jemaah yang memilih lembaga ini. Pendaftar baru akan muncul di sini.</p>' }],
+        'Bukti pelaksanaan per jemaah': d.dam.baris.length ? ['table', { cols: ['No. DAM', 'Jemaah', 'Kab/kota', 'Status', 'Eartag', 'Waktu sembelih', 'Bukti', 'Sertifikat'], rows: d.dam.baris.slice(0, 8).map((b) => [`<button type="button" class="tautan angka" data-dam="${esc(b.nomor)}">${esc(b.nomor)}</button>`, esc(b.nama), esc(daerah(b.kab_kota)), `${NADA[b.status]}:${STATUS[b.status]}`, b.hewan ? (boleh('hewan.lihat') ? eartagBtn(b.hewan.eartag) : esc(b.hewan.eartag)) : belum, b.hewan?.waktu ? waktu(b.hewan.waktu).replace(/ \d{4}/, '') : belum, cipBukti(b.hewan?.bukti, b.hewan?.kurang), b.sertifikat ? (b.sertifikat.status === 'TERBIT' ? 'ok:Terbit' : 'er:Ditahan') : b.paket?.jumlah ? `in:${b.paket.diterima}/${b.paket.jumlah} paket` : belum]) }] : ['html', { h: '<p class="kosong">Belum ada jemaah yang memilih lembaga ini. Pendaftar baru akan muncul di sini.</p>' }],
       },
     };
   },
@@ -78,7 +78,7 @@ const NYATA = {
       panel: {
         'Direktorat wilayah': d.p.per_rph.length ? ['table', { cols: ['RPH', 'Dialokasikan', 'Diterima', 'Disembelih', 'Hari ini', 'Bukti'], rows: d.p.per_rph.map((r) => [esc(r.nama), r.dialokasikan, r.diterima, r.disembelih, r.sembelih_hari_ini, r.ditahan ? `er:${n(r.ditahan)} ditahan` : r.disembelih ? `ok:${n(r.sah)} sah` : belum]) }, 'Dari data SiDAM', 'Pelaksanaan per RPH'] : ['html', { h: '<p class="kosong">Belum ada alokasi yang disetujui.</p>' }, '', 'Pelaksanaan per RPH'],
         'Peringatan operasional': x.length ? ['alerts', { items: x }] : ['html', { h: '<p class="kosong">Tidak ada peringatan.</p>' }],
-        'Lacak batch': d.b.batch.length ? ['table', { cols: ['Batch', 'Ekor', 'Disembelih', 'Status'], rows: d.b.batch.slice(0, 7).map((b) => [`<button type="button" class="tautan angka" data-batch="${esc(b.nomor)}">${esc(b.nomor)}</button>`, b.jumlah, b.disembelih, `${{ DIAJUKAN: 'wa', DITOLAK: 'er' }[b.status] ?? 'ok'}:${BATCH[b.status]}`]) }] : ['html', { h: '<p class="kosong">Belum ada batch.</p>' }],
+        'Lacak batch': d.b.batch.length ? ['table', { cols: ['Batch', 'Disembelih', 'Status'], rows: d.b.batch.slice(0, 7).map((b) => [`<button type="button" class="tautan angka" data-batch="${esc(b.nomor)}">${esc(b.nomor)}</button>`, `${n(b.disembelih)} dari ${n(b.jumlah)}`, `${NADA[b.status]}:${b.status === 'DIAJUKAN' ? 'Menunggu' : BATCH[b.status]}`]) }] : ['html', { h: '<p class="kosong">Belum ada batch.</p>' }],
       },
     };
   },
@@ -100,12 +100,16 @@ const NYATA = {
 /* ---------- halaman ---------- */
 let modeContoh = false, cariAwal = '';
 // Modul yang sudah punya halaman kerja; sisanya diberi tanda menyusul.
-const TAUTAN = { 'Pendaftaran DAM': 'daftar', Pembayaran: 'daftar', 'Data jemaah & kuota': 'jemaah', 'Data jemaah': 'jemaah', 'Pendaftaran & VA': 'jemaah', 'Pengawasan dana': 'dana', 'Penerimaan dana': 'dana', 'Penyaluran ke LAZ': 'dana', 'Dana & keuangan': 'dana', Rekonsiliasi: 'rekon', 'Jejak audit': 'audit', 'Temuan & tindak lanjut': 'sla',
+const TAUTAN = { 'Pendaftaran DAM': 'daftar', Pembayaran: 'daftar', 'Pernyataan elektronik': 'daftar', 'Lacak hadyu': 'daftar', 'Bukti penyembelihan': 'daftar', 'Data jemaah & kuota': 'jemaah', 'Data jemaah': 'jemaah', 'Pendaftaran & VA': 'jemaah', 'Pengawasan dana': 'dana', 'Penerimaan dana': 'dana', 'Penyaluran ke LAZ': 'dana', 'Dana & keuangan': 'dana', Rekonsiliasi: 'rekon', 'Jejak audit': 'audit', 'Temuan & tindak lanjut': 'sla',
   'Pemantauan pelaksanaan': 'sembelih', 'Bukti per jemaah': 'sembelih', 'Pesanan LAZ': 'alokasi', 'Pesanan pelaksanaan': 'alokasi', 'Pengadaan ternak': 'hewan', 'Kesehatan hewan & SKSH': 'hewan', 'Produksi RPH': 'sembelih', 'Traceability batch': 'alokasi',
   'Penerimaan ternak': 'hewan', 'Pemeriksaan & SKSH': 'hewan', Penyembelihan: 'sembelih', 'Karkas & potong 4 bagian': 'hewan',
-  'Jadwal distribusi': 'kirim', 'Serah terima (POD)': 'kirim', 'Mustahik & distribusi': 'mustahik', 'Packing & vakum': 'paket' };
-const modul = (R0) => `<aside class="modul"><h2>Modul &amp; fitur</h2>${R0.modsD.map(([nama, ket], i) => { const h = TAUTAN[nama], ada = h && terbuka(h); return `<div class="md"><b><i>${i + 1}</i>${ada ? `<a href="#${h}">${esc(nama)}</a>` : `${esc(nama)}${h ? '' : '<span class="cip nt">Menyusul</span>'}`}</b><p>${esc(ket)}</p></div>`; }).join('')}</aside>`;
-const panel = (span, judul, jenis, isiP, ket, contoh) => `<section class="w s${span}"><h3>${esc(judul)}${contoh ? '<em class="cip wa">Data contoh</em>' : ket ? `<span>${esc(ket)}</span>` : ''}</h3><div class="wi">${W[jenis](isiP)}</div></section>`;
+  'Jadwal distribusi': 'kirim', 'Serah terima (POD)': 'kirim', Distribusi: 'kirim', 'Mustahik & distribusi': 'mustahik', 'Packing & vakum': 'paket', 'Sertifikat DAM': 'daftar' };
+const modul = (R0) => {
+  // Tiga keadaan yang dibedakan: bisa dibuka, ditangani peran lain, dan belum dibangun.
+  const butir = R0.modsD.map(([nama, ket]) => ({ nama, ket, h: TAUTAN[nama] })), kartu = ({ nama, ket, h }) => { const ada = h && terbuka(h), t = ada ? 'a' : 'div'; return `<${t} class="md" ${ada ? `href="#${h}"` : ''}><b>${esc(nama)}${ada ? '' : `<span class="cip">${h ? 'Peran lain' : 'Menyusul'}</span>`}</b><p>${esc(ket)}</p></${t}>`; };
+  return `<aside class="modul"><h2>Modul &amp; fitur</h2>${butir.map(kartu).join('')}</aside>`;
+};
+const panel = (span, judul, jenis, isiP, ket, contoh) => `<section class="w s${span}"><h2>${esc(judul)}${contoh ? '<em class="cip wa">Data contoh</em>' : ket ? `<span>${esc(ket)}</span>` : ''}</h2><div class="wi">${W[jenis](isiP)}</div></section>`;
 
 function halDasbor() {
   const ini = giliran, p = PIHAK[S.pengguna.jenis] ?? 'laz', C0 = R[p], dataDam = boleh('dam.lihat'), bisaNyata = dataDam || boleh('hewan.lihat') || boleh('distribusi.lihat');
@@ -115,7 +119,7 @@ function halDasbor() {
       <div class="alat2">${bisaNyata ? `${p === 'laz' ? pilihanLaz() : ''}${dataDam ? '<form id="cariDam" role="search"><input type="search" id="qd" maxlength="80" placeholder="Cari nomor DAM atau nama" aria-label="Cari nomor DAM atau nama"></form>' : ''}
         <fieldset class="peran" aria-label="Sumber data"><label><input type="radio" name="sumber" value="" ${modeContoh ? '' : 'checked'}>Data nyata</label><label><input type="radio" name="sumber" value="1" ${modeContoh ? 'checked' : ''}>Data contoh</label></fieldset>` : ''}<span class="pill a" id="pil"></span></div></div>
     <p class="catatan" id="tanda" hidden></p><p class="salah" id="galat" role="alert"></p>
-    <div class="tata"><div id="badan"><p class="redup">Memuat…</p></div>${modul(C0)}</div></div>`);
+    <div class="tata"><div id="badan">${memuat}</div>${modul(C0)}</div></div>`);
   function gambar(d) {
     const N = d && NYATA[p](d);
     $('#judul').textContent = N ? N.judul : C0.title;
@@ -123,7 +127,7 @@ function halDasbor() {
     $('#pil').textContent = N ? N.pil ?? `Masa bayar s.d. ${tglPanjang(S.musim.bayar_sampai)}` : C0.pill;
     $('#tanda').hidden = Boolean(N);
     $('#tanda').textContent = bisaNyata ? 'Semua angka, nama, dan lokasi di layar ini adalah data contoh dari presentasi.' : 'Semua angka, nama, dan lokasi di layar ini adalah data contoh dari presentasi. Pencatatan sungguhan untuk pihak ini belum dibuka.';
-    $('#badan').innerHTML = `<div class="kp">${(N ? N.kpi : C0.kpi).map((k) => `<div class="k ${k[3] || ''}"><b class="${k[4] ? 'merah' : ''}">${k[0]}</b><span>${k[1]}</span><small class="${k[4] ? 'wr' : ''}">${k[2]}</small></div>`).join('')}</div>
+    $('#badan').innerHTML = `${ringkas(N ? N.kpi : C0.kpi)}
       <div class="gr">${C0.w.map(([span, judul, jenis, isiP, ket]) => { const x = N?.panel[judul]; return x ? panel(span, x[3] ?? judul, x[0], x[1], x[2]) : panel(span, judul, jenis, isiP, ket, Boolean(N)); }).join('')}</div>`;
     pakaiGaya($('#badan'));
     $('#badan').querySelectorAll('[data-ekor]').forEach((b) => { b.onclick = () => rincianHewan(b.dataset.ekor, muat); });
@@ -140,7 +144,7 @@ function halDasbor() {
         ['kementerian', 'operator', 'rph'].includes(p) ? ambil('hewan.lihat', '/pelaksanaan') : null, p === 'operator' ? api('/batch') : null, ['kementerian', 'logistik'].includes(p) ? ambil('distribusi.lihat', '/distribusi') : null]);
       if (ini !== giliran || u !== urut || contoh()) return;
       $('#galat').textContent = ''; gambar({ r, dam, t, rekon, sla, v, p: pl, b, ds });
-    } catch (e) { if (ini === giliran && u === urut) $('#galat').textContent = e.message; }
+    } catch (e) { if (ini === giliran && u === urut) tampilGagal($('#badan'), e, muat); }
   }
   if ($('#saring')) $('#saring').onchange = (e) => { lembaga = Number(e.target.value) || null; muat(); };
   document.querySelectorAll('[name=sumber]').forEach((x) => { x.onchange = () => { modeContoh = Boolean(x.value); muat(); }; });

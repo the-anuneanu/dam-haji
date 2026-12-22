@@ -10,9 +10,12 @@
 <body>
 <header id="sisi">
   <div class="merek"><span class="logo" aria-hidden="true">✓</span>SiDAM Haji</div>
-  <div id="siapa"></div>
-  <nav id="menu" aria-label="Menu utama"></nav>
-  <p id="kaki"><span class="ling">{{LINGKUNGAN}}</span></p>
+  <button type="button" id="bukaMenu" aria-expanded="false" aria-controls="laci">Menu</button>
+  <div id="laci">
+    <div id="siapa"></div>
+    <nav id="menu" aria-label="Menu utama"></nav>
+    <p id="kaki"><span class="ling">{{LINGKUNGAN}}</span></p>
+  </div>
 </header>
 <main id="isi" tabindex="-1"><p class="redup">Memuat…</p></main>
 <dialog id="dialog"></dialog>

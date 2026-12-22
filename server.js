@@ -1,21 +1,14 @@
-// Server statis tanpa dependensi untuk menjalankan prototipe SiDAM Haji di VPS (PM2).
+// Server SiDAM Haji di VPS (PM2): prototipe di /, aplikasi pendaftaran di /app, API-nya di /api/app.
+// Tanpa DATABASE_URL di .env, prototipe tetap jalan dan aplikasi menjawab "belum dikonfigurasi".
 // Hanya file yang ada di daftar FILES yang dilayani; .git, tests, dan berkas lain tidak bisa diakses.
 'use strict';
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 
-// Muat .env di folder aplikasi (tanpa dependensi). Nilai yang sudah ada di environment tidak ditimpa.
-function loadEnv(file) {
-  if (!fs.existsSync(file)) return;
-  for (const line of fs.readFileSync(file, 'utf8').split(/\r?\n/)) {
-    const m = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/);
-    if (!m || line.trim().startsWith('#')) continue;
-    const val = m[2].replace(/^(['"])(.*)\1$/, '$2');
-    if (process.env[m[1]] === undefined) process.env[m[1]] = val;
-  }
-}
-loadEnv(path.join(__dirname, '.env'));
+require('./lib/env').loadEnv();
+const db = require('./lib/db');
+const api = require('./lib/api');
 
 const APP_ENV = process.env.APP_ENV || 'development';
 const HOST = process.env.HOST || '127.0.0.1';
@@ -27,6 +20,15 @@ const FILES = {
   '/': ['index.html', 'text/html; charset=utf-8', 'no-cache'],
   '/index.html': ['index.html', 'text/html; charset=utf-8', 'no-cache'],
   '/api/openapi.yaml': ['api/openapi.yaml', 'application/yaml; charset=utf-8', 'public, max-age=300'],
+  '/app': ['app/index.html', 'text/html; charset=utf-8', 'no-cache'],
+  '/app/app.js': ['app/app.js', 'text/javascript; charset=utf-8', 'no-cache'],
+  '/app/app.css': ['app/app.css', 'text/css; charset=utf-8', 'no-cache'],
+  '/app/jakarta.woff2': ['app/jakarta.woff2', 'font/woff2', 'public, max-age=604800'],
+};
+// Aplikasi memuat data pribadi: hanya sumber dari server sendiri yang boleh jalan.
+const APP_HEADERS = {
+  'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+  'X-Robots-Tag': 'noindex, nofollow',
 };
 
 const SECURITY_HEADERS = {
@@ -46,7 +48,8 @@ const BANNER = APP_ENV === 'production' ? '' :
 function load(file) {
   if (process.env.NODE_ENV === 'production' && cache.has(file)) return cache.get(file);
   let body = fs.readFileSync(path.join(ROOT, file));
-  if (BANNER && file.endsWith('.html')) body = Buffer.from(body.toString('utf8').replace('</body>', BANNER + '</body>'));
+  if (file === 'app/index.html') body = Buffer.from(body.toString('utf8').replace('{{LINGKUNGAN}}', APP_ENV === 'production' ? '' : `Lingkungan ${APP_ENV}`));
+  else if (BANNER && file.endsWith('.html')) body = Buffer.from(body.toString('utf8').replace('</body>', BANNER + '</body>'));
   cache.set(file, body);
   return body;
 }
@@ -56,8 +59,14 @@ function send(res, status, type, body, extra = {}) {
   res.end(res.req.method === 'HEAD' ? undefined : body);
 }
 
-const server = http.createServer((req, res) => {
-  const url = new URL(req.url, 'http://localhost');
+const server = http.createServer(async (req, res) => {
+  let url;
+  try { url = new URL(req.url, 'http://localhost'); } catch { return send(res, 400, 'text/plain; charset=utf-8', 'Alamat tidak sah'); }
+  if (url.pathname.startsWith('/api/app/')) {
+    const { status, data, cookie } = await api.tangani(req, url);
+    return send(res, status, 'application/json; charset=utf-8', JSON.stringify(data), { 'Cache-Control': 'no-store', ...(cookie && { 'Set-Cookie': cookie }) });
+  }
+  if (url.pathname === '/app/') { res.writeHead(301, { Location: '/app' }); return res.end(); }
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     return send(res, 405, 'text/plain; charset=utf-8', 'Metode tidak diizinkan', { Allow: 'GET, HEAD' });
   }
@@ -68,7 +77,7 @@ const server = http.createServer((req, res) => {
   if (!entry) return send(res, 404, 'text/plain; charset=utf-8', 'Tidak ditemukan');
   try {
     const [file, type, cacheControl] = entry;
-    send(res, 200, type, load(file), { 'Cache-Control': cacheControl });
+    send(res, 200, type, load(file), { 'Cache-Control': cacheControl, ...(url.pathname.startsWith('/app') && APP_HEADERS) });
   } catch (err) {
     console.error(err);
     send(res, 500, 'text/plain; charset=utf-8', 'Kesalahan server');
@@ -78,11 +87,12 @@ const server = http.createServer((req, res) => {
 server.listen(PORT, HOST, () => {
   console.log(`SiDAM Haji prototipe [${APP_ENV}] berjalan di http://${HOST}:${PORT}`);
   if (process.send) process.send('ready'); // untuk PM2 wait_ready
+  if (db.dikonfigurasi()) api.siapkan().then(() => console.log('Database siap.'), (e) => console.error('Database belum siap:', e.message));
 });
 
 function shutdown(sig) {
   console.log(`${sig} diterima, menutup server...`);
-  server.close(() => process.exit(0));
+  server.close(() => db.tutup().finally(() => process.exit(0)));
   setTimeout(() => process.exit(1), 5000).unref();
 }
 process.on('SIGINT', () => shutdown('SIGINT'));

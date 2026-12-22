@@ -14,6 +14,7 @@
     "test:hewan": "node tests/hewan.mjs",
     "test:distribusi": "node tests/distribusi.mjs",
     "test:app": "node tests/app-e2e.mjs",
+    "test:pwa": "node tests/pwa.mjs",
     "impor": "node bin/impor-daftar.js",
     "akun-demo": "node bin/akun-demo.js",
     "buat-pengguna": "node bin/buat-pengguna.js",

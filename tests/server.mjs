@@ -22,6 +22,10 @@ try {
   assert(!(await (await fetch(base + "/")).text()).includes("LINGKUNGAN"), "produksi tanpa pita penanda");
   r = await fetch(base + "/api/openapi.yaml");
   assert(r.status === 200 && (await r.text()).startsWith("openapi"), "kontrak API dilayani");
+  for (const [p, tipe] of [["/app/manifest.webmanifest", "application/manifest+json"], ["/app/sw.js", "text/javascript"], ["/app/ikon-192.png", "image/png"], ["/app/ikon-512.png", "image/png"]]) {
+    r = await fetch(base + p, { redirect: "manual" });
+    assert(r.status === 200 && r.headers.get("content-type").startsWith(tipe), `berkas PWA dilayani: ${p}`);
+  }
   for (const p of ["/.git/config", "/.env", "/package.json", "/server.js", "/ecosystem.config.js", "/../etc/passwd", "/tests/e2e.mjs"]) {
     r = await fetch(base + p);
     assert(r.status === 404, `berkas internal tertutup: ${p}`);

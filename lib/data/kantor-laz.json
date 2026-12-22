@@ -1,0 +1,273 @@
+{
+ "diperiksa": "2026-12-22",
+ "pusat": {
+  "KAB. BANGKALAN": [
+   -7.0455,
+   112.7351
+  ],
+  "KAB. BANYUWANGI": [
+   -8.2325,
+   114.3576
+  ],
+  "KAB. BLITAR": [
+   -8.13,
+   112.22
+  ],
+  "KAB. BOJONEGORO": [
+   -7.1502,
+   111.8817
+  ],
+  "KAB. BONDOWOSO": [
+   -7.9135,
+   113.8215
+  ],
+  "KAB. GRESIK": [
+   -7.1539,
+   112.6561
+  ],
+  "KAB. JEMBER": [
+   -8.1721,
+   113.6995
+  ],
+  "KAB. JOMBANG": [
+   -7.546,
+   112.2331
+  ],
+  "KAB. KEDIRI": [
+   -7.8058,
+   112.0408
+  ],
+  "KAB. LAMONGAN": [
+   -7.1167,
+   112.4167
+  ],
+  "KAB. LUMAJANG": [
+   -8.1335,
+   113.2248
+  ],
+  "KAB. MADIUN": [
+   -7.5447,
+   111.6566
+  ],
+  "KAB. MAGETAN": [
+   -7.6567,
+   111.3314
+  ],
+  "KAB. MALANG": [
+   -8.1303,
+   112.5727
+  ],
+  "KAB. MOJOKERTO": [
+   -7.5194,
+   112.5597
+  ],
+  "KAB. NGANJUK": [
+   -7.6051,
+   111.9035
+  ],
+  "KAB. NGAWI": [
+   -7.404,
+   111.446
+  ],
+  "KAB. PACITAN": [
+   -8.1939,
+   111.1033
+  ],
+  "KAB. PAMEKASAN": [
+   -7.1568,
+   113.4746
+  ],
+  "KAB. PASURUAN": [
+   -7.5994,
+   112.8186
+  ],
+  "KAB. PONOROGO": [
+   -7.8685,
+   111.462
+  ],
+  "KAB. PROBOLINGGO": [
+   -7.7585,
+   113.3962
+  ],
+  "KAB. SAMPANG": [
+   -7.1872,
+   113.2394
+  ],
+  "KAB. SIDOARJO": [
+   -7.4478,
+   112.7183
+  ],
+  "KAB. SITUBONDO": [
+   -7.7062,
+   114.0098
+  ],
+  "KAB. SUMENEP": [
+   -7.0167,
+   113.8667
+  ],
+  "KAB. TRENGGALEK": [
+   -8.0764,
+   111.7064
+  ],
+  "KAB. TUBAN": [
+   -6.8976,
+   112.0649
+  ],
+  "KAB. TULUNGAGUNG": [
+   -8.0657,
+   111.9025
+  ],
+  "KOTA BATU": [
+   -7.87,
+   112.5283
+  ],
+  "KOTA BLITAR": [
+   -8.0983,
+   112.1681
+  ],
+  "KOTA KEDIRI": [
+   -7.8167,
+   112.0167
+  ],
+  "KOTA MADIUN": [
+   -7.6298,
+   111.5239
+  ],
+  "KOTA MALANG": [
+   -7.9797,
+   112.6304
+  ],
+  "KOTA MOJOKERTO": [
+   -7.4664,
+   112.4338
+  ],
+  "KOTA PASURUAN": [
+   -7.6453,
+   112.9075
+  ],
+  "KOTA PROBOLINGGO": [
+   -7.7543,
+   113.2159
+  ],
+  "KOTA SURABAYA": [
+   -7.2492,
+   112.7508
+  ]
+ },
+ "laz": {
+  "BAZNAS": {
+   "sumber": "https://baznasjatim.or.id/jaringan/",
+   "kantor": {
+    "KAB. PACITAN": "Jl. Jaksa Agung Suprapto No. 8",
+    "KAB. PONOROGO": "Jl. Trunojoyo No. 143",
+    "KAB. TRENGGALEK": "Jl. Pemuda No. 1 (Komplek Pendopo Manggala Praja Nugraha)",
+    "KAB. TULUNGAGUNG": "Jl. Mayor Sujadi No. 172, Jepun",
+    "KAB. BLITAR": "Jl. Anjasmoro No. 09, Kota Blitar",
+    "KAB. KEDIRI": "Jl. Pamenang No. 5, Katang, Ngasem",
+    "KAB. MALANG": "Komplek Islamic Center, Jl. Trunojoyo No. 02, Kepanjen",
+    "KAB. LUMAJANG": "Jl. Brigjen Slamet Riyadi No. 42 A",
+    "KAB. JEMBER": "Jl. Nusantara H-18, Kaliwates",
+    "KAB. BANYUWANGI": "Jl. A. Yani No. 108, Tamanbaru",
+    "KAB. BONDOWOSO": "Jl. A. Yani 02",
+    "KAB. SITUBONDO": "Jl. Merak No. 78, Dawuhan",
+    "KAB. PROBOLINGGO": "Gedung Islamic Centre, Jl. Rengganis No. 1, Kraksaan",
+    "KAB. PASURUAN": "Jl. Panglima Sudirman No. 21",
+    "KAB. SIDOARJO": "Jl. Pahlawan I No. 10",
+    "KAB. MOJOKERTO": "Jl. Raya Jabon No. 91, Gayaman, Mojoanyar",
+    "KAB. JOMBANG": "Masjid Agung Baitul Mukminin, Jl. Arief Rahman Hakim No. 05",
+    "KAB. NGANJUK": "Jl. KH. Agus Salim No. 2, Kauman",
+    "KAB. MADIUN": "Masjid Agung Quba, Jl. Alun-Alun Barat No. 1-3, Mejayan",
+    "KAB. MAGETAN": "Jl. Tripandita No. 12",
+    "KAB. NGAWI": "Jl. Brawijaya No. 28, Kerek",
+    "KAB. BOJONEGORO": "Jl. Untung Suropati No. 39",
+    "KAB. TUBAN": "Jl. Pramuka RT 01/RW 01, Sidorejo",
+    "KAB. LAMONGAN": "Jl. Lamongrejo No. 24 (Kantor MUI Lt. 2)",
+    "KAB. GRESIK": "Jl. Dr. Wahidin Sudirohusodo No. 245",
+    "KAB. BANGKALAN": "Jl. Letnan Abdullah No. 1 (Komplek Pendopo Agung)",
+    "KAB. SAMPANG": "Jl. Bahagia No. 10, Rongtengah",
+    "KAB. PAMEKASAN": "Jl. Ronggosukowati No. 14, Kolpajung",
+    "KAB. SUMENEP": "Jl. KH. Agus Salim No. 44-46, Pangarangan",
+    "KOTA KEDIRI": "Jl. Bandar Ngalim No. 12, Bandar Kidul",
+    "KOTA BLITAR": "Jl. Kenari No. 60, Plosokerep",
+    "KOTA MALANG": "Jl. Mayjend Sungkono No. 111, Arjowinangun",
+    "KOTA PROBOLINGGO": "Jl. Soekarno-Hatta No. 255A, Curahgrinting",
+    "KOTA PASURUAN": "Jl. Panglima Sudirman No. 44",
+    "KOTA MOJOKERTO": "Jl. Benteng Pancasila No. 23-A",
+    "KOTA MADIUN": "Jl. Pajajaran No. 32",
+    "KOTA SURABAYA": "Jl. Kejawanputih Mutiara VI, Mulyorejo",
+    "KOTA BATU": "Jl. Mustari No. 149"
+   }
+  },
+  "LAZISMU": {
+   "sumber": "https://info.lazismujatim.org/jaringan/",
+   "kantor": {
+    "KAB. BANGKALAN": "Jl. KH. Kholil 31",
+    "KAB. BANYUWANGI": "Jl. Adi Sucipto No. 14",
+    "KAB. BLITAR": "Jl. Jatinom 3/01",
+    "KAB. BOJONEGORO": "Jl. Teuku Umar 48",
+    "KAB. BONDOWOSO": "Jl. Letnan Sudiono No. 15",
+    "KAB. GRESIK": "Jl. Jawa No. 30",
+    "KAB. JEMBER": "Jl. Bondoyudo No. 11",
+    "KAB. JOMBANG": "Jl. Ir. H. Juanda 70",
+    "KAB. KEDIRI": "Jl. Seruji 15",
+    "KAB. LAMONGAN": "Jl. Lamongrejo 109-111",
+    "KAB. LUMAJANG": "Jl. Diponegoro No. 64",
+    "KAB. MADIUN": "Jl. Lapangan Uteran",
+    "KAB. MAGETAN": "Jl. Raya Panekan",
+    "KAB. MALANG": "Jl. Raya Sengkaling 146",
+    "KAB. MOJOKERTO": "Jl. Raya Meduran No. 1",
+    "KAB. NGANJUK": "Jl. A. Yani 147",
+    "KAB. NGAWI": "Jl. PB. Sudirman No. 100",
+    "KAB. PACITAN": "Jl. HOS. Cokroaminoto 15",
+    "KAB. PAMEKASAN": "Jl. Kamboja No. 25",
+    "KAB. PASURUAN": "Jl. Raya Raci Km. 9",
+    "KAB. PONOROGO": "Jl. Jawa 38",
+    "KAB. PROBOLINGGO": "Perumahan Semampir Indah II/29",
+    "KAB. SAMPANG": "Jl. Durian 4-C",
+    "KAB. SIDOARJO": "Jl. Mojopahit 666 B",
+    "KAB. SITUBONDO": "Jl. Basuki Rahmat No. 221",
+    "KAB. SUMENEP": "Jl. Urip Sumoharjo",
+    "KAB. TRENGGALEK": "Jl. Agus Salim 11",
+    "KAB. TUBAN": "Jl. Pemuda 51",
+    "KAB. TULUNGAGUNG": "Jl. Ade Irma Suryani 22",
+    "KOTA BATU": "Jl. Diponegoro No. 70",
+    "KOTA BLITAR": "Jl. Ir. Soekarno 38",
+    "KOTA KEDIRI": "Jl. Pemuda 18",
+    "KOTA MADIUN": "Islamic Center Madiun, Jl. Sumatera 6",
+    "KOTA MALANG": "Jl. Gajayana 28-B",
+    "KOTA MOJOKERTO": "Gedung Dakwah Muhammadiyah, Jl. Taman Siswa 25",
+    "KOTA PASURUAN": "Jl. Wahid Hasyim 202",
+    "KOTA PROBOLINGGO": "Jl. D.I. Panjaitan No. 51",
+    "KOTA SURABAYA": "Jl. Wuni 9"
+   }
+  },
+  "NURULHAYAT": {
+   "sumber": "https://nurulhayat.org/kantor-cabang/",
+   "kantor": {
+    "KOTA SURABAYA": "Perum IKIP Gunung Anyar B-48",
+    "KAB. SIDOARJO": "Ruko Citra Indah C8, Jl. KH. Mukmin No. 11",
+    "KAB. GRESIK": "Jl. Siti Fatimah binti Maimun Gg. Tambang II No. 9",
+    "KOTA MALANG": "Jl. S. Supriadi No. 7A, Sukun",
+    "KOTA KEDIRI": "Perum Mojoroto Indah Blok R-1, Mojoroto",
+    "KAB. TUBAN": "Jl. Delima 70",
+    "KAB. MADIUN": "Jl. Kapten Tendean No. 28A, Sidorejo, Wungu",
+    "KAB. BOJONEGORO": "Jl. Pattimura No. 55",
+    "KAB. JEMBER": "Jl. Hayam Wuruk XIX No. 200B, Sempusari, Kaliwates",
+    "KAB. BANYUWANGI": "Jl. Ikan Wijinongko, Sobo"
+   }
+  },
+  "BMH": {
+   "sumber": "https://bmh.or.id/kantor-perwakilan/",
+   "kantor": {
+    "KOTA SURABAYA": "Jl. Mulyo Sari No. 398, Mulyorejo"
+   }
+  },
+  "DDII": {
+   "sumber": "https://dewandakwahjatim.com/",
+   "catatan": "Alamat kantor Dewan Dakwah Jawa Timur",
+   "kantor": {
+    "KOTA SURABAYA": "Jl. Raya Purwodadi No. 86-88, Jepara, Bubutan"
+   }
+  }
+ }
+}

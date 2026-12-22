@@ -17,6 +17,58 @@ Jemaah contoh yang DAM-nya sudah selesai: nomor porsi `1100123456`, NIK `3372015
 
 Data tersimpan di peramban (localStorage). Tombol **Atur ulang data simulasi** di kaki halaman mengembalikan data awal.
 
+## Aplikasi (`/app`, tahap 1-4)
+
+Berbeda dari prototipe di `/`, aplikasi ini memakai PostgreSQL sungguhan.
+
+1. Isi nomor porsi untuk menemukan nama, atau isi nama untuk menemukan nomor porsi. Hasilnya disamarkan sampai OTP benar.
+2. Isi nomor HP, lalu masukkan 4 digit kode OTP. Di dev, kodenya tampil di layar.
+3. Isi NIK dan pilih LAZ, yang diurutkan dari kantor terdekat dengan kab/kota jemaah.
+4. Nomor DAM terbit, tercatat di jejak audit berantai, dan muncul di dasbor LAZ.
+
+5. Jemaah menerima nomor VA simulasi dan menekan **Simulasikan pembayaran**. Statusnya menjadi lunas dan kuitansinya terbit.
+6. Petugas bank menyiapkan transfer per LAZ, lalu pejabat otorisasi menyetujuinya.
+7. Keuangan LAZ mengonfirmasi dana yang masuk, lalu pimpinannya mengesahkan. Perbedaan nominal otomatis menjadi selisih yang harus dijelaskan petugas rekonsiliasi dan disetujui LAZ serta bank.
+
+Jemaah yang sudah terdaftar memakai langkah 1-2 untuk melihat status DAM-nya. Tidak ada uang yang bergerak: di `lib/dana.js`, `lunaskan()` dan `putuskan()` adalah tempat sambungan bank nanti. Hewan, penyembelihan, dan distribusi belum ada di sini.
+
+### Peran dan akun
+
+Hak setiap peran tertulis di `lib/peran.js` dan diperiksa server di setiap permintaan. Dari 23 peran, 12 sudah aktif; sisanya menyusul di tahap 5 dan 6.
+
+- Jemaah dan amil di dev masuk tanpa akun. Peran lain memakai akun di `/app#masuk`.
+- `npm run akun-demo` menyiapkan satu akun demo per peran dan mencetak satu kata sandi untuk semuanya. Akun demo hanya hidup di `MODE_DEMO=1` dan selalu menerima nama serta nomor porsi yang tersamar.
+- Yang mengajukan dan yang menyetujui harus orang yang berbeda. Aturan ini dijaga di hak peran, di kode, dan di batasan database.
+- LAZ hanya melihat datanya, dan bank hanya melihat transaksinya. Kementerian dan auditor melihat semuanya dalam bentuk tersamar.
+
+Belum ada: verifikasi dua langkah, akses darurat, jeda SLA, notifikasi eskalasi SLA, libur nasional dalam hitungan hari kerja, dan pengembalian dana (menunggu aturan).
+
+```bash
+npm install
+cp .env.development.example .env     # lalu isi DATABASE_URL dan DATA_KEY
+npm run data-tiruan -- 2000
+npm start                            # http://localhost:3001/app
+```
+
+| Berkas | Isi |
+|---|---|
+| `lib/api.js` | API internal `/api/app/*` dan aturan hak akses |
+| `lib/daftar.js`, `bin/impor-daftar.js` | Pembaca dan impor PDF daftar kuota jemaah |
+| `lib/kantor.js`, `lib/data/kantor-laz.json` | Kantor LAZ di Jawa Timur beserta sumbernya, dan perhitungan jarak |
+| `lib/peran.js` | Daftar peran, haknya, dan larangan rangkap |
+| `lib/dana.js` | Pembayaran, transfer, penerimaan, dan rekonsiliasi |
+| `lib/sla.js` | Jam SLA dan targetnya |
+| `lib/akun.js` | Usulan, persetujuan, dan pencabutan akun |
+| `lib/audit.js` | Jejak audit berantai dan verifikasinya |
+| `bin/buat-pengguna.js` | Akun sungguhan pertama untuk setiap lembaga |
+| `bin/akun-demo.js` | Akun demo untuk presentasi |
+
+Kantor yang sudah terdata: BAZNAS, LAZISMU, Nurul Hayat, BMH, dan Dewan Dakwah. Enam LAZ lain tampil dengan keterangan "belum terdata". Jarak dihitung garis lurus antar pusat kab/kota.
+
+Batasan jejak audit: perubahan pada catatan lama terdeteksi, tetapi orang yang menguasai database bisa menyusun ulang seluruh rantai. Untuk produksi, sidik terakhir perlu dititipkan ke pihak lain secara berkala.
+
+Daftar jemaah asli adalah data pribadi. Jangan memasukkan PDF, hasil ekstraksi, atau cuplikannya ke repositori ini. Uji memakai data tiruan: `TEST_DATABASE_URL=postgres://.../sidam_uji npm run test:api` dan `npm run test:rbac`.
+
 ## Deploy ke VPS (PM2 + Nginx)
 
 Dua lingkungan di satu VPS, tanpa Docker atau Kubernetes, dengan deploy otomatis dari GitHub Actions:

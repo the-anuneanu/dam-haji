@@ -17,6 +17,9 @@ git checkout -q "$BRANCH"
 git merge --ff-only "origin/$BRANCH"
 echo "    commit $(git rev-parse --short HEAD): $(git log -1 --pretty=%s)"
 
+echo "==> Pasang dependensi"
+npm ci --omit=dev --no-audit --no-fund
+
 mkdir -p logs
 echo "==> Reload PM2 ($APP_NAME)"
 pm2 startOrReload ecosystem.config.js --update-env

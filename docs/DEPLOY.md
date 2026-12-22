@@ -166,6 +166,45 @@ git push origin dev
 
 Buka tab **Actions** di GitHub. Workflow *Deploy ke VPS* harus hijau, dan https://dev.dam-haji.amalkan.com/healthz menampilkan commit terbaru. Lakukan hal yang sama di `main` untuk produksi.
 
+### Langkah 5. Aplikasi pendaftaran (`/app`) di dev
+
+Tahap 1-4 (database, impor daftar jemaah, pendaftaran, dan simulasi pembayaran) berjalan di `/app`. Lakukan sekali di VPS, setelah perubahannya masuk ke branch `dev`:
+
+```bash
+cd /var/www/sidam-dev
+git pull origin dev
+sudo bash deploy/siapkan-db.sh     # pasang PostgreSQL, buat database, isi .env
+bash deploy/update.sh dev          # pasang dependensi, jalankan ulang PM2, buat tabel
+```
+
+Isi data jemaah dengan salah satu cara:
+
+```bash
+npm run data-tiruan -- 2000                        # nama dan nomor porsi tiruan (berawalan 99)
+npm run impor -- /tmp/daftar.pdf --periksa         # hanya memeriksa PDF surat, tanpa menyimpan
+npm run impor -- /tmp/daftar.pdf --data-asli       # memuat daftar asli dari PDF surat
+rm /tmp/daftar.pdf
+```
+
+**Akun demo petugas** (bank, LAZ, Kementerian, auditor, admin):
+
+```bash
+cd /var/www/sidam-dev
+npm run akun-demo
+```
+
+Perintah ini mencetak satu kata sandi untuk semua akun demo. Catat, lalu masuk di `/app#masuk`. Setelah masuk, peran bisa diganti dari menu samping tanpa mengetik sandi lagi. Jalankan ulang untuk mengganti kata sandinya. Jemaah dan amil tidak membutuhkan akun.
+
+Perubahan skema berjalan otomatis saat aplikasi dimulai ulang, dan data yang sudah ada dipertahankan. Cadangkan dulu database sebelum pembaruan besar (lihat **Cadangan** di bawah).
+
+Salin PDF dari komputer Anda dengan `scp daftar.pdf PENGGUNA@IP-VPS:/tmp/daftar.pdf`. Jangan memasukkannya ke repositori.
+
+**Cara kerja mode demo (`MODE_DEMO=1`, `OTP_SIMULASI=1`):** jemaah dan amil tidak memakai akun. Nomor porsi (atau nama) dan OTP 4 digit menggantikan kata sandi, tetapi kodenya tampil di layar karena WhatsApp belum tersambung. Artinya siapa pun yang membuka situs bisa membuka data satu per satu. Yang memperlambat penyalinan hanya samaran sebelum OTP dan batas laju per alamat IP (40 pencarian per menit dan 1.000 per hari; 10 OTP per menit dan 200 per hari). Kalau situs harus tertutup, pasang kata sandi Nginx dari Langkah 2f. Kedua pengaturan ini diabaikan jika `APP_ENV=production`.
+
+Batas laju membutuhkan header `X-Real-IP` dari Nginx (sudah ada di `deploy/nginx/`). Tanpa itu, semua pengunjung berbagi satu batas.
+
+**Cadangan:** simpan `DATA_KEY` dari `.env` di tempat aman. NIK dan nomor HP dienkripsi dengan kunci itu dan tidak bisa dibuka tanpanya. Cadangkan database dengan `sudo -u postgres pg_dump sidam_dev > cadangan.sql`.
+
 ---
 
 ## Referensi
@@ -203,5 +242,5 @@ Darurat langsung di VPS: `cd /var/www/sidam-prod && git checkout <commit-lama> &
 
 ### Catatan
 
-- Prototipe menyimpan data di peramban pengguna (localStorage), jadi dev dan produksi tidak berbagi data. Database dan backend nyata akan menambah `.env` (kredensial database, kunci API) per lingkungan; struktur ini sudah menyiapkannya.
+- Prototipe di `/` menyimpan data di peramban pengguna (localStorage). Aplikasi di `/app` memakai PostgreSQL dan membutuhkan `.env` per lingkungan (Langkah 5).
 - GitHub Pages tetap men-deploy `main` sebagai cadangan pratinjau statis.

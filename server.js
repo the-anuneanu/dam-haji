@@ -22,6 +22,9 @@ const FILES = {
   '/api/openapi.yaml': ['api/openapi.yaml', 'application/yaml; charset=utf-8', 'public, max-age=300'],
   '/app': ['app/index.html', 'text/html; charset=utf-8', 'no-cache'],
   '/app/app.js': ['app/app.js', 'text/javascript; charset=utf-8', 'no-cache'],
+  '/app/contoh.js': ['app/contoh.js', 'text/javascript; charset=utf-8', 'no-cache'],
+  '/app/dasbor.js': ['app/dasbor.js', 'text/javascript; charset=utf-8', 'no-cache'],
+  '/app/hewan.js': ['app/hewan.js', 'text/javascript; charset=utf-8', 'no-cache'],
   '/app/app.css': ['app/app.css', 'text/css; charset=utf-8', 'no-cache'],
   '/app/jakarta.woff2': ['app/jakarta.woff2', 'font/woff2', 'public, max-age=604800'],
 };
@@ -43,7 +46,7 @@ let COMMIT = process.env.GIT_COMMIT || null;
 try { if (!COMMIT) COMMIT = require('node:child_process').execSync('git rev-parse --short HEAD', { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch { /* bukan checkout git */ }
 // Pita penanda di lingkungan selain produksi, supaya dev tidak tertukar dengan produksi.
 const BANNER = APP_ENV === 'production' ? '' :
-  `<div style="position:fixed;z-index:99999;left:0;right:0;bottom:0;padding:4px 10px;background:#E0795F;color:#fff;font:600 12px/1.4 system-ui,sans-serif;text-align:center;pointer-events:none">LINGKUNGAN ${APP_ENV.toUpperCase()} · data uji, bukan produksi${process.env.MODE_DEMO === '1' ? ' · <a href="/app" style="pointer-events:auto;color:#fff">Buka pendaftaran DAM (tahap 1–4)</a>' : ''}</div>`;
+  `<div style="position:fixed;z-index:99999;left:0;right:0;bottom:0;padding:4px 10px;background:#E0795F;color:#fff;font:600 12px/1.4 system-ui,sans-serif;text-align:center;pointer-events:none">LINGKUNGAN ${APP_ENV.toUpperCase()} · data uji, bukan produksi${process.env.MODE_DEMO === '1' ? ' · <a href="/app" style="pointer-events:auto;color:#fff">Buka pendaftaran DAM (tahap 1–5)</a>' : ''}</div>`;
 
 function load(file) {
   if (process.env.NODE_ENV === 'production' && cache.has(file)) return cache.get(file);
@@ -63,7 +66,8 @@ const server = http.createServer(async (req, res) => {
   let url;
   try { url = new URL(req.url, 'http://localhost'); } catch { return send(res, 400, 'text/plain; charset=utf-8', 'Alamat tidak sah'); }
   if (url.pathname.startsWith('/api/app/')) {
-    const { status, data, cookie } = await api.tangani(req, url);
+    const { status, data, cookie, berkas, tipe } = await api.tangani(req, url);
+    if (berkas) return send(res, status, tipe, berkas, { 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex' });
     return send(res, status, 'application/json; charset=utf-8', JSON.stringify(data), { 'Cache-Control': 'no-store', ...(cookie && { 'Set-Cookie': cookie }) });
   }
   if (url.pathname === '/app/') { res.writeHead(301, { Location: '/app' }); return res.end(); }

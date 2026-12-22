@@ -29,6 +29,7 @@ jobs:
       - run: npm run test:daftar
       - run: npm run test:api
       - run: npm run test:rbac
+      - run: npm run test:hewan
       - run: npm run test:app
       - uses: actions/upload-artifact@v4
         if: always()

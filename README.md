@@ -17,7 +17,7 @@ Jemaah contoh yang DAM-nya sudah selesai: nomor porsi `1100123456`, NIK `3372015
 
 Data tersimpan di peramban (localStorage). Tombol **Atur ulang data simulasi** di kaki halaman mengembalikan data awal.
 
-## Aplikasi (`/app`, tahap 1-4)
+## Aplikasi (`/app`, tahap 1-5)
 
 Berbeda dari prototipe di `/`, aplikasi ini memakai PostgreSQL sungguhan.
 
@@ -30,11 +30,35 @@ Berbeda dari prototipe di `/`, aplikasi ini memakai PostgreSQL sungguhan.
 6. Petugas bank menyiapkan transfer per LAZ, lalu pejabat otorisasi menyetujuinya.
 7. Keuangan LAZ mengonfirmasi dana yang masuk, lalu pimpinannya mengesahkan. Perbedaan nominal otomatis menjadi selisih yang harus dijelaskan petugas rekonsiliasi dan disetujui LAZ serta bank.
 
-Jemaah yang sudah terdaftar memakai langkah 1-2 untuk melihat status DAM-nya. Tidak ada uang yang bergerak: di `lib/dana.js`, `lunaskan()` dan `putuskan()` adalah tempat sambungan bank nanti. Hewan, penyembelihan, dan distribusi belum ada di sini.
+Jemaah yang sudah terdaftar memakai langkah 1-2 untuk melihat status DAM-nya. Tidak ada uang yang bergerak: di `lib/dana.js`, `lunaskan()` dan `putuskan()` adalah tempat sambungan bank nanti. Distribusi dan sertifikat belum ada di sini.
+
+### Hewan dan penyembelihan (tahap 5)
+
+| Langkah | Peran | Yang terjadi |
+|---|---|---|
+| 1 | Koordinator wilayah | Mencatat eartag, bobot, umur, dan asal ternak |
+| 2 | Dokter hewan | Menerbitkan SKSH atau menolak |
+| 3 | Perencana operator | Menyusun batch: nomor DAM yang dananya sudah disahkan LAZ ditautkan ke hewan ber-SKSH, sesuai urutan pendaftaran |
+| 4 | Pimpinan operator | Menyetujui batch. Status DAM menjadi `HEWAN_DIALOKASIKAN` |
+| 5 | Petugas RPH, lalu dokter hewan | Menerima dan menimbang, lalu memeriksa kelayakan. Hewan di bawah 25 kg harus ditolak, dan nomor DAM-nya kembali menunggu pengganti |
+| 6 | Juleha | Mencatat penyembelihan dengan foto dan GPS. Waktunya dari server |
+| 7 | Pengawas mutu RPH | Mengesahkan atau mengembalikan bukti. Setelah sah, status DAM menjadi `DISEMBELIH` dan fotonya terlihat oleh jemaah |
+| 8 | Petugas RPH | Mencatat berat karkas |
+
+- Bukti tanpa foto, tanpa GPS, atau dengan GPS yang meleset lebih dari 500 m otomatis **ditahan** sampai dilengkapi. Bukti yang dikembalikan harus diambil ulang lengkap.
+- Foto diambil dari kamera di dalam aplikasi, tanpa pilihan galeri. Ini pembatas di tampilan; server tidak bisa membuktikan asal sebuah foto. Yang dijaga server: foto yang sama tidak bisa dipakai dua kali, dan kiriman lama tidak bisa diubah.
+- Tombol **Pakai foto contoh** dan **Pakai lokasi contoh** hanya ada di `MODE_DEMO` dan ditandai sebagai contoh di bukti serta jejak audit.
+- Operator, dokter hewan, dan RPH bekerja dengan eartag dan nomor DAM. Server tidak mengirim nama, nomor porsi, atau data jemaah lain ke mereka.
+
+Belum ada: jendela waktu penyembelihan, pencocokan GPS dengan lokasi RPH, perekaman tanpa sinyal, video, pendaftaran mitra peternak, dan pengemasan.
+
+### Dasbor
+
+Setiap pihak punya dasbor dengan susunan seperti di presentasi (`app/dasbor.js`). Pilihan **Data nyata** memakai database; panel yang pencatatannya belum dibuka diberi label "Data contoh". Pilihan **Data contoh** menampilkan seluruh mockup untuk presentasi. Isi contohnya ada di `app/contoh.js` dan tidak memuat data jemaah.
 
 ### Peran dan akun
 
-Hak setiap peran tertulis di `lib/peran.js` dan diperiksa server di setiap permintaan. Dari 23 peran, 12 sudah aktif; sisanya menyusul di tahap 5 dan 6.
+Hak setiap peran tertulis di `lib/peran.js` dan diperiksa server di setiap permintaan. Dari 23 peran, yang belum aktif adalah mitra peternak (menunggu pendaftaran mitra) dan petugas gudang dingin. Petugas pengiriman baru punya dasbor berisi data contoh; pencatatannya menyusul di tahap 6.
 
 - Jemaah dan amil di dev masuk tanpa akun. Peran lain memakai akun di `/app#masuk`.
 - `npm run akun-demo` menyiapkan satu akun demo per peran dan mencetak satu kata sandi untuk semuanya. Akun demo hanya hidup di `MODE_DEMO=1` dan selalu menerima nama serta nomor porsi yang tersamar.
@@ -57,6 +81,8 @@ npm start                            # http://localhost:3001/app
 | `lib/kantor.js`, `lib/data/kantor-laz.json` | Kantor LAZ di Jawa Timur beserta sumbernya, dan perhitungan jarak |
 | `lib/peran.js` | Daftar peran, haknya, dan larangan rangkap |
 | `lib/dana.js` | Pembayaran, transfer, penerimaan, dan rekonsiliasi |
+| `lib/hewan.js` | Hewan, SKSH, alokasi, penyembelihan, bukti, dan angka dasbornya |
+| `lib/berkas.js` | Penyimpanan foto bukti di disk |
 | `lib/sla.js` | Jam SLA dan targetnya |
 | `lib/akun.js` | Usulan, persetujuan, dan pencabutan akun |
 | `lib/audit.js` | Jejak audit berantai dan verifikasinya |
@@ -67,7 +93,7 @@ Kantor yang sudah terdata: BAZNAS, LAZISMU, Nurul Hayat, BMH, dan Dewan Dakwah. 
 
 Batasan jejak audit: perubahan pada catatan lama terdeteksi, tetapi orang yang menguasai database bisa menyusun ulang seluruh rantai. Untuk produksi, sidik terakhir perlu dititipkan ke pihak lain secara berkala.
 
-Daftar jemaah asli adalah data pribadi. Jangan memasukkan PDF, hasil ekstraksi, atau cuplikannya ke repositori ini. Uji memakai data tiruan: `TEST_DATABASE_URL=postgres://.../sidam_uji npm run test:api` dan `npm run test:rbac`.
+Daftar jemaah asli adalah data pribadi. Jangan memasukkan PDF, hasil ekstraksi, atau cuplikannya ke repositori ini. Uji memakai data tiruan: `TEST_DATABASE_URL=postgres://.../sidam_uji npm run test:api`, `test:rbac`, `test:hewan`, dan `test:app`.
 
 ## Deploy ke VPS (PM2 + Nginx)
 

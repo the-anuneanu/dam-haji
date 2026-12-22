@@ -11,6 +11,7 @@
     "test:daftar": "node tests/daftar.mjs",
     "test:api": "node tests/api.mjs",
     "test:rbac": "node tests/rbac.mjs",
+    "test:hewan": "node tests/hewan.mjs",
     "test:app": "node tests/app-e2e.mjs",
     "impor": "node bin/impor-daftar.js",
     "akun-demo": "node bin/akun-demo.js",

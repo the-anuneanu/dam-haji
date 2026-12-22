@@ -168,7 +168,7 @@ Buka tab **Actions** di GitHub. Workflow *Deploy ke VPS* harus hijau, dan https:
 
 ### Langkah 5. Aplikasi pendaftaran (`/app`) di dev
 
-Tahap 1-5 (database, impor daftar jemaah, pendaftaran, simulasi pembayaran, serta hewan dan penyembelihan) berjalan di `/app`. Lakukan sekali di VPS, setelah perubahannya masuk ke branch `dev`:
+Tahap 1-6 (database, impor daftar jemaah, pendaftaran, simulasi pembayaran, hewan dan penyembelihan, serta distribusi dan sertifikat) berjalan di `/app`. Lakukan sekali di VPS, setelah perubahannya masuk ke branch `dev`:
 
 ```bash
 cd /var/www/sidam-dev
@@ -205,11 +205,15 @@ Batas laju membutuhkan header `X-Real-IP` dari Nginx (sudah ada di `deploy/nginx
 
 **Cadangan:** simpan `DATA_KEY` dari `.env` di tempat aman. NIK dan nomor HP dienkripsi dengan kunci itu dan tidak bisa dibuka tanpanya. Cadangkan database dengan `sudo -u postgres pg_dump sidam_dev > cadangan.sql`.
 
-**Foto bukti penyembelihan** disimpan di disk, bukan di database, yaitu di `/var/www/sidam-dev/data/bukti`. Foldernya dibuat otomatis, tidak masuk Git, dan tidak tersentuh deploy. Cadangkan bersama database: `tar czf cadangan-bukti.tgz -C /var/www/sidam-dev data/bukti`. Jangan menjalankan `git clean -x` di folder itu, karena fotonya ikut terhapus.
+**Foto bukti penyembelihan, foto serah terima, dan tanda tangan penerima** disimpan di disk, bukan di database, yaitu di `/var/www/sidam-dev/data/bukti`. Foldernya dibuat otomatis, tidak masuk Git, dan tidak tersentuh deploy. Cadangkan bersama database: `tar czf cadangan-bukti.tgz -C /var/www/sidam-dev data/bukti`. Jangan menjalankan `git clean -x` di folder itu, karena fotonya ikut terhapus.
 
 - **Ukuran:** aplikasi mengecilkan foto sebelum dikirim, dan server menolak foto di atas 1 MB. Jadi 10.000 foto memakai paling banyak sekitar 10 GB. Periksa dengan `du -sh data/bukti` dan `df -h`.
 - **Disk hampir penuh:** foto baru ditolak saat sisa disk di bawah 1 GB, supaya database tetap berjalan.
 - **Pindah lokasi:** isi `BUKTI_DIR` di `.env` dengan folder yang bisa ditulis pengguna `deploy`, pindahkan isinya, lalu muat ulang aplikasi.
+
+**Alamat di QR** label dan sertifikat mengikuti alamat yang sedang dibuka. Isi `URL_PUBLIK` di `.env` (contoh: `https://dev.dam-haji.amalkan.com`) jika alamatnya harus selalu sama. Label dan sertifikat yang sudah tercetak tetap memuat alamat lama, jadi tetapkan sebelum mencetak banyak.
+
+**Halaman verifikasi `/v/...`** ditujukan untuk siapa saja yang memindai sertifikat. Jika situs dipasangi kata sandi Nginx, pemindai juga diminta kata sandi itu.
 
 ---
 

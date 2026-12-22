@@ -4,6 +4,8 @@ import { chromium } from "playwright";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import jsQR from "jsqr";
+import { PNG } from "pngjs";
 import { assert, cli, db, kosongkan, root, server } from "./bantu.mjs";
 
 const shots = path.join(root, "tests", "screenshots");
@@ -76,6 +78,20 @@ try {
   assert(await p.evaluate(async () => { const g = [...document.querySelectorAll("dialog figure img")]; await Promise.all(g.map((x) => x.decode())); return g.length === 1 && g[0].naturalWidth > 300; }), "foto dari kamera tampil untuk pengawas mutu"); await shot("hewan-5-periksa"); await p.click("#sahkanB"); await tutupDialog();
   await peran("demo.rph", "hewan"); await p.click("[data-tab] >> text=Disembelih"); await p.click("[data-aksi=karkas]"); await p.fill("#karkas", "8,1"); await p.click(simpan); await tutupDialog();
   await peran("demo.pelaksana-laz", "sembelih"); await p.waitForSelector(".status.SAH"); assert(true, "pelaksana program LAZ melihat bukti yang sudah sah");
+  // Paket sampai mustahik dan sertifikat.
+  const bacaQr = async (l) => { const g = PNG.sync.read(await l.screenshot()); return jsQR(new Uint8ClampedArray(g.data), g.width, g.height)?.data; };
+  await peran("demo.rph", "paket"); await p.click("[data-kemas]"); assert((await p.inputValue("#berat1")) === "2", "berat paket terisi dari karkas dibagi 4"); await p.click(simpan); await p.waitForSelector(".lbl"); await shot("kirim-1-label");
+  const pkt = (await p.textContent(".lbl b >> nth=0")), isiLabel = await bacaQr(p.locator(".lbl .qr").first());
+  assert(isiLabel === `${s.url}/app#paket=${pkt}`, "QR label terbaca dan menunjuk paketnya"); await p.click("#tutup");
+  await peran("demo.pelaksana-laz", "mustahik"); await p.click("#catatM"); await p.click("#contohM"); await p.click(simpan); await tutupDialog(); await p.waitForSelector("[data-titik]"); await p.click("[data-titik]"); await p.waitForSelector("dialog[open] td"); assert((await p.textContent("dialog")).includes("•"), "nama mustahik tersamar untuk akun demo"); await p.click("#tutup");
+  await peran("demo.gudang", "paket"); await p.check("#semua"); await p.click("#terimaG"); await p.waitForSelector(".kosong"); await p.goto(s.url + "/app#kirim"); await p.waitForSelector("td"); await p.click("#susunS"); await shot("kirim-2-susun"); await p.click(simpan); await tutupDialog(); await p.waitForSelector("[data-batal]");
+  await peran("demo.logistik", "kirim"); await p.click("[data-jalan]"); await p.fill("#hitung", "4"); await p.click(simpan); await tutupDialog();
+  await p.goto(isiLabel); await p.reload(); await p.waitForSelector("#serahP"); assert((await p.textContent("dialog h2")) === pkt, "memindai label membuka paketnya"); await p.click("#serahP");
+  await p.waitForSelector("#jepret:not([disabled])"); assert(await p.isDisabled("#kirimB"), "serah terima belum bisa disimpan sebelum buktinya lengkap");
+  await p.click("#jepret"); await p.waitForSelector("#pratinjau:visible"); await p.waitForSelector("#ketGps:has-text('±12')"); await p.locator("#ttd").scrollIntoViewIfNeeded(); const kt = await p.locator("#ttd").boundingBox(); await p.mouse.move(kt.x + 40, kt.y + 60); await p.mouse.down(); for (let i = 1; i < 8; i++) await p.mouse.move(kt.x + 40 + i * 30, kt.y + 60 + (i % 2) * 40); await p.mouse.up(); await shot("kirim-3-serah"); await p.click("#kirimB"); await tutupDialog();
+  await p.goto(s.url + "/app#kirim"); for (let i = 0; i < 3; i++) { if (!(await p.isVisible("dialog[open]"))) await p.click("button[data-surat]:has-text('Serah')"); await p.click("[data-serah]"); await p.click("#fotoContoh"); await p.click("#gpsContoh"); await p.click("#ttdContoh"); await p.click("#kirimB"); await p.waitForSelector(".antar"); }
+  await shot("kirim-4-surat"); await p.click("#tutup"); await p.waitForSelector(".status.SELESAI"); assert(true, "surat jalan selesai setelah 4 paket diserahkan");
+  await peran("demo.pelaksana-laz", "jemaah"); await p.click("[data-dam]"); await p.click("#bukaSrt"); await p.waitForSelector("dialog .srt"); assert((await p.textContent("dialog .srt")).includes("CONTOH"), "petugas LAZ melihat sertifikat bertanda contoh"); await p.click("#tutup");
   await peran("demo.admin-laz", "akun"); await p.click("#usul"); await p.fill("#namaA", "Contoh Petugas"); await p.fill("#userA", "contoh.petugas"); await p.click("dialog button:not([type])"); await p.waitForSelector("dialog code"); await p.click("#tutup");
   await peran("demo.pimpinan-laz", "akun"); await shot("app-9-akun"); await p.click("[data-ya]"); await p.waitForSelector("[data-ya]", { state: "detached" });
   assert(true, "akun diusulkan admin dan disetujui pimpinan");
@@ -85,14 +101,14 @@ try {
   await p.goto(s.url + "/app#audit"); await p.waitForSelector("td"); await shot("app-13-audit");
   // Dasbor tiap pihak, dengan data nyata dan data contoh.
   await p.setViewportSize({ width: 1440, height: 900 });
-  for (const [un, nama, judul] of [["demo.pengawas", "kementerian", "Pengawasan nasional"], ["demo.petugas-bank", "bank", "Dana DAM"], ["demo.keuangan-laz", "laz", "Amanah 1 jemaah"], ["demo.operator", "operator", "Control tower"], ["demo.rph", "rph", "Produksi harian"], ["demo.dokter-hewan", "dokter", "Produksi harian"], ["demo.logistik", "logistik", "Dari kandang"]]) {
+  for (const [un, nama, judul] of [["demo.pengawas", "kementerian", "Pengawasan nasional"], ["demo.petugas-bank", "bank", "Dana DAM"], ["demo.keuangan-laz", "laz", "Amanah 1 jemaah"], ["demo.operator", "operator", "Control tower"], ["demo.rph", "rph", "Produksi harian"], ["demo.dokter-hewan", "dokter", "Produksi harian"], ["demo.logistik", "logistik", "Dari gudang dingin"]]) {
     await peran(un, "dasbor"); await p.waitForSelector(".dsb .gr");
-    const nyata = nama !== "logistik";
+    const nyata = true;
     assert((await p.textContent("#judul")).includes(judul) && (await p.isVisible("#tanda")) === !nyata, `dasbor ${nama} tampil${nyata ? " dengan data nyata" : " sebagai data contoh"}`); await shot("dasbor-" + nama);
     if (nyata) { await p.click(".peran label >> nth=1"); await p.waitForSelector("#tanda:visible"); await shot("dasbor-" + nama + "-contoh"); await p.click(".peran label >> nth=0"); await p.waitForSelector("#tanda", { state: "hidden" }); }
   }
   await p.setViewportSize({ width: 390, height: 800 });
-  for (const [un, h] of [["demo.koordinator", "hewan"], ["demo.operator", "alokasi"], ["demo.juleha", "sembelih"]]) { await peran(un, h); assert(await p.evaluate(() => document.documentElement.scrollWidth <= 390), `halaman ${h} muat di ponsel`); if (h === "sembelih") { await p.click("[data-tab] >> text=Bukti sah"); await p.waitForSelector("[data-ekor]"); await p.click("[data-ekor]"); await p.waitForSelector("dialog[open] figure"); await shot("hewan-6-ponsel"); await p.click("#tutup"); } }
+  for (const [un, h] of [["demo.koordinator", "hewan"], ["demo.operator", "alokasi"], ["demo.juleha", "sembelih"], ["demo.gudang", "paket"], ["demo.logistik", "kirim"], ["demo.pelaksana-laz", "mustahik"]]) { await peran(un, h); assert(await p.evaluate(() => document.documentElement.scrollWidth <= 390), `halaman ${h} muat di ponsel`); if (h === "sembelih") { await p.click("[data-tab] >> text=Bukti sah"); await p.waitForSelector("[data-ekor]"); await p.click("[data-ekor]"); await p.waitForSelector("dialog[open] figure"); await shot("hewan-6-ponsel"); await p.click("#tutup"); } }
   for (const un of ["demo.pengawas", "demo.petugas-bank", "demo.keuangan-laz", "demo.operator", "demo.rph", "demo.logistik"]) { await peran(un, "dasbor"); await p.waitForSelector(".dsb .gr"); assert(await p.evaluate(() => document.documentElement.scrollWidth <= 390), `dasbor ${un} muat di ponsel`); if (un === "demo.keuangan-laz") await shot("dasbor-ponsel"); }
   await peran("demo.pengawas", "dana");
   for (const h of ["dana", "rekon", "sla", "peran"]) { await p.goto(s.url + "/app#" + h); await p.waitForTimeout(400); assert(await p.evaluate(() => document.documentElement.scrollWidth <= 390), `halaman ${h} muat di ponsel`); if (h === "dana") await shot("app-14-ponsel"); }
@@ -100,6 +116,13 @@ try {
   await p.selectOption("#gantiPeran", ""); await p.waitForSelector("#porsi");
   await p.fill("#porsi", porsi); await p.click("#kirimOtp"); await p.fill("#kode", await p.textContent("#kodeSimulasi")); await p.click("#cekKode"); await p.waitForSelector("figure.bukti img");
   assert((await p.textContent("#isi")).includes("Eartag ET-"), "jemaah melihat eartag dan foto penyembelihannya"); await shot("hewan-7-jemaah");
+  const tautan = await bacaQr(p.locator(".sertifikat .qr"));
+  assert(/\/v\/[\w-]{22}$/.test(tautan ?? ""), "QR sertifikat terbaca"); await p.locator(".srt").screenshot({ path: path.join(shots, "sertifikat.png") });
+  await p.evaluate(() => { document.body.dataset.cetak = "sertifikat"; }); const pdf = await p.pdf({ path: path.join(shots, "sertifikat.pdf"), preferCSSPageSize: true, printBackground: true }); await p.evaluate(() => { delete document.body.dataset.cetak; });
+  await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(300); assert(await p.evaluate(() => document.documentElement.scrollWidth <= 390), "sertifikat muat di layar ponsel jemaah"); await shot("sertifikat-ponsel"); await p.setViewportSize({ width: 1280, height: 900 });
+  assert((pdf.toString("latin1").match(/\/Type \/Page\b/g) ?? []).length === 1, "sertifikat tercetak di satu halaman");
+  const umum = await (await browser.newContext({ viewport: { width: 390, height: 800 } })).newPage(); umum.on("pageerror", (e) => galat.push(e.message)); await umum.goto(tautan); await umum.waitForSelector(".hasil-v:not(.buruk)"); await umum.waitForLoadState("networkidle");
+  const isiV = await umum.textContent("#isi"); assert(isiV.includes("CONTOH") && isiV.includes("4 dari 4 paket") && isiV.includes("•") && await umum.evaluate(() => document.documentElement.scrollWidth <= 390 && document.querySelector("figure img").naturalWidth > 300), "QR membuka bukti lengkap di ponsel, dengan nama tersamar"); await umum.screenshot({ path: path.join(shots, "verifikasi.png"), fullPage: true }); await umum.close();
   await p.goto(s.url + "/app#contoh-jemaah"); await p.waitForSelector(".pn"); await shot("dasbor-jemaah"); await p.goto(s.url + "/app#daftar");
   await p.setViewportSize({ width: 390, height: 800 });
   for (const h of ["daftar", "dasbor", "jemaah", "contoh-jemaah", "audit", "masuk"]) { await p.goto(s.url + "/app#" + h); await p.waitForTimeout(300); assert(await p.evaluate(() => document.documentElement.scrollWidth <= 390), `halaman ${h} muat di ponsel`); }

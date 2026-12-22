@@ -13,6 +13,7 @@
     "test:rbac": "node tests/rbac.mjs",
     "test:hewan": "node tests/hewan.mjs",
     "test:distribusi": "node tests/distribusi.mjs",
+    "test:simulasi": "node tests/simulasi.mjs",
     "test:app": "node tests/app-e2e.mjs",
     "test:pwa": "node tests/pwa.mjs",
     "impor": "node bin/impor-daftar.js",

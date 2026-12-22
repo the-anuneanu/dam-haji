@@ -68,6 +68,16 @@ Jemaah yang sudah terdaftar memakai langkah 1-2 untuk melihat status DAM-nya. Ti
 
 Belum ada: jendela waktu penyembelihan, pencocokan GPS dengan lokasi RPH, perekaman tanpa sinyal, video, pendaftaran mitra peternak, armada, sensor suhu, pengesahan karkas dan paket oleh pengawas mutu, tanda tangan elektronik sertifikat, dan pengiriman sertifikat lewat WhatsApp.
 
+### Tombol Lanjutkan simulasi (khusus dev)
+
+Rincian DAM di halaman **Data jemaah** punya tombol **Lanjutkan simulasi**. Satu tekanan mengerjakan satu langkah berikutnya untuk nomor DAM itu, dari pembayaran sampai sertifikat, tanpa berganti peran.
+
+- Tombolnya hanya ada di `MODE_DEMO=1`, untuk pengunjung tanpa akun dan akun demo. Di produksi (`APP_ENV=production`) server selalu menolaknya. Akun demo harus sudah disiapkan dengan `npm run akun-demo`.
+- `lib/simulasi.js` memanggil fungsi yang sama dengan layar petugas, atas nama akun demo setiap peran. Syarat dan pemisahan pelakunya tetap berlaku.
+- Hewan, mustahik, foto, tanda tangan, dan lokasinya dibuat sebagai contoh. Stok hewan dan mustahik yang dicatat lewat layar petugas tidak terpakai.
+- Kalau petugas sudah menggabungkan beberapa nomor DAM dalam satu transfer, batch, atau surat jalan, nomor lain di dalamnya ikut maju.
+- Jejak audit menulis pelakunya `simulasi` dengan `lanjut_simulasi: true` di datanya. Pengecualiannya pembayaran (`sistem-bank-simulasi`) dan penerbitan sertifikat (`sistem`), yang pelakunya sama seperti biasa.
+
 ### Dasbor
 
 Setiap pihak punya dasbor dengan susunan seperti di presentasi (`app/dasbor.js`). Pilihan **Data nyata** memakai database; panel yang pencatatannya belum dibuka diberi label "Data contoh". Pilihan **Data contoh** menampilkan seluruh mockup untuk presentasi. Isi contohnya ada di `app/contoh.js` dan tidak memuat data jemaah.

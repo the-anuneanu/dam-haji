@@ -168,7 +168,7 @@ dialog .tindakan{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-betw
 dialog .tindakan .sebaris{max-width:none}
 .jejak{list-style:none;margin:0;padding:0;display:grid;gap:12px;font-size:14px}
 .jejak li{border-left:3px solid var(--hijau);padding-left:12px}
-#kabar{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--tinta);color:#fff;padding:12px 18px;border-radius:var(--r2);max-width:calc(100vw - 32px);z-index:9}
+#kabar{position:fixed;width:max-content;left:50%;bottom:24px;transform:translateX(-50%);background:var(--tinta);color:#fff;padding:12px 18px;border-radius:var(--r2);max-width:calc(100vw - 32px);z-index:9}
 #kabar:empty{display:none}
 
 /* 6. Pendaftaran dan layar jemaah */
@@ -260,6 +260,7 @@ main:has(.dsb){max-width:1720px}
 .dsb .s2{grid-column:span 2}.dsb .s3{grid-column:span 3}.dsb .s4{grid-column:span 4}.dsb .s6{grid-column:span 6}
 .dsb th,.dsb td{padding:7px 12px 7px 0}
 .dsb th:last-child,.dsb td:last-child{padding-right:0}
+.dsb td .angka,.dsb td .cip{white-space:nowrap}
 .dsb .besar{font-size:28px;font-weight:800;line-height:1.2}
 .dsb .br{display:grid;grid-template-columns:var(--lw,150px) 1fr 64px;gap:8px;align-items:center;margin:4px 0}
 .dsb .br .t{height:10px;background:var(--lembut);border-radius:99px;overflow:hidden;display:flex}
@@ -384,3 +385,32 @@ div.md{background:none}
 @media(max-width:480px){dialog .tindakan:has(.sebaris button) #tutup{display:none}.urutan li:not([aria-current]){font-size:0;flex:0 1 32px}}
 @media(prefers-reduced-motion:no-preference){.terbit{animation:muncul .35s ease-out}@keyframes muncul{from{opacity:0;transform:translateY(10px)}}}
 @media print{body{display:block;background:#fff}#sisi,#kabar,.terbit,.langkah,#cetak{display:none!important}main{padding:0}.kuitansi{border:0}}
+
+/* 10. Paket, pengiriman, dan sertifikat */
+.empat{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:12px}
+.qr{display:block;background:#fff}.qr path{fill:var(--hijau)}
+.label4{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}.lbl{border:1.5px solid var(--tinta);border-radius:8px;padding:10px;display:grid;grid-template-columns:104px 1fr;gap:12px;align-items:center;break-inside:avoid}.lbl .qr{width:104px}.lbl .qr path{fill:#000}.lbl div{display:grid;font-size:13px;line-height:1.35}.lbl b{font-size:16px}.lbl small{font-weight:700;letter-spacing:.04em}
+.antar{list-style:none;margin:0;padding:0}.antar li{display:flex;gap:12px;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--garis)}.antar p{margin-top:2px}.antar li:last-child{border:0}
+#ttd{width:100%;aspect-ratio:5/2;border:1px solid var(--tepi);border-radius:var(--r2);touch-action:none;display:block;margin-bottom:10px;background:#fff}.bukti img.ttd{max-height:140px;background:#fff;border:1px solid var(--garis)}
+a.tombol{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1px solid var(--garis);border-radius:10px;background:#fff;color:var(--hijau);font-weight:700;text-decoration:none}a.tombol:hover{background:var(--lembut)}
+.sertifikat{display:grid;gap:14px;margin-bottom:16px}.sertifikat .sebaris{max-width:none;flex-wrap:wrap}.daftar:has(.srt){max-width:1000px}dialog:has(.srt){width:min(1080px,calc(100vw - 24px))}
+/* Ukuran di dalam sertifikat mengikuti lebarnya: 1414 satuan, sama seperti mockup. */
+.srt{container-type:inline-size;aspect-ratio:1414/1000;background:#fff;color:var(--tinta);print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.srt-pg{--u:calc(100cqw/1414);height:100%;padding:calc(22*var(--u));font-size:calc(17*var(--u));line-height:1.4}
+.srt-in{position:relative;height:100%;border:calc(3*var(--u)) solid var(--hijau);outline:calc(1.5*var(--u)) solid var(--emas);outline-offset:calc(-11*var(--u));padding:calc(40*var(--u)) calc(70*var(--u)) calc(50*var(--u));display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+.srt-in>i{position:absolute;width:calc(44*var(--u));height:calc(44*var(--u));border:calc(3*var(--u)) solid var(--emas)}.srt .c1{top:calc(19*var(--u));left:calc(19*var(--u));border-right:0;border-bottom:0}.srt .c2{top:calc(19*var(--u));right:calc(19*var(--u));border-left:0;border-bottom:0}.srt .c3{bottom:calc(19*var(--u));left:calc(19*var(--u));border-right:0;border-top:0}.srt .c4{bottom:calc(19*var(--u));right:calc(19*var(--u));border-left:0;border-top:0}
+.srt-wm{position:absolute;z-index:1;left:50%;top:52%;transform:translate(-50%,-50%) rotate(-24deg);font-size:calc(210*var(--u));font-weight:800;letter-spacing:.08em;color:#d6452f24;pointer-events:none}
+.srt-hd{position:relative;display:flex;justify-content:center;min-height:calc(140*var(--u));align-items:center}.srt-hd img{height:calc(145*var(--u))}.srt-laz{font-size:calc(30*var(--u));max-width:55%;text-align:center;color:var(--hijau)}.srt-no{position:absolute;right:0;top:0;text-align:right;font-size:calc(15*var(--u));color:var(--redup)}.srt-no b{display:block;font-size:calc(22*var(--u));color:var(--hijau)}
+.srt h3{margin:0}.srt-tt,.srt-nm,.srt-st{text-align:center}.srt-tt h3{font-size:calc(42*var(--u));letter-spacing:.12em;color:var(--hijau);font-weight:800;line-height:1.2}.srt-tt p,.srt-nm p{color:var(--redup)}.srt-nm b{display:block;font:700 calc(44*var(--u))/1.25 Cambria,Caladea,Georgia,serif}.srt-st{max-width:72%;margin:0 auto}
+.srt-gr{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(12*var(--u))}.srt-gr div{background:var(--lembut);border-radius:calc(10*var(--u));padding:calc(11*var(--u)) calc(16*var(--u))}.srt-gr small{display:block;font-size:calc(14*var(--u));color:var(--redup)}.srt-gr b{display:block;font-size:calc(18*var(--u));color:var(--hijau)}.srt-gr span{display:block;font-size:calc(14.5*var(--u))}
+.srt-ft{display:grid;grid-template-columns:1.3fr 1fr .8fr;gap:calc(24*var(--u));align-items:end}.srt-qr{display:flex;gap:calc(14*var(--u));align-items:center;font-size:calc(14*var(--u))}.srt-qr .qr{width:calc(140*var(--u));flex:none;border:calc(1.5*var(--u)) solid var(--hijau);border-radius:calc(8*var(--u))}.srt-qr code{font-size:calc(12.5*var(--u))}
+.srt-sg{text-align:center}.srt-sg>span{display:inline-block;border:calc(1.5*var(--u)) dashed var(--buruk);color:var(--buruk);border-radius:calc(8*var(--u));padding:calc(5*var(--u)) calc(12*var(--u));font-size:calc(14*var(--u));font-weight:700}.srt-sg hr{border:0;border-top:calc(1.5*var(--u)) solid var(--tinta);margin:calc(10*var(--u)) 0 calc(4*var(--u))}.srt-sg b{display:block;font-size:calc(16*var(--u))}.srt-sg small{font-size:calc(13.5*var(--u));color:var(--redup)}.srt-pw{text-align:right;font-size:calc(14*var(--u));color:var(--redup)}.srt-pw b{font-size:calc(18*var(--u));color:var(--hijau)}
+.srt-nt{position:absolute;bottom:calc(15*var(--u));left:0;right:0;text-align:center;font-size:calc(14*var(--u));font-weight:700;color:var(--buruk)}
+/* 11. Halaman verifikasi publik */
+body.publik{display:block}.publik header{background:var(--hijau);color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center}.publik main{max-width:720px;margin:0 auto}.publik .panel{display:grid;gap:12px}.publik .panel>h2{margin:0}
+.tanda-contoh{background:var(--er);color:var(--er2);border:2px dashed var(--buruk);border-radius:12px;padding:12px 16px;margin-bottom:16px}.tanda-contoh b{font-size:22px;font-weight:800;letter-spacing:.1em;display:block}
+.hasil-v{background:var(--ok);color:var(--ok2);border-radius:14px;padding:18px 20px;margin-bottom:16px;display:grid;gap:6px}.hasil-v .angka{font-size:22px;font-weight:800}.hasil-v.buruk{background:var(--er);color:var(--er2)}
+@page sertifikat{size:A4 landscape;margin:0}
+@media print{.sertifikat,dialog{display:none}dialog::backdrop{display:none}body[data-cetak=sertifikat] .kuitansi,body[data-cetak=sertifikat] .sertifikat>:not(.gulir),body[data-cetak=label] main,body[data-cetak=label] dialog .judul,body[data-cetak=label] dialog .tindakan,body[data-cetak=label] dialog .silang{display:none!important}
+  body[data-cetak=sertifikat] .sertifikat{display:block;margin:0;page:sertifikat}body[data-cetak=sertifikat] main,body[data-cetak=sertifikat] .daftar{max-width:none}body[data-cetak=sertifikat] .gulir{overflow:visible}body[data-cetak=sertifikat] .srt{width:100%;max-height:100vh}
+  body[data-cetak=label] dialog{display:block;position:static;margin:0;width:auto;max-width:none;max-height:none;padding:0}body[data-cetak=label] .label4{grid-template-columns:1fr 1fr}}

@@ -40,7 +40,7 @@ try {
 
   s = await server(3995, demo);
   const publik = klien(s.url), A = {};
-  for (const [k, un] of Object.entries({ bank: "petugas-bank", otorisasi: "otorisasi-bank", rekon: "rekonsiliasi", keuangan: "keuangan-laz", pimpinan: "pimpinan-laz", admin: "admin-laz", pengawas: "pengawas", penetapan: "penetapan", auditor: "auditor", platform: "platform", operator: "operator", rph: "rph", logistik: "logistik", program: "pelaksana-laz", perencana: "perencana", koordinator: "koordinator", dokter: "dokter-hewan", juleha: "juleha", mutu: "pengawas-mutu" })) {
+  for (const [k, un] of Object.entries({ bank: "petugas-bank", otorisasi: "otorisasi-bank", rekon: "rekonsiliasi", keuangan: "keuangan-laz", pimpinan: "pimpinan-laz", admin: "admin-laz", pengawas: "pengawas", penetapan: "penetapan", auditor: "auditor", platform: "platform", operator: "operator", rph: "rph", logistik: "logistik", gudang: "gudang", program: "pelaksana-laz", perencana: "perencana", koordinator: "koordinator", dokter: "dokter-hewan", juleha: "juleha", mutu: "pengawas-mutu" })) {
     A[k] = klien(s.url); r = await A[k]("/masuk", { username: "demo." + un, sandi }, { "x-real-ip": "10.1.0.1" });
     if (r.s !== 200) throw new Error("GAGAL: masuk " + un);
   }
@@ -73,15 +73,17 @@ try {
     "dana.sahkan": ["/transfer/TRF48-99999/sahkan", {}], "rekon.lihat": ["/rekonsiliasi"], "rekon.jalankan": ["/rekonsiliasi", {}], "selisih.jelaskan": ["/selisih/999/jelaskan", { penjelasan: "contoh" }], "selisih.setuju": ["/selisih/999/setuju", {}], "sla.lihat": ["/sla"], "sla.atur": ["/sla/TIDAK_ADA", { nilai: 1 }],
     "akun.lihat": ["/akun"], "akun.usul": ["/akun", {}], "akun.putus": ["/akun/999/putus", { setuju: true }], "peran.lihat": ["/peran"], "audit.lihat": ["/audit"], "dam.batal": ["/dam/DAM48-999999/batal", { alasan: "contoh" }], "dam.bayar": ["/dam/DAM48-999999/bayar-simulasi", {}],
     "hewan.lihat": ["/hewan"], "hewan.catat": ["/hewan", {}], "hewan.periksa": ["/sksh", {}], "alokasi.ajukan": ["/batch", {}], "alokasi.putus": ["/batch/TIDAK-ADA/putus", { setuju: true }], "hewan.terima": ["/hewan/ET-999999/terima", { bobot: 26 }],
-    "sembelih.catat": ["/hewan/ET-999999/sembelih", {}], "bukti.sahkan": ["/hewan/ET-999999/putus-bukti", { sah: true }], "karkas.catat": ["/hewan/ET-999999/karkas", { kg: 8 }] };
-  const kode = { bank: "petugas_bank", otorisasi: "pejabat_otorisasi_bank", rekon: "petugas_rekonsiliasi", keuangan: "keuangan_laz", pimpinan: "pimpinan_laz", admin: "admin_lembaga", pengawas: "pengawas_kementerian", penetapan: "pejabat_penetapan", auditor: "auditor", platform: "admin_platform", operator: "pimpinan_operator", rph: "petugas_rph", logistik: "petugas_pengiriman", program: "pelaksana_program", perencana: "perencana_operator", koordinator: "koordinator_wilayah", dokter: "dokter_hewan", juleha: "juleha", mutu: "pengawas_mutu_rph" };
+    "sembelih.catat": ["/hewan/ET-999999/sembelih", {}], "bukti.sahkan": ["/hewan/ET-999999/putus-bukti", { sah: true }], "karkas.catat": ["/hewan/ET-999999/karkas", { kg: 8 }],
+    "distribusi.lihat": ["/paket"], "paket.kemas": ["/hewan/ET-999999/kemas", { berat: [2, 2, 2, 2] }], "gudang.masuk": ["/paket/masuk", {}], "surat.susun": ["/surat", {}], "paket.serah": ["/surat/SJ48-99999/berangkat", {}], "paket.lapor": ["/paket/PKT48-999999-1/lapor", {}],
+    "selisih-paket.putus": ["/paket/PKT48-999999-1/putus-selisih", {}], "mustahik.catat": ["/titik", {}], "sertifikat.lihat": ["/dam/DAM48-999999/sertifikat"], "sertifikat.tahan": ["/dam/DAM48-999999/sertifikat/tahan", {}], "sertifikat.lepas": ["/dam/DAM48-999999/sertifikat/lepas", {}] };
+  const kode = { bank: "petugas_bank", otorisasi: "pejabat_otorisasi_bank", rekon: "petugas_rekonsiliasi", keuangan: "keuangan_laz", pimpinan: "pimpinan_laz", admin: "admin_lembaga", pengawas: "pengawas_kementerian", penetapan: "pejabat_penetapan", auditor: "auditor", platform: "admin_platform", operator: "pimpinan_operator", rph: "petugas_rph", logistik: "petugas_pengiriman", gudang: "petugas_gudang", program: "pelaksana_program", perencana: "perencana_operator", koordinator: "koordinator_wilayah", dokter: "dokter_hewan", juleha: "juleha", mutu: "pengawas_mutu_rph" };
   let salah = [], periksa = 0;
   for (const [k, api] of Object.entries(A)) for (const [hak, [jalur, body]] of Object.entries(rute)) {
     const st = (await api(jalur, body)).s; periksa++;
     if ((st === 403) === PERAN[kode[k]].hak.includes(hak)) salah.push(`${k} ${hak} ${st}`);
   }
   assert(!salah.length, `${periksa} kombinasi peran dan hak sesuai rancangan ${salah.join("; ")}`);
-  assert(cli("buat-pengguna.js", ["x.logistik", "petugas_pengiriman:LOGISTIKSIM"]).kode === 1, "peran yang baru punya dasbor contoh belum bisa dibuatkan akun sungguhan");
+  assert(cli("buat-pengguna.js", ["x.peternak", "mitra_peternak:LOGISTIKSIM"]).kode === 1, "peran yang belum punya hak belum bisa dibuatkan akun");
   assert((await publik("/transfer")).s === 403 && (await publik("/akun")).s === 403 && (await publik("/transfer", { laz_id: 1 })).s === 403, "pengunjung tanpa akun tidak bisa membuka dana dan akun");
   r = await A.auditor("/audit");
   assert(r.d.baris.some((a) => a.hasil === "DITOLAK" && a.aksi === "AKSES" && a.peran) && (await db.query("SELECT 1 FROM audit WHERE isi::json->>'peran' = 'auditor' AND isi::json->>'hasil' = 'DITOLAK'")).rowCount > 0, "penolakan tercatat beserta perannya");

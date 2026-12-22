@@ -41,7 +41,7 @@ input[type=radio],input[type=checkbox]{width:20px;height:20px;accent-color:var(-
 .dua{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
 .baris{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 .sebaris{display:flex;gap:10px;max-width:360px}
-/* pilihan berdampingan: jemaah/amil, data nyata/contoh */
+/* pilihan berdampingan: data nyata/contoh */
 .peran{display:inline-flex;margin:0;padding:0;border:1px solid var(--garis);border-radius:var(--r2);overflow:hidden;background:#fff}
 .peran label{margin:0;padding:11px 16px;cursor:pointer;white-space:nowrap}
 .peran input{position:absolute;opacity:0;width:1px;height:1px}
@@ -57,10 +57,8 @@ input[type=radio],input[type=checkbox]{width:20px;height:20px;accent-color:var(-
 #siapa{display:grid;gap:4px;justify-items:start;background:#ffffff1f;border-radius:var(--r2);padding:12px;font-size:13px;color:#cfe3e5}
 #siapa:empty{display:none}
 #siapa>b{font-size:15px;color:#fff}
-#siapa label{margin:8px 0 0;font-size:13px}
-#siapa select{padding:6px 10px;font-size:14px;color:var(--tinta)}
 #siapa .aksi{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px}
-#siapa button{color:#fff}
+#siapa button,#siapa a{color:#fff;font-weight:700;text-underline-offset:3px}
 #menu{display:grid;gap:10px}
 #menu section{display:grid;gap:2px}
 #menu h2{font-size:13px;font-weight:600;color:#a9cbce;padding:0 12px 2px}
@@ -228,7 +226,21 @@ dd{margin:0;font-weight:600;overflow-wrap:anywhere}
 .bukti img{width:100%;max-height:420px;object-fit:contain;background:var(--lembut);border-radius:var(--r2);display:block}
 .bukti figcaption{font-size:14px}
 .bukti .kosong{background:var(--lembut);border-radius:var(--r2);text-align:center}
+.depan{display:block}
+.depan #sisi{display:none}
+.depan main{max-width:1080px;margin:0 auto;padding-top:28px}
+.depan .merek{padding:0;margin-bottom:28px;color:var(--hijau)}
+.depan .merek .ling{margin-left:auto;font-size:13px;letter-spacing:0;white-space:nowrap}
 .masuk{max-width:400px;margin:6vh auto 0}
+.masuk input[readonly]{background:var(--lembut);border-color:var(--garis)}
+.pengguna{display:grid;gap:22px;margin:0 0 24px}
+.pengguna h2{font-size:15px;color:var(--redup);margin-bottom:8px}
+.pilihan{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.pilih{display:grid;gap:2px;align-content:start;text-align:left;padding:12px 16px;background:#fff;color:var(--tinta);border-color:var(--garis);font-weight:400}
+.pilih b{color:var(--hijau)}
+.pilih span{font-size:13px;color:var(--redup);line-height:1.4}
+.pilih:hover:enabled{background:var(--lembut);border-color:var(--hijau)}
+.pilih[aria-current]{border-color:var(--hijau);box-shadow:inset 0 0 0 1px var(--hijau)}
 .masuk button:not([type]){justify-self:stretch}
 .sandi{position:relative}
 .sandi input{padding-right:96px!important}

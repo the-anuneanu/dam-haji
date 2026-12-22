@@ -22,7 +22,11 @@ try {
   p.on("pageerror", (e) => galat.push(e.message));
   p.on("console", (m) => m.type() === "error" && galat.push(m.text()));
   const shot = (n) => p.screenshot({ path: path.join(shots, n + ".png"), fullPage: true });
-  await p.goto(s.url + "/app");
+  await p.goto(s.url + "/app"); await p.waitForSelector("[data-pilih]");
+  assert((await p.locator("[data-pilih]").count()) === 22 && !(await p.isVisible("#sisi")), "halaman depan menawarkan jemaah, amil, dan 20 peran petugas"); await shot("app-0-pilih-pengguna");
+  assert(!(await p.content()).includes(sandi), "kata sandi demo tidak pernah dikirim ke halaman");
+  await p.click("[data-pilih=jemaah]"); await p.waitForSelector("#porsi"); assert(!(await p.locator("#menu a[href='#jemaah']").count()), "menu jemaah tidak memuat halaman pendaftar");
+  await p.click("#gantiPengguna"); await p.click("[data-pilih=amil]"); await p.waitForSelector("#porsi"); assert((await p.textContent("#siapa")).includes("Amil") && (await p.locator("#menu a[href='#jemaah']").count()) === 1, "amil masuk tanpa akun dan melihat menu pendaftar");
   await p.fill("#nama", "siti");
   await p.click(".hasil button >> nth=0");
   assert((await p.inputValue("#porsi")).includes("•"), "nama mengisi nomor porsi (tersamar)");
@@ -47,11 +51,11 @@ try {
   await p.click("#bayar"); await p.waitForSelector(".kuitansi");
   assert((await p.textContent(".kuitansi")).includes("KWT48-000001") && (await p.textContent(".tahapan .sudah >> nth=1")).includes("Pembayaran lunas"), "kuitansi dan status lunas tampil"); await shot("app-4-kuitansi");
 
-  await p.goto(s.url + "/app#masuk"); await p.selectOption("#akunDemo", "demo.petugas-bank"); await shot("app-5-masuk");
-  await p.fill("#ks", sandi); await p.click("form button:not([type])"); await p.waitForSelector("#gantiPeran");
-  // Di ponsel, pilihan peran ada di dalam menu yang harus dibuka dulu.
-  const bukaMenu = async () => { if (await p.isVisible("#bukaMenu") && !(await p.isVisible("#laci"))) await p.click("#bukaMenu"); };
-  const peran = async (un, hal) => { await p.goto(s.url + "/app#" + hal); await p.waitForSelector("#gantiPeran", { state: "attached" }); await bukaMenu(); await p.evaluate(() => { document.querySelector("#gantiPeran").dataset.lama = "1"; }); await p.selectOption("#gantiPeran", un); await p.waitForSelector("#gantiPeran:not([data-lama])", { state: "attached" }); await p.waitForLoadState("networkidle"); await p.waitForTimeout(400); };
+  await p.goto(s.url + "/app#dana"); await p.click("[data-pilih='demo.petugas-bank']"); await p.waitForSelector("#ks"); assert((await p.inputValue("#un")) === "demo.petugas-bank", "memilih peran mengisi nama akunnya"); await shot("app-5-masuk");
+  await p.fill("#ks", "salah-sekali"); await p.click("form button:not([type])"); await p.waitForSelector(".salah:not(:empty)"); assert((await p.inputValue("#un")) === "demo.petugas-bank" && galat.splice(0).every((x) => x.includes("401")), "kata sandi yang salah ditolak tanpa mengosongkan isian");
+  await p.fill("#ks", sandi); await p.click("form button:not([type])"); await p.waitForSelector("#gantiPengguna"); await p.waitForSelector("[data-siap]"); assert(p.url().endsWith("#dana"), "setelah masuk, halaman yang diminta terbuka");
+  // Berganti peran lewat halaman pilihan. Selama sesi demo berjalan, kata sandi tidak diminta lagi.
+  const peran = async (un, hal) => { await p.goto(s.url + "/app#masuk"); await p.click(`[data-pilih='${un}']`); await p.waitForSelector("body:not(.depan) #gantiPengguna", { state: "attached" }); await p.goto(s.url + "/app#" + hal); await p.waitForLoadState("networkidle"); await p.waitForTimeout(400); };
   await p.goto(s.url + "/app#dana"); await p.click("[data-siap]"); await p.waitForSelector("[data-trf]");
   await peran("demo.otorisasi-bank", "dana"); await p.click("[data-trf]"); await p.waitForSelector("#setujuT"); await shot("app-6-setujui-transfer"); await p.click("#setujuT"); await p.waitForSelector(".status.DITRANSFER");
   await peran("demo.keuangan-laz", "dana"); await p.click("[data-trf]"); await p.click("#terimaT"); await p.fill("#nominalT", "3.400.000"); await p.click("dialog button:not([type])"); await p.waitForSelector(".status.DITERIMA");
@@ -115,7 +119,7 @@ try {
   await peran("demo.pengawas", "dana");
   for (const h of ["dana", "rekon", "sla", "peran"]) { await p.goto(s.url + "/app#" + h); await p.waitForTimeout(400); assert(await p.evaluate(() => document.documentElement.scrollWidth <= 390), `halaman ${h} muat di ponsel`); if (h === "dana") await shot("app-14-ponsel"); }
   await p.setViewportSize({ width: 1440, height: 900 });
-  await p.selectOption("#gantiPeran", ""); await p.waitForSelector("#porsi");
+  await p.click("#gantiPengguna"); await p.waitForSelector("[data-pilih][aria-current]"); await p.click("[data-pilih=jemaah]"); await p.waitForSelector("#porsi");
   await p.fill("#porsi", porsi); await p.click("#kirimOtp"); await p.fill("#kode", await p.textContent("#kodeSimulasi")); await p.click("#cekKode"); await p.waitForSelector("figure.bukti img");
   assert((await p.textContent("#isi")).includes("Eartag ET-"), "jemaah melihat eartag dan foto penyembelihannya"); await shot("hewan-7-jemaah");
   const tautan = await bacaQr(p.locator(".sertifikat .qr"));

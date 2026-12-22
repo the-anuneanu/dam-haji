@@ -105,7 +105,7 @@ try {
 
   console.log("Mode dengan akun (tanpa demo)");
   const akun = (n, p) => cli("buat-pengguna.js", [n, p, n]).teks.match(/Kata sandi\s+: (\S+)/)[1];
-  const sandiAmil = akun("amil.bmh", "amil:BMH"), sandiAwas = akun("awas", "pengawas");
+  const sandiAmil = akun("amil.bmh", "amil_pendaftaran:BMH"), sandiAwas = akun("awas", "pengawas_kementerian:KEMENHAJ");
   s = await server(3992, {});
   const tamu = klien(s.url), amil = klien(s.url), awas = klien(s.url);
   assert((await tamu("/dam")).s === 401 && (await tamu("/jemaah/cari", { q: "siti" })).s === 401, "tanpa akun semua tertutup");

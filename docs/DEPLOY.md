@@ -168,7 +168,7 @@ Buka tab **Actions** di GitHub. Workflow *Deploy ke VPS* harus hijau, dan https:
 
 ### Langkah 5. Aplikasi pendaftaran (`/app`) di dev
 
-Tahap 1-3 (database, impor daftar jemaah, pendaftaran sampai nomor DAM) berjalan di `/app`. Lakukan sekali di VPS, setelah perubahannya masuk ke branch `dev`:
+Tahap 1-4 (database, impor daftar jemaah, pendaftaran, dan simulasi pembayaran) berjalan di `/app`. Lakukan sekali di VPS, setelah perubahannya masuk ke branch `dev`:
 
 ```bash
 cd /var/www/sidam-dev
@@ -186,9 +186,20 @@ npm run impor -- /tmp/daftar.pdf --data-asli       # memuat daftar asli dari PDF
 rm /tmp/daftar.pdf
 ```
 
+**Akun demo petugas** (bank, LAZ, Kementerian, auditor, admin):
+
+```bash
+cd /var/www/sidam-dev
+npm run akun-demo
+```
+
+Perintah ini mencetak satu kata sandi untuk semua akun demo. Catat, lalu masuk di `/app#masuk`. Setelah masuk, peran bisa diganti dari menu samping tanpa mengetik sandi lagi. Jalankan ulang untuk mengganti kata sandinya. Jemaah dan amil tidak membutuhkan akun.
+
+Perubahan skema berjalan otomatis saat aplikasi dimulai ulang, dan data yang sudah ada dipertahankan. Cadangkan dulu database sebelum pembaruan besar (lihat **Cadangan** di bawah).
+
 Salin PDF dari komputer Anda dengan `scp daftar.pdf PENGGUNA@IP-VPS:/tmp/daftar.pdf`. Jangan memasukkannya ke repositori.
 
-**Cara kerja mode demo (`MODE_DEMO=1`, `OTP_SIMULASI=1`):** tidak ada akun. Nomor porsi (atau nama) dan OTP 4 digit menggantikan kata sandi, tetapi kodenya tampil di layar karena WhatsApp belum tersambung. Artinya siapa pun yang membuka situs bisa membuka data satu per satu. Yang memperlambat penyalinan hanya samaran sebelum OTP dan batas laju per alamat IP (40 pencarian per menit dan 1.000 per hari; 10 OTP per menit dan 200 per hari). Kalau situs harus tertutup, pasang kata sandi Nginx dari Langkah 2f. Kedua pengaturan ini diabaikan jika `APP_ENV=production`.
+**Cara kerja mode demo (`MODE_DEMO=1`, `OTP_SIMULASI=1`):** jemaah dan amil tidak memakai akun. Nomor porsi (atau nama) dan OTP 4 digit menggantikan kata sandi, tetapi kodenya tampil di layar karena WhatsApp belum tersambung. Artinya siapa pun yang membuka situs bisa membuka data satu per satu. Yang memperlambat penyalinan hanya samaran sebelum OTP dan batas laju per alamat IP (40 pencarian per menit dan 1.000 per hari; 10 OTP per menit dan 200 per hari). Kalau situs harus tertutup, pasang kata sandi Nginx dari Langkah 2f. Kedua pengaturan ini diabaikan jika `APP_ENV=production`.
 
 Batas laju membutuhkan header `X-Real-IP` dari Nginx (sudah ada di `deploy/nginx/`). Tanpa itu, semua pengunjung berbagi satu batas.
 

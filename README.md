@@ -32,9 +32,13 @@ Berbeda dari prototipe di `/`, aplikasi ini memakai PostgreSQL sungguhan.
 
 Jemaah yang sudah terdaftar memakai langkah 1-2 untuk melihat status DAM-nya. Tidak ada uang yang bergerak: di `lib/dana.js`, `lunaskan()` dan `putuskan()` adalah tempat sambungan bank nanti. Hewan, penyembelihan, dan distribusi belum ada di sini.
 
+### Dasbor
+
+Setiap pihak punya dasbor dengan susunan seperti di presentasi (`app/dasbor.js`). Pilihan **Data nyata** memakai database; panel yang pencatatannya belum dibuka diberi label "Data contoh". Pilihan **Data contoh** menampilkan seluruh mockup untuk presentasi. Isi contohnya ada di `app/contoh.js` dan tidak memuat data jemaah.
+
 ### Peran dan akun
 
-Hak setiap peran tertulis di `lib/peran.js` dan diperiksa server di setiap permintaan. Dari 23 peran, 12 sudah aktif; sisanya menyusul di tahap 5 dan 6.
+Hak setiap peran tertulis di `lib/peran.js` dan diperiksa server di setiap permintaan. Dari 23 peran, 12 sudah aktif. Operator, RPH, dan logistik baru punya dasbor berisi data contoh; pencatatannya menyusul di tahap 5 dan 6.
 
 - Jemaah dan amil di dev masuk tanpa akun. Peran lain memakai akun di `/app#masuk`.
 - `npm run akun-demo` menyiapkan satu akun demo per peran dan mencetak satu kata sandi untuk semuanya. Akun demo hanya hidup di `MODE_DEMO=1` dan selalu menerima nama serta nomor porsi yang tersamar.

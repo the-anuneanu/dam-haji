@@ -22,6 +22,8 @@ const FILES = {
   '/api/openapi.yaml': ['api/openapi.yaml', 'application/yaml; charset=utf-8', 'public, max-age=300'],
   '/app': ['app/index.html', 'text/html; charset=utf-8', 'no-cache'],
   '/app/app.js': ['app/app.js', 'text/javascript; charset=utf-8', 'no-cache'],
+  '/app/contoh.js': ['app/contoh.js', 'text/javascript; charset=utf-8', 'no-cache'],
+  '/app/dasbor.js': ['app/dasbor.js', 'text/javascript; charset=utf-8', 'no-cache'],
   '/app/app.css': ['app/app.css', 'text/css; charset=utf-8', 'no-cache'],
   '/app/jakarta.woff2': ['app/jakarta.woff2', 'font/woff2', 'public, max-age=604800'],
 };

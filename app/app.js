@@ -32,7 +32,7 @@ async function api(jalur, body) {
     r = await fetch('/api/app' + jalur, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   } catch { throw new Error('Tidak bisa menghubungi server. Periksa koneksi internet, lalu coba lagi.'); }
   const d = await r.json().catch(() => ({ galat: 'Jawaban server tidak terbaca. Coba lagi.' }));
-  if (!r.ok) { const e = new Error(d.galat); e.status = r.status; if (r.status === 401 && S) { S = null; tampilMasuk(); } throw e; }
+  if (!r.ok) { const e = new Error(d.galat); e.status = r.status; if (r.status === 401 && S && jalur !== '/masuk') { S = null; tampilMasuk(); } throw e; }
   return d;
 }
 function kabari(t) { $('#kabar').textContent = t; clearTimeout(kabari.t); kabari.t = setTimeout(() => { $('#kabar').textContent = ''; }, 4000); }
@@ -77,19 +77,45 @@ function bukaDialog(h) {
 const judulDialog = (judul, kanan = '') => `<div class="judul"><h2 class="angka">${judul}</h2>${kanan}</div>`;
 
 /* ---------- masuk ---------- */
-function tampilMasuk() {
+// Halaman depan: pengunjung memilih dulu siapa dirinya. Jemaah dan amil langsung lanjut, petugas mengisi kata sandi.
+const TUGAS = { pelaksana_program: 'Memantau pelaksanaan dan mencatat mustahik', keuangan_laz: 'Mengonfirmasi dana yang diterima', pimpinan_laz: 'Mengesahkan dana dan menyetujui akun', admin_lembaga: 'Mengusulkan akun petugas',
+  petugas_bank: 'Menyiapkan transfer ke LAZ', pejabat_otorisasi_bank: 'Menyetujui transfer dan akun', petugas_rekonsiliasi: 'Mencocokkan dana dan menjelaskan selisih', pengawas_kementerian: 'Memantau dana, hewan, dan distribusi', pejabat_penetapan: 'Memantau pelaksanaan dan menyetujui akun',
+  koordinator_wilayah: 'Mencatat hewan dan eartag', perencana_operator: 'Mengajukan alokasi hewan', pimpinan_operator: 'Menyetujui alokasi hewan dan akun', dokter_hewan: 'Memeriksa ternak dan menerbitkan SKSH', petugas_rph: 'Menerima hewan, menimbang, dan mengemas', juleha: 'Menyembelih dan merekam bukti',
+  pengawas_mutu_rph: 'Mengesahkan bukti penyembelihan', petugas_gudang: 'Menerima paket dan menyusun surat jalan', petugas_pengiriman: 'Mengantar paket ke mustahik', auditor: 'Memeriksa data dan jejak audit', admin_platform: 'Mengatur SLA dan melihat akun' };
+const LEMBAGA = [['LAZ', ['LAZ']], ['Bank', ['BANK']], ['Kementerian dan auditor', ['KEMENTERIAN', 'AUDITOR']], ['Operator, peternak, dan dokter hewan', ['OPERATOR', 'PETERNAK', 'DOKTER_HEWAN']], ['RPH', ['RPH']], ['Logistik', ['LOGISTIK']]];
+const TANPA_AKUN = { jemaah: ['Jemaah', 'Mendaftar, membayar, dan memantau DAM sendiri'], amil: ['Amil', 'Mendaftarkan jemaah dan melihat pendaftar'] };
+let tujuan = ''; // halaman yang diminta sebelum masuk, misalnya dari QR di label paket
+const depan = (h) => { document.body.classList.add('depan'); isi(`<div class="merek"><span class="logo" aria-hidden="true">✓</span>SiDAM Haji ${$('#kaki').innerHTML}</div>${h}`); };
+function tampilMasuk(pilihan) {
   clearInterval(pewaktu);
   if (!S) { $('#menu').innerHTML = ''; $('#siapa').innerHTML = ''; }
-  const demo = S?.akun_demo ?? [];
-  isi(`<form class="masuk langkah"><h1>Masuk petugas</h1>
-    ${S?.demo ? `<p class="kecil redup">${demo.length ? 'Jemaah dan amil tidak perlu masuk. Untuk peran lain, pilih akun demo lalu isi kata sandinya.' : 'Akun demo belum disiapkan di server ini. Jalankan npm run akun-demo di server.'}</p>` : ''}
-    ${demo.length ? `<div><label for="akunDemo">Akun demo</label><select id="akunDemo"><option value="">Pilih peran</option>${demo.map((a) => `<option value="${esc(a.username)}">${esc(a.peran)}</option>`).join('')}</select></div>` : ''}
-    <div><label for="un">Nama pengguna</label><input id="un" autocomplete="username" autocapitalize="none" required></div>
+  const a = S?.pengguna.id === null ? S.akun_demo.find((x) => x.username === pilihan) : null;
+  if (S && !a && pilihan !== 'akun') return pilihPengguna();
+  depan(`<form class="masuk langkah"><h1>Masuk ${a ? `sebagai ${esc(a.peran)}` : 'petugas'}</h1>${a ? `<p class="kecil redup">${esc(a.lembaga)} · akun demo</p>` : ''}
+    <div><label for="un">Nama pengguna</label><input id="un" autocomplete="username" autocapitalize="none" required ${a ? `readonly value="${esc(a.username)}"` : ''}></div>
     <div class="sandi"><label for="ks">Kata sandi</label><input id="ks" type="password" autocomplete="current-password" required><button type="button" class="tautan" id="lihatSandi" aria-pressed="false">Tampilkan</button></div>
-    <p class="salah" role="alert"></p><button>Masuk</button>${S?.demo ? '<p class="kecil"><a href="#daftar">Kembali ke pendaftaran jemaah</a></p>' : ''}</form>`);
+    <p class="salah" role="alert"></p><button>Masuk</button>${S ? '<p class="kecil"><a href="#masuk">Kembali ke pilihan pengguna</a></p>' : ''}</form>`);
   $('#lihatSandi').onclick = (e) => { const lihat = $('#ks').type === 'password'; $('#ks').type = lihat ? 'text' : 'password'; e.target.textContent = lihat ? 'Sembunyikan' : 'Tampilkan'; e.target.setAttribute('aria-pressed', lihat); };
-  if ($('#akunDemo')) $('#akunDemo').onchange = (e) => { $('#un').value = e.target.value; $('#ks').focus(); };
-  $('form').onsubmit = (e) => { e.preventDefault(); kerjakan($('form button:not([type])'), $('.salah'), async () => { await api('/masuk', { username: $('#un').value, sandi: $('#ks').value }); history.replaceState(null, '', location.pathname); await mulai(); }); };
+  $(a ? '#ks' : '#un').focus();
+  $('form').onsubmit = (e) => { e.preventDefault(); kerjakan($('form button:not([type])'), $('.salah'), async () => { await api('/masuk', { username: $('#un').value, sandi: $('#ks').value }); history.replaceState(null, '', location.pathname + tujuan); tujuan = ''; await mulai(); }); };
+}
+function pilihPengguna() {
+  const u = S.pengguna, ganti = u.id !== null, sisa = S.akun_demo.filter((a) => !LEMBAGA.some(([, j]) => j.includes(a.jenis)));
+  const kartu = (nilai, nama, ket, kini) => `<button type="button" class="pilih" data-pilih="${esc(nilai)}" ${kini ? 'aria-current="true"' : ''}><b>${esc(nama)}</b><span>${kini ? 'Sedang dipakai' : esc(ket)}</span></button>`;
+  const kelompok = (nama, isiK) => `<section><h2>${nama}</h2><div class="pilihan">${isiK}</div></section>`;
+  depan(`<div class="kepala"><div><h1>Masuk sebagai siapa?</h1><p class="redup">${ganti ? 'Pilih pengguna lain. Selama sesi demo ini masih berjalan, kata sandi tidak diminta lagi.' : 'Jemaah dan amil langsung lanjut tanpa akun. Petugas memilih perannya, lalu mengisi kata sandi.'}</p></div>${ganti ? `<a class="tombol" href="#">Kembali sebagai ${esc(u.peran_nama)}</a>` : ''}</div><p class="salah" id="galat" role="alert"></p>
+    <div class="pengguna">${kelompok('Tanpa akun', Object.entries(TANPA_AKUN).map(([k, [nama, ket]]) => kartu(k, nama, ket)).join(''))}
+    ${[...LEMBAGA.map(([nama, j]) => [nama, S.akun_demo.filter((a) => j.includes(a.jenis))]), ['Pengelola sistem', sisa]].filter(([, b]) => b.length).map(([nama, b]) => kelompok(nama, b.map((a) => kartu(a.username, a.peran, TUGAS[a.kode] ?? a.lembaga, a.username === u.username)).join(''))).join('')}</div>
+    ${S.akun_demo.length ? '' : '<p class="catatan">Akun demo petugas belum disiapkan di server ini. Jalankan npm run akun-demo di server.</p>'}<p class="kecil">Punya akun petugas sendiri? <a href="#masuk=akun">Masuk dengan nama pengguna</a></p>`);
+  document.querySelectorAll('[data-pilih]').forEach((b) => { b.onclick = () => {
+    const x = b.dataset.pilih;
+    if (!ganti) { location.hash = TANPA_AKUN[x] ? `daftar=${x}` : `masuk=${x}`; return; }
+    if (x === u.username) { location.hash = ''; return; }
+    kerjakan(b, $('#galat'), async () => {
+      if (TANPA_AKUN[x]) await api('/keluar', {}); else await api('/demo/ganti', { username: x });
+      history.replaceState(null, '', location.pathname + (TANPA_AKUN[x] ? `#daftar=${x}` : '')); await mulai();
+    });
+  }; });
 }
 
 /* ---------- rangka ---------- */
@@ -98,24 +124,38 @@ const HALAMAN = {
   daftar: ['Daftar DAM', () => halDaftar(), 'dam.daftar'], dasbor: ['Dasbor', () => halDasbor(), 'dam.lihat', 'hewan.lihat', 'distribusi.lihat'], jemaah: ['Data jemaah', () => halJemaah(), 'dam.lihat'], dana: ['Dana ke LAZ', () => halDana(), 'dana.lihat'],
   rekon: ['Rekonsiliasi', () => halRekon(), 'rekon.lihat'], hewan: ['Hewan', () => halHewan(), 'hewan.lihat'], alokasi: ['Alokasi hewan', () => halAlokasi(), 'hewan.lihat'], sembelih: ['Penyembelihan', () => halSembelih(), 'hewan.lihat'],
   paket: ['Paket daging', (x) => halPaket(x), 'distribusi.lihat'], kirim: ['Pengiriman', () => halKirim(), 'gudang.masuk', 'paket.serah', 'mustahik.catat'], mustahik: ['Mustahik', () => halMustahik(), 'mustahik.catat'], sla: ['SLA', () => halSla(), 'sla.lihat'], akun: ['Akun petugas', () => halAkun(), 'akun.lihat'],
-  peran: ['Peran dan hak', () => halPeran(), 'peran.lihat'], audit: ['Jejak audit', () => halAudit(), 'audit.lihat'], 'contoh-jemaah': ['Contoh layar jemaah', () => halContohJemaah()], masuk: ['Masuk petugas', tampilMasuk],
+  peran: ['Peran dan hak', () => halPeran(), 'peran.lihat'], audit: ['Jejak audit', () => halAudit(), 'audit.lihat'], 'contoh-jemaah': ['Contoh layar jemaah', () => halContohJemaah()], masuk: ['Masuk', (x) => tampilMasuk(x)],
 };
 // Pengelompokan menu; halaman yang tidak disebut di sini masuk ke Lainnya.
 const KELOMPOK = { '': ['daftar', 'dasbor', 'jemaah'], Dana: ['dana', 'rekon'], Pelaksanaan: ['hewan', 'alokasi', 'sembelih'], Distribusi: ['paket', 'kirim', 'mustahik'], Pengawasan: ['sla', 'audit'], Pengaturan: ['akun', 'peran'], Lainnya: [] };
-const terbuka = (h) => (['masuk', 'contoh-jemaah'].includes(h) ? S.pengguna.id === null : HALAMAN[h].slice(2).some(boleh));
+const terbuka = (h) => (h === 'masuk' ? S.pengguna.id === null || S.pengguna.demo : h === 'contoh-jemaah' ? S.pengguna.id === null : HALAMAN[h].slice(2).some(boleh));
+// Tanpa akun, menu mengikuti pilihan jemaah atau amil di halaman depan.
+const MENU_TANPA_AKUN = { jemaah: ['daftar', 'contoh-jemaah'], amil: ['daftar', 'dasbor', 'jemaah', 'audit'] };
 function bukaMenu(v) { $('#sisi').classList.toggle('buka', v); $('#bukaMenu').setAttribute('aria-expanded', v); $('#bukaMenu').textContent = v ? 'Tutup' : 'Menu'; }
 function rute() {
   if (!S) return;
   clearInterval(pewaktu); giliran++;
   const ada = Object.keys(HALAMAN).filter(terbuka);
   const [tuju, isian] = location.hash.slice(1).split('='); // #paket=NOMOR dari QR di label paket
-  const h = ada.includes(tuju) ? tuju : ada[0];
+  const tanpaAkun = S.pengguna.id === null, h = ada.includes(tuju) ? tuju : tanpaAkun ? 'masuk' : ada[0];
+  if (tanpaAkun && h !== tuju && HALAMAN[tuju]) tujuan = location.hash;
+  if (tanpaAkun && h !== 'masuk') { tujuan = ''; kanal = TANPA_AKUN[isian] ? isian : MENU_TANPA_AKUN[kanal].includes(h) ? kanal : Object.keys(MENU_TANPA_AKUN).find((k) => MENU_TANPA_AKUN[k].includes(h)); }
+  document.body.classList.remove('depan'); tampilSiapa();
   const kelompok = (k) => Object.keys(KELOMPOK).find((g) => KELOMPOK[g].includes(k)) ?? 'Lainnya';
-  $('#menu').innerHTML = Object.keys(KELOMPOK).map((g) => [g, ada.filter((k) => kelompok(k) === g)]).filter(([, isiG]) => isiG.length).map(([g, isiG]) => `<section>${g && `<h2>${g}</h2>`}${isiG.map((k) => `<a href="#${k}" ${k === h ? 'aria-current="page"' : ''}>${HALAMAN[k][0]}</a>`).join('')}</section>`).join('');
+  $('#menu').innerHTML = Object.keys(KELOMPOK).map((g) => [g, ada.filter((k) => k !== 'masuk' && kelompok(k) === g && (!tanpaAkun || MENU_TANPA_AKUN[kanal].includes(k)))]).filter(([, isiG]) => isiG.length).map(([g, isiG]) => `<section>${g && `<h2>${g}</h2>`}${isiG.map((k) => `<a href="#${k}${tanpaAkun && k === 'daftar' ? `=${kanal}` : ''}" ${k === h ? 'aria-current="page"' : ''}>${HALAMAN[k][0]}</a>`).join('')}</section>`).join('');
   bukaMenu(false); if ($('#dialog').open) $('#dialog').close();
   document.title = HALAMAN[h][0] + ' · SiDAM Haji';
   HALAMAN[h][1](h === tuju ? isian : undefined);
   scrollTo(0, 0);
+}
+function tampilSiapa() {
+  const u = S.pengguna;
+  $('#siapa').innerHTML = u.id === null ? `<b>${TANPA_AKUN[kanal][0]}</b><span class="lbg">Tanpa akun</span><div class="aksi"><a href="#masuk" id="gantiPengguna">Ganti pengguna</a></div>` : `<b>${esc(u.peran_nama)}</b><span class="lbg">${esc(u.lembaga_nama)}</span>
+    <span class="lbg">${u.demo ? 'Akun demo' : esc(u.nama)}</span>
+    <div class="aksi">${u.demo ? '<a href="#masuk" id="gantiPengguna">Ganti pengguna</a>' : '<button class="tautan" type="button" id="gantiSandi">Ganti kata sandi</button>'}<button class="tautan" type="button" id="keluar">Keluar</button></div>`;
+  const keluar = async () => { await api('/keluar', {}).catch(() => {}); history.replaceState(null, '', location.pathname); S = null; await mulai(); };
+  if ($('#keluar')) $('#keluar').onclick = keluar;
+  if ($('#gantiSandi')) $('#gantiSandi').onclick = () => tanya({ judul: 'Ganti kata sandi', tombol: 'Simpan kata sandi', isi: `<div><label for="lamaS">Kata sandi lama</label><input id="lamaS" type="password" autocomplete="current-password" required></div><div><label for="baruS">Kata sandi baru</label><input id="baruS" type="password" autocomplete="new-password" minlength="10" maxlength="200" required aria-describedby="ketS"><p class="kecil redup" id="ketS">Minimal 10 karakter.</p></div>`, kirim: async (D) => { await api('/saya/sandi', { lama: $('#lamaS').value, baru: $('#baruS').value }); D.close(); kabari('Kata sandi sudah diganti'); } });
 }
 async function mulai() {
   try { S = await api('/saya'); } catch (e) {
@@ -124,18 +164,6 @@ async function mulai() {
     $('#ulang').onclick = mulai; return;
   }
   lembaga = S.pengguna.laz_id ?? (S.pengguna.id === null ? S.laz[0].id : null);
-  const u = S.pengguna;
-  $('#siapa').innerHTML = u.id === null ? '' : `<b>${esc(u.peran_nama)}</b><span class="lbg">${esc(u.lembaga_nama)}</span>
-    ${u.demo && S.akun_demo.length ? `<label for="gantiPeran">Ganti peran demo</label><select id="gantiPeran">${S.akun_demo.map((a) => `<option value="${esc(a.username)}" ${a.username === u.username ? 'selected' : ''}>${esc(a.peran)}</option>`).join('')}<option value="">Jemaah atau amil (tanpa akun)</option></select>` : `<span class="lbg">${esc(u.nama)}</span>`}
-    <div class="aksi">${u.demo ? '' : '<button class="tautan" type="button" id="gantiSandi">Ganti kata sandi</button>'}<button class="tautan" type="button" id="keluar">Keluar</button></div>`;
-  const keluar = async () => { await api('/keluar', {}).catch(() => {}); S = null; await mulai(); };
-  if ($('#keluar')) $('#keluar').onclick = keluar;
-  if ($('#gantiSandi')) $('#gantiSandi').onclick = () => tanya({ judul: 'Ganti kata sandi', tombol: 'Simpan kata sandi', isi: `<div><label for="lamaS">Kata sandi lama</label><input id="lamaS" type="password" autocomplete="current-password" required></div><div><label for="baruS">Kata sandi baru</label><input id="baruS" type="password" autocomplete="new-password" minlength="10" maxlength="200" required aria-describedby="ketS"><p class="kecil redup" id="ketS">Minimal 10 karakter.</p></div>`, kirim: async (D) => { await api('/saya/sandi', { lama: $('#lamaS').value, baru: $('#baruS').value }); D.close(); kabari('Kata sandi sudah diganti'); } });
-  if ($('#gantiPeran')) $('#gantiPeran').onchange = async (e) => {
-    if (!e.target.value) return keluar();
-    try { await api('/demo/ganti', { username: e.target.value }); } catch (x) { kabari(x.message); }
-    await mulai();
-  };
   rute();
 }
 
@@ -148,8 +176,7 @@ function halDaftar() {
   const adaTiruan = S.sumber.some((s) => s.tiruan);
   const contoh = S.contoh.length ? ` Nomor porsi contoh: ${S.contoh.map((p) => `<button type="button" class="tautan angka" data-contoh="${esc(p)}">${esc(p)}</button>`).join(', ')}.` : '';
   isi(`<div class="daftarkan"><div class="kepala"><div><h1>Daftar DAM ${n(S.musim.tahun_h).replace('.', '')} H / ${S.musim.tahun_m} M</h1>
-      <p class="redup">Cukup nomor porsi atau nama, lalu kode OTP. Tidak perlu membuat akun.</p></div>
-      ${S.demo && S.pengguna.id === null ? `<fieldset class="peran" aria-label="Diisi oleh"><label><input type="radio" name="kanal" value="jemaah" ${kanal === 'jemaah' ? 'checked' : ''}>Jemaah</label><label><input type="radio" name="kanal" value="amil" ${kanal === 'amil' ? 'checked' : ''}>Amil</label></fieldset>` : ''}</div>
+      <p class="redup">Cukup nomor porsi atau nama, lalu kode OTP. Tidak perlu membuat akun.</p></div></div>
     ${S.sumber.length ? '' : '<p class="catatan">Daftar jemaah belum diimpor di server ini, jadi pencarian belum memberi hasil.</p>'}
     ${adaTiruan ? `<p class="catatan">Demo ini memakai data jemaah tiruan.${contoh}</p>` : ''}
     ${urutan(1)}<div><section class="langkah"><h2>1. Cari jemaah</h2>
@@ -160,7 +187,6 @@ function halDaftar() {
     <aside class="info"><h2>Yang perlu disiapkan</h2><ul><li>Nomor porsi haji, atau nama sesuai daftar</li><li>Nomor HP yang memakai WhatsApp</li><li>NIK 16 digit</li></ul>
       <dl><dt>Biaya per jemaah</dt><dd class="angka">${rp(S.musim.nominal)}</dd><dt>Masa pembayaran</dt><dd>${tglPanjang(S.musim.bayar_mulai)} sampai ${tglPanjang(S.musim.bayar_sampai)}</dd></dl>
       <p class="kecil redup">Sudah pernah mendaftar? Cari dengan cara yang sama untuk melihat status DAM.</p></aside></div>`);
-  document.querySelectorAll('[name=kanal]').forEach((r) => { r.onchange = () => { kanal = r.value; const p = $('#pernyataan'); if (p) p.textContent = pernyataan(); }; });
   document.querySelectorAll('[data-contoh]').forEach((b) => { b.onclick = () => { $('#porsi').value = b.dataset.contoh; $('#porsi').dispatchEvent(new Event('input')); }; });
 
   function kosongkan() { pilih = null; keLangkah(1); $('#lanjut').hidden = true; $('#lanjut').innerHTML = ''; $('#hasil').innerHTML = ''; $('#galatCari').textContent = ''; }
@@ -305,7 +331,7 @@ function tampilTerbit(tiket, r) {
     <dt>Nominal</dt><dd class="angka">${rp(r.nominal)}</dd><dt>Status</dt><dd>${STATUS.MENUNGGU_PEMBAYARAN}</dd></dl>
     <div class="aksi"><button class="kedua" id="lagi" type="button">Daftarkan jemaah lain</button><button class="kedua" id="lihat" type="button">Lihat di dasbor LAZ</button></div></section>${kotakBayar(r.pembayaran, r.nomor)}</div>`);
   pasangBayar(tiket);
-  $('#lihat').hidden = !boleh('dam.lihat');
+  $('#lihat').hidden = !boleh('dam.lihat') || (S.pengguna.id === null && kanal === 'jemaah');
   $('#lagi').onclick = segarkan;
   $('#lihat').onclick = () => { lembaga = r.laz_id; location.hash = 'dasbor'; };
   $('#isi').focus({ preventScroll: true }); scrollTo(0, 0);
@@ -523,9 +549,8 @@ function halPeran() {
   halaman('<div><h1>Peran dan hak</h1><p class="redup">Server menolak setiap tindakan yang tidak tertulis di sini, dan penolakannya masuk jejak audit.</p></div>', async () => {
     const d = await api('/peran');
     const ket = (p) => (p.hak.length ? `<div class="hak">${p.hak.map((h) => `<span class="cip">${esc(h)}</span>`).join('')}</div>` : p.jenis === null ? 'Mendaftar, membayar, dan memantau DAM miliknya lewat nomor porsi dan OTP' : `<span class="redup">${p.tahap > d.tahap ? `Aktif mulai tahap ${p.tahap}` : 'Menunggu pendaftaran mitra'}</span>`);
-    const LEMBAGA = [['Jemaah', [null]], ['LAZ', ['LAZ']], ['Bank', ['BANK']], ['Kementerian dan auditor', ['KEMENTERIAN', 'AUDITOR']], ['Operator, peternak, dan dokter hewan', ['OPERATOR', 'PETERNAK', 'DOKTER_HEWAN']], ['RPH', ['RPH']], ['Logistik', ['LOGISTIK']]];
-    const sisa = d.peran.filter((p) => !LEMBAGA.some(([, j]) => j.includes(p.jenis)));
-    return (el) => { el.innerHTML = [...LEMBAGA.map(([nama, j]) => [nama, d.peran.filter((p) => j.includes(p.jenis))]), ['Pengelola sistem', sisa]].filter(([, b]) => b.length).map(([nama, b]) => `<section class="panel peranHak"><h2>${nama}</h2>${tabel(['Peran', 'Hak', 'Identitas jemaah'], b.map((p) => [`<b>${esc(p.nama)}</b>`, ket(p), p.jenis === null ? 'Miliknya sendiri' : !p.hak.length ? '' : !p.hak.includes('Melihat pendaftar') ? 'Tidak terlihat' : p.pribadi ? 'Lengkap, kecuali akun demo' : 'Disamarkan']), '')}</section>`).join(''); };
+    const daftar = [['Jemaah', [null]], ...LEMBAGA], sisa = d.peran.filter((p) => !daftar.some(([, j]) => j.includes(p.jenis)));
+    return (el) => { el.innerHTML = [...daftar.map(([nama, j]) => [nama, d.peran.filter((p) => j.includes(p.jenis))]), ['Pengelola sistem', sisa]].filter(([, b]) => b.length).map(([nama, b]) => `<section class="panel peranHak"><h2>${nama}</h2>${tabel(['Peran', 'Hak', 'Identitas jemaah'], b.map((p) => [`<b>${esc(p.nama)}</b>`, ket(p), p.jenis === null ? 'Miliknya sendiri' : !p.hak.length ? '' : !p.hak.includes('Melihat pendaftar') ? 'Tidak terlihat' : p.pribadi ? 'Lengkap, kecuali akun demo' : 'Disamarkan']), '')}</section>`).join(''); };
   });
 }
 

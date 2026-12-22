@@ -193,7 +193,7 @@ cd /var/www/sidam-dev
 npm run akun-demo
 ```
 
-Perintah ini mencetak satu kata sandi untuk semua akun demo. Catat, lalu masuk di `/app#masuk`. Setelah masuk, peran bisa diganti dari menu samping tanpa mengetik sandi lagi. Jalankan ulang untuk mengganti kata sandinya. Jemaah dan amil tidak membutuhkan akun.
+Perintah ini mencetak satu kata sandi untuk semua akun demo. Catat, lalu buka `/app`, pilih perannya, dan isi kata sandi itu. Setelah masuk, **Ganti pengguna** di menu samping membuka lagi halaman pilihan, dan peran demo lain bisa dipilih tanpa mengetik sandi lagi sampai Anda keluar. Jalankan ulang untuk mengganti kata sandinya. Jemaah dan amil tidak membutuhkan akun.
 
 Perubahan skema berjalan otomatis saat aplikasi dimulai ulang, dan data yang sudah ada dipertahankan. Cadangkan dulu database sebelum pembaruan besar (lihat **Cadangan** di bawah).
 

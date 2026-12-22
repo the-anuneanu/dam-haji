@@ -76,7 +76,7 @@ Setiap pihak punya dasbor dengan susunan seperti di presentasi (`app/dasbor.js`)
 
 Hak setiap peran tertulis di `lib/peran.js` dan diperiksa server di setiap permintaan. Dari 23 peran, yang belum aktif hanya mitra peternak (menunggu pendaftaran mitra).
 
-- Jemaah dan amil di dev masuk tanpa akun. Peran lain memakai akun di `/app#masuk`.
+- Halaman depan `/app` meminta pengunjung memilih dirinya. Jemaah dan amil di dev langsung lanjut tanpa akun; peran lain mengisi kata sandi. Berganti pengguna dilakukan di halaman yang sama.
 - `npm run akun-demo` menyiapkan satu akun demo per peran dan mencetak satu kata sandi untuk semuanya. Akun demo hanya hidup di `MODE_DEMO=1` dan selalu menerima nama serta nomor porsi yang tersamar.
 - Yang mengajukan dan yang menyetujui harus orang yang berbeda. Aturan ini dijaga di hak peran, di kode, dan di batasan database.
 - LAZ hanya melihat datanya, dan bank hanya melihat transaksinya. Kementerian dan auditor melihat semuanya dalam bentuk tersamar.

@@ -17,7 +17,7 @@ Jemaah contoh yang DAM-nya sudah selesai: nomor porsi `1100123456`, NIK `3372015
 
 Data tersimpan di peramban (localStorage). Tombol **Atur ulang data simulasi** di kaki halaman mengembalikan data awal.
 
-## Aplikasi (`/app`, tahap 1-5)
+## Aplikasi (`/app`, tahap 1-6)
 
 Berbeda dari prototipe di `/`, aplikasi ini memakai PostgreSQL sungguhan.
 
@@ -30,7 +30,7 @@ Berbeda dari prototipe di `/`, aplikasi ini memakai PostgreSQL sungguhan.
 6. Petugas bank menyiapkan transfer per LAZ, lalu pejabat otorisasi menyetujuinya.
 7. Keuangan LAZ mengonfirmasi dana yang masuk, lalu pimpinannya mengesahkan. Perbedaan nominal otomatis menjadi selisih yang harus dijelaskan petugas rekonsiliasi dan disetujui LAZ serta bank.
 
-Jemaah yang sudah terdaftar memakai langkah 1-2 untuk melihat status DAM-nya. Tidak ada uang yang bergerak: di `lib/dana.js`, `lunaskan()` dan `putuskan()` adalah tempat sambungan bank nanti. Distribusi dan sertifikat belum ada di sini.
+Jemaah yang sudah terdaftar memakai langkah 1-2 untuk melihat status DAM-nya. Tidak ada uang yang bergerak: di `lib/dana.js`, `lunaskan()` dan `putuskan()` adalah tempat sambungan bank nanti.
 
 ### Hewan dan penyembelihan (tahap 5)
 
@@ -50,7 +50,23 @@ Jemaah yang sudah terdaftar memakai langkah 1-2 untuk melihat status DAM-nya. Ti
 - Tombol **Pakai foto contoh** dan **Pakai lokasi contoh** hanya ada di `MODE_DEMO` dan ditandai sebagai contoh di bukti serta jejak audit.
 - Operator, dokter hewan, dan RPH bekerja dengan eartag dan nomor DAM. Server tidak mengirim nama, nomor porsi, atau data jemaah lain ke mereka.
 
-Belum ada: jendela waktu penyembelihan, pencocokan GPS dengan lokasi RPH, perekaman tanpa sinyal, video, pendaftaran mitra peternak, dan pengemasan.
+### Paket, serah terima, dan sertifikat (tahap 6)
+
+| Langkah | Peran | Yang terjadi |
+|---|---|---|
+| 1 | Petugas RPH | Mengemas hewan yang buktinya sah dan karkasnya sudah ditimbang menjadi 4 paket, lalu mencetak label ber-QR |
+| 2 | Petugas gudang dingin | Menghitung dan menerima paket |
+| 3 | Pelaksana program LAZ | Mencatat mustahik di titik serah terima, satu paket untuk satu orang |
+| 4 | Petugas gudang dingin | Menyusun surat jalan: satu titik, satu petugas pengiriman |
+| 5 | Petugas pengiriman | Menghitung ulang, berangkat, lalu menyerahkan paket dengan foto, tanda tangan penerima, dan GPS. Paket yang rusak, hilang, atau kembali dilaporkan |
+| 6 | Pelaksana program LAZ | Memutuskan paket yang dilaporkan bermasalah |
+
+- Setelah paket terakhir tuntas, status DAM menjadi `DAGING_DISALURKAN` dan sertifikat `SRT48-...` terbit otomatis. Pelaksana program LAZ dapat menahan sertifikat, dan pimpinan LAZ yang melepasnya kembali.
+- QR sertifikat membuka `/v/<kode acak>` tanpa akun: foto dan lokasi penyembelihan, catatan setiap paket, serta kecocokan isi sertifikat dengan jejak audit. Nama jemaah dan nomor porsinya disamarkan. Identitas mustahik, foto serah terima, tanda tangan, dan titik GPS rumahnya tidak pernah dikirim ke halaman ini.
+- Nama dan alamat mustahik dienkripsi di database.
+- Sertifikat dan halaman verifikasinya selalu bertanda **CONTOH** dan "Belum ditandatangani", karena pelaksanaannya masih simulasi. Logo dan nama ketua BAZNAS di sana belum berarti persetujuan BAZNAS. Tanda itu baru boleh dilepas setelah ada persetujuan tertulis.
+
+Belum ada: jendela waktu penyembelihan, pencocokan GPS dengan lokasi RPH, perekaman tanpa sinyal, video, pendaftaran mitra peternak, armada, sensor suhu, pengesahan karkas dan paket oleh pengawas mutu, tanda tangan elektronik sertifikat, dan pengiriman sertifikat lewat WhatsApp.
 
 ### Dasbor
 
@@ -58,7 +74,7 @@ Setiap pihak punya dasbor dengan susunan seperti di presentasi (`app/dasbor.js`)
 
 ### Peran dan akun
 
-Hak setiap peran tertulis di `lib/peran.js` dan diperiksa server di setiap permintaan. Dari 23 peran, yang belum aktif adalah mitra peternak (menunggu pendaftaran mitra) dan petugas gudang dingin. Petugas pengiriman baru punya dasbor berisi data contoh; pencatatannya menyusul di tahap 6.
+Hak setiap peran tertulis di `lib/peran.js` dan diperiksa server di setiap permintaan. Dari 23 peran, yang belum aktif hanya mitra peternak (menunggu pendaftaran mitra).
 
 - Jemaah dan amil di dev masuk tanpa akun. Peran lain memakai akun di `/app#masuk`.
 - `npm run akun-demo` menyiapkan satu akun demo per peran dan mencetak satu kata sandi untuk semuanya. Akun demo hanya hidup di `MODE_DEMO=1` dan selalu menerima nama serta nomor porsi yang tersamar.
@@ -82,6 +98,9 @@ npm start                            # http://localhost:3001/app
 | `lib/peran.js` | Daftar peran, haknya, dan larangan rangkap |
 | `lib/dana.js` | Pembayaran, transfer, penerimaan, dan rekonsiliasi |
 | `lib/hewan.js` | Hewan, SKSH, alokasi, penyembelihan, bukti, dan angka dasbornya |
+| `lib/distribusi.js` | Paket, gudang, mustahik, surat jalan, serah terima, dan selisih |
+| `lib/sertifikat.js`, `lib/qr.js` | Penerbitan, penahanan, dan verifikasi sertifikat, serta gambar QR |
+| `app/verifikasi.html`, `app/verifikasi.js` | Halaman publik yang dibuka dari QR sertifikat |
 | `lib/berkas.js` | Penyimpanan foto bukti di disk |
 | `lib/sla.js` | Jam SLA dan targetnya |
 | `lib/akun.js` | Usulan, persetujuan, dan pencabutan akun |
@@ -93,7 +112,7 @@ Kantor yang sudah terdata: BAZNAS, LAZISMU, Nurul Hayat, BMH, dan Dewan Dakwah. 
 
 Batasan jejak audit: perubahan pada catatan lama terdeteksi, tetapi orang yang menguasai database bisa menyusun ulang seluruh rantai. Untuk produksi, sidik terakhir perlu dititipkan ke pihak lain secara berkala.
 
-Daftar jemaah asli adalah data pribadi. Jangan memasukkan PDF, hasil ekstraksi, atau cuplikannya ke repositori ini. Uji memakai data tiruan: `TEST_DATABASE_URL=postgres://.../sidam_uji npm run test:api`, `test:rbac`, `test:hewan`, dan `test:app`.
+Daftar jemaah asli adalah data pribadi. Jangan memasukkan PDF, hasil ekstraksi, atau cuplikannya ke repositori ini. Uji memakai data tiruan: `TEST_DATABASE_URL=postgres://.../sidam_uji npm run test:api`, `test:rbac`, `test:hewan`, `test:distribusi`, dan `test:app`.
 
 ## Deploy ke VPS (PM2 + Nginx)
 
@@ -177,7 +196,7 @@ tests/server.mjs            Uji asap server.js
 
 - Daftar 11 LAZ dan nominal Rp3.500.000 mengikuti formulir pemilihan DAM 1448 H / 2027 M.
 - Tanggal jendela penyembelihan (16 Mei 2027, sekitar 10 Zulhijah 1448 H) masih perkiraan. Tanggal final mengikuti penetapan Kementerian Haji & Umrah dan ketentuan syariat.
-- Prototipe ini tidak memakai logo atau identitas visual bank maupun Kementerian.
+- Prototipe ini tidak memakai logo atau identitas visual bank maupun Kementerian. Logo BAZNAS hanya dipakai di sertifikat contoh.
 
 ## Rencana berikutnya
 

@@ -3,7 +3,8 @@
 const HEWAN = { TERDAFTAR: 'Menunggu SKSH', TIDAK_SEHAT: 'SKSH ditolak', SEHAT: 'Siap dialokasikan', DIAJUKAN: 'Alokasi diajukan', DIALOKASIKAN: 'Menuju RPH', DITERIMA: 'Diterima RPH', LAYAK: 'Layak sembelih', DITOLAK_RPH: 'Ditolak di RPH', DISEMBELIH: 'Disembelih' };
 const BUKTI = { DITAHAN: 'Ditahan', MENUNGGU: 'Menunggu pengesahan', DIKEMBALIKAN: 'Dikembalikan', SAH: 'Sah' };
 const BATCH = { DIAJUKAN: 'Menunggu persetujuan', DISETUJUI: 'Disetujui', DITOLAK: 'Ditolak' };
-const KURANG = { FOTO: 'foto', GPS: 'lokasi GPS' };
+const KURANG = { FOTO: 'foto', GPS: 'lokasi GPS', TTD: 'tanda tangan penerima' };
+const AKSI_TAMBAHAN = {}; // diisi app/distribusi.js
 const kg = (v) => (v === null || v === undefined ? 'Belum' : v.toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' kg');
 const cipBukti = (b, kurang) => (!b ? 'nt:Belum' : b === 'SAH' ? 'ok:Sah' : b === 'MENUNGGU' ? 'in:Diperiksa' : b === 'DIKEMBALIKAN' ? 'er:Dikembalikan' : `er:Tanpa ${kurang.map((k) => KURANG[k].replace('lokasi ', '')).join(' & ')}`);
 const alasanTahan = (h) => (h.bukti === 'DIKEMBALIKAN' ? `Dikembalikan: ${esc(h.catatan)}` : h.bukti === 'DITAHAN' ? `Belum ada ${h.kurang.map((k) => KURANG[k]).join(' dan ')}` : '');
@@ -130,18 +131,21 @@ function halSembelih() {
 }
 
 // Kamera di dalam aplikasi: gambar diambil langsung dari kamera, jadi tidak ada pilihan mengambil dari galeri.
-function rekam({ eartag, lama, sesudah }) {
-  const D = $('#dialog');
-  let foto = null, lokasi = null, contoh = false, aliran = null, pantau = null, tutup = false;
-  D.innerHTML = `<form class="rekam"><h2>${lama ? 'Lengkapi bukti' : 'Catat penyembelihan'} <span class="angka">${esc(eartag)}</span></h2>
-    ${lama ? `<p class="catatan">${alasanTahan(lama)}${lama.bukti === 'DIKEMBALIKAN' ? '. Ambil ulang foto dan lokasinya.' : '.'}</p>` : '<p class="kecil redup">Pastikan eartag terlihat di foto.</p>'}
+// serah: paket yang diserahkan ke mustahik. Buktinya wajib lengkap dan memuat tanda tangan penerima.
+function rekam({ eartag, lama, serah, sesudah }) {
+  const D = $('#dialog'), nama = serah?.nomor ?? eartag;
+  let foto = null, lokasi = null, contoh = false, aliran = null, pantau = null, tutup = false, ttd = null;
+  D.innerHTML = `<form class="rekam"><h2>${serah ? 'Serah terima' : lama ? 'Lengkapi bukti' : 'Catat penyembelihan'} <span class="angka">${esc(nama)}</span></h2>
+    ${serah ? `<p>${mustahikHtml(serah.mustahik)}</p><p class="kecil redup">Foto paket dengan labelnya. Wajah penerima tidak perlu terlihat.</p>` : lama ? `<p class="catatan">${alasanTahan(lama)}${lama.bukti === 'DIKEMBALIKAN' ? '. Ambil ulang foto dan lokasinya.' : '.'}</p>` : '<p class="kecil redup">Pastikan eartag terlihat di foto.</p>'}
     <div class="bidik"><video id="video" playsinline muted hidden></video><img id="pratinjau" alt="Foto yang akan dikirim" hidden><p id="ketKamera">Membuka kamera…</p></div>
     <div class="sebaris"><button type="button" id="jepret" disabled>Ambil foto</button>${S.demo ? '<button type="button" class="kedua" id="fotoContoh">Pakai foto contoh</button>' : ''}</div>
     <div class="baris gps"><span id="ketGps">Mencari lokasi GPS…</span>${S.demo ? '<button type="button" class="kedua" id="gpsContoh">Pakai lokasi contoh</button>' : ''}</div>
-    <p class="kecil redup" id="akibat"></p><p class="salah" role="alert"></p><div class="baris"><button type="button" class="kedua" id="tutup">Batal</button><button id="kirimB">${lama ? 'Kirim bukti' : 'Simpan penyembelihan'}</button></div></form>`;
+    ${serah ? `<div><label>Tanda tangan penerima</label><canvas id="ttd" width="600" height="240" aria-label="Kotak tanda tangan"></canvas><div class="sebaris"><button type="button" class="kedua" id="ttdUlang">Hapus</button>${S.demo ? '<button type="button" class="kedua" id="ttdContoh">Pakai tanda tangan contoh</button>' : ''}</div></div>` : ''}
+    <p class="kecil redup" id="akibat"></p><p class="salah" role="alert"></p><div class="baris"><button type="button" class="kedua" id="tutup">Batal</button><button id="kirimB">${serah ? 'Simpan serah terima' : lama ? 'Kirim bukti' : 'Simpan penyembelihan'}</button></div></form>`;
   const matikan = () => { aliran?.getTracks().forEach((t) => t.stop()); aliran = null; };
   const segar = () => {
-    const butuh = lama?.bukti === 'DITAHAN' ? lama.kurang : ['FOTO', 'GPS'], kurang = butuh.filter((k) => (k === 'FOTO' ? !foto : !lokasi || lokasi.akurasi > 500));
+    const butuh = serah ? ['FOTO', 'GPS', 'TTD'] : lama?.bukti === 'DITAHAN' ? lama.kurang : ['FOTO', 'GPS'], kurang = butuh.filter((k) => (k === 'TTD' ? !ttd?.ada() : k === 'FOTO' ? !foto : !lokasi || lokasi.akurasi > 500));
+    if (serah) { $('#akibat').textContent = kurang.length ? `Belum ada ${kurang.map((k) => KURANG[k]).join(', ')}.` : 'Bukti lengkap.'; $('#kirimB').disabled = kurang.length > 0; return; }
     $('#akibat').textContent = kurang.length ? `Belum ada ${kurang.map((k) => KURANG[k]).join(' dan ')}. ${lama ? 'Bukti tetap ditahan' : 'Penyembelihan tetap bisa disimpan, tetapi buktinya ditahan'} sampai lengkap.` : 'Bukti lengkap dan siap dikirim ke pengawas mutu.';
     $('#kirimB').disabled = Boolean(lama) && !foto && !lokasi;
   };
@@ -150,7 +154,7 @@ function rekam({ eartag, lama, sesudah }) {
     kanvas.width = Math.round(w * skala); kanvas.height = Math.round(h * skala);
     if (sumber) x.drawImage(sumber, 0, 0, kanvas.width, kanvas.height);
     else { x.fillStyle = '#4aa3a8'; x.fillRect(0, 0, kanvas.width, kanvas.height); x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = `800 ${kanvas.height / 8}px "Plus Jakarta Sans",sans-serif`; x.fillText('FOTO CONTOH', kanvas.width / 2, kanvas.height / 2); x.textAlign = 'left'; }
-    const u = Math.max(14, kanvas.width / 40), cap = `${eartag} · ${new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', dateStyle: 'medium', timeStyle: 'medium' })} WIB`;
+    const u = Math.max(14, kanvas.width / 40), cap = `${nama} · ${new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', dateStyle: 'medium', timeStyle: 'medium' })} WIB`;
     x.fillStyle = '#083d44cc'; x.fillRect(0, kanvas.height - u * 2.2, kanvas.width, u * 2.2); x.fillStyle = '#fff'; x.font = `700 ${u}px "Plus Jakarta Sans",sans-serif`; x.fillText(cap, u * 0.8, kanvas.height - u * 0.8);
     let mutu = 0.85, url;
     do { url = kanvas.toDataURL('image/jpeg', mutu); mutu -= 0.12; } while (url.length > 1.2e6 && mutu > 0.2);
@@ -171,12 +175,17 @@ function rekam({ eartag, lama, sesudah }) {
   $('#jepret').onclick = () => { const v = $('#video'); if (aliran && v.videoWidth) pasangFoto(v, v.videoWidth, v.videoHeight); else bukaKamera(); };
   if ($('#fotoContoh')) $('#fotoContoh').onclick = () => { contoh = true; pasangFoto(null, 1200, 900); };
   if ($('#gpsContoh')) $('#gpsContoh').onclick = () => { contoh = true; navigator.geolocation?.clearWatch(pantau); lokasi = { lat: -7.5819, lng: 110.2923, akurasi: 8, contoh: true }; tampilGps(); };
+  if (serah) { ttd = kotakTtd($('#ttd'), () => segar()); $('#ttdUlang').onclick = ttd.bersih; if ($('#ttdContoh')) $('#ttdContoh').onclick = () => { contoh = true; ttd.contoh(); }; }
   if (navigator.geolocation) pantau = navigator.geolocation.watchPosition((p) => { if (tutup || lokasi?.contoh || (lokasi && lokasi.akurasi <= p.coords.accuracy)) return; lokasi = { lat: p.coords.latitude, lng: p.coords.longitude, akurasi: p.coords.accuracy }; tampilGps(); },
     () => { if (!tutup && !lokasi) $('#ketGps').textContent = 'Lokasi GPS tidak didapat. Izinkan lokasi untuk situs ini.'; }, { enableHighAccuracy: true, timeout: 20000 });
-  D.addEventListener('close', () => { tutup = true; matikan(); navigator.geolocation?.clearWatch(pantau); }, { once: true });
+  // Peristiwa close datang belakangan: bila kotak ini dibuka sesaat setelah kotak lain ditutup, yang pertama tiba milik kotak lama.
+  const saatTutup = () => { if (D.open) return; D.removeEventListener('close', saatTutup); tutup = true; matikan(); navigator.geolocation?.clearWatch(pantau); };
+  D.addEventListener('close', saatTutup);
   $('#tutup').onclick = () => D.close();
   $('form', D).onsubmit = (e) => { e.preventDefault(); kerjakan($('#kirimB'), $('.salah', D), async () => {
-    const r = await api(`/hewan/${eartag}/${lama ? 'bukti' : 'sembelih'}`, { foto, lokasi: lokasi && { lat: lokasi.lat, lng: lokasi.lng, akurasi: lokasi.akurasi }, waktu_perangkat: new Date().toISOString(), contoh });
+    const lok = lokasi && { lat: lokasi.lat, lng: lokasi.lng, akurasi: lokasi.akurasi };
+    if (serah) { await api(`/paket/${nama}/serah`, { foto, ttd: ttd.ambil(), lokasi: lok, waktu_perangkat: new Date().toISOString(), contoh }); D.close(); kabari(`${nama} diterima mustahik`); await sesudah(); return; }
+    const r = await api(`/hewan/${eartag}/${lama ? 'bukti' : 'sembelih'}`, { foto, lokasi: lok, waktu_perangkat: new Date().toISOString(), contoh });
     D.close(); kabari(r.status === 'DITAHAN' ? `${eartag} tercatat, buktinya ditahan` : `${eartag} menunggu pengesahan`); await sesudah();
   }); };
   segar(); D.showModal(); bukaKamera();

@@ -25,6 +25,9 @@ const FILES = {
   '/app/contoh.js': ['app/contoh.js', 'text/javascript; charset=utf-8', 'no-cache'],
   '/app/dasbor.js': ['app/dasbor.js', 'text/javascript; charset=utf-8', 'no-cache'],
   '/app/hewan.js': ['app/hewan.js', 'text/javascript; charset=utf-8', 'no-cache'],
+  '/app/distribusi.js': ['app/distribusi.js', 'text/javascript; charset=utf-8', 'no-cache'],
+  '/app/verifikasi.js': ['app/verifikasi.js', 'text/javascript; charset=utf-8', 'no-cache'],
+  '/app/logo-baznas.png': ['app/logo-baznas.png', 'image/png', 'public, max-age=604800'],
   '/app/app.css': ['app/app.css', 'text/css; charset=utf-8', 'no-cache'],
   '/app/jakarta.woff2': ['app/jakarta.woff2', 'font/woff2', 'public, max-age=604800'],
 };
@@ -46,12 +49,12 @@ let COMMIT = process.env.GIT_COMMIT || null;
 try { if (!COMMIT) COMMIT = require('node:child_process').execSync('git rev-parse --short HEAD', { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch { /* bukan checkout git */ }
 // Pita penanda di lingkungan selain produksi, supaya dev tidak tertukar dengan produksi.
 const BANNER = APP_ENV === 'production' ? '' :
-  `<div style="position:fixed;z-index:99999;left:0;right:0;bottom:0;padding:4px 10px;background:#E0795F;color:#fff;font:600 12px/1.4 system-ui,sans-serif;text-align:center;pointer-events:none">LINGKUNGAN ${APP_ENV.toUpperCase()} · data uji, bukan produksi${process.env.MODE_DEMO === '1' ? ' · <a href="/app" style="pointer-events:auto;color:#fff">Buka pendaftaran DAM (tahap 1–5)</a>' : ''}</div>`;
+  `<div style="position:fixed;z-index:99999;left:0;right:0;bottom:0;padding:4px 10px;background:#E0795F;color:#fff;font:600 12px/1.4 system-ui,sans-serif;text-align:center;pointer-events:none">LINGKUNGAN ${APP_ENV.toUpperCase()} · data uji, bukan produksi${process.env.MODE_DEMO === '1' ? ' · <a href="/app" style="pointer-events:auto;color:#fff">Buka pendaftaran DAM (tahap 1–6)</a>' : ''}</div>`;
 
 function load(file) {
   if (process.env.NODE_ENV === 'production' && cache.has(file)) return cache.get(file);
   let body = fs.readFileSync(path.join(ROOT, file));
-  if (file === 'app/index.html') body = Buffer.from(body.toString('utf8').replace('{{LINGKUNGAN}}', APP_ENV === 'production' ? '' : `Lingkungan ${APP_ENV}`));
+  if (file.startsWith('app/') && file.endsWith('.html')) body = Buffer.from(body.toString('utf8').replace('{{LINGKUNGAN}}', APP_ENV === 'production' ? '' : `Lingkungan ${APP_ENV}`));
   else if (BANNER && file.endsWith('.html')) body = Buffer.from(body.toString('utf8').replace('</body>', BANNER + '</body>'));
   cache.set(file, body);
   return body;
@@ -77,11 +80,13 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === '/healthz') {
     return send(res, 200, 'application/json', JSON.stringify({ status: 'ok', app: pkg.name, env: APP_ENV, version: pkg.version, commit: COMMIT, uptime_s: Math.round(process.uptime()) }), { 'Cache-Control': 'no-store' });
   }
-  const entry = FILES[url.pathname];
+  // Halaman verifikasi sertifikat dari QR. Isinya diambil halaman itu sendiri lewat API.
+  const verifikasi = /^\/v\/[A-Za-z0-9_-]{22}$/.test(url.pathname);
+  const entry = verifikasi ? ['app/verifikasi.html', 'text/html; charset=utf-8', 'no-cache'] : FILES[url.pathname];
   if (!entry) return send(res, 404, 'text/plain; charset=utf-8', 'Tidak ditemukan');
   try {
     const [file, type, cacheControl] = entry;
-    send(res, 200, type, load(file), { 'Cache-Control': cacheControl, ...(url.pathname.startsWith('/app') && APP_HEADERS) });
+    send(res, 200, type, load(file), { 'Cache-Control': cacheControl, ...((verifikasi || url.pathname.startsWith('/app')) && APP_HEADERS) });
   } catch (err) {
     console.error(err);
     send(res, 500, 'text/plain; charset=utf-8', 'Kesalahan server');

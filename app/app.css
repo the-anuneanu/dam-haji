@@ -248,3 +248,6 @@ a.md:hover{background:var(--lembut)}
 /* 6. Katalog komponen (/app/komponen, hanya di luar produksi) */
 .contohWarna{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:var(--j3)}.contohWarna i{display:block;height:52px;border-radius:var(--r2);border:1px solid var(--garis);margin-bottom:var(--j1)}
 .susunKatalog{display:grid;gap:var(--j4)}.barisHuruf{display:grid;grid-template-columns:96px 1fr;gap:var(--j4);align-items:center}.pakai{margin-top:var(--j4)}
+/* Baris tombol yang boleh melebar dan turun baris */
+.sebaris.lepas{max-width:none;flex-wrap:wrap}
+.antar .angka{white-space:nowrap}.antar li:has(.sebaris){flex-wrap:wrap}

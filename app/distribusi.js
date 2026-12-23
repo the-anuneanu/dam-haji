@@ -71,20 +71,28 @@ function putuskanSelisih(nomor, sesudah) {
 }
 function laporkan(nomor, sesudah) {
   const kirim = boleh('paket.serah');
-  tanya({ judul: `Laporkan ${esc(nomor)}`, tombol: 'Simpan laporan', bahaya: true, isi: `${isianPilih('sebab', 'Yang terjadi', Object.entries(SEBAB).filter(([k]) => kirim || k !== 'KEMBALI'))}${isian('alasan', 'Penjelasan')}<p class="kecil redup">Jangan menulis nama mustahik di sini.${kirim ? ' Mustahiknya kembali menunggu paket lain.' : ''}</p>`, kirim: async () => { await api(`/paket/${nomor}/lapor`, { sebab: $('#sebab').value, alasan: $('#alasan').value }); await usaiH(`${nomor} dilaporkan`, sesudah)(); } });
+  tanya({ judul: `Laporkan ${esc(nomor)}`, tombol: 'Simpan laporan', bahaya: true, isi: `${isianPilih('sebab', 'Yang terjadi', Object.entries(SEBAB).filter(([k]) => kirim || k !== 'KEMBALI'))}${isian('alasan', 'Penjelasan')}${isianBerkas('fotoL', 'Foto paket', { wajib: false, ket: 'Wajib kalau paketnya rusak.' })}<p class="kecil redup">Jangan menulis nama mustahik di sini.${kirim ? ' Mustahiknya kembali menunggu paket lain.' : ''}</p>`, kirim: async () => {
+    const sebab = $('#sebab').value, foto = await bacaIsian('fotoL');
+    if (sebab === 'RUSAK' && !foto) throw galatKolom('fotoL', 'Tambahkan foto paket yang rusak.');
+    const { tertunda } = await kirimLapangan({ jalur: `/paket/${nomor}/lapor`, nama: `Laporan paket ${nomor}`, objek: nomor, body: { sebab, alasan: $('#alasan').value, foto } }); await usaiH(tertunda ? PESAN_TERTUNDA : `${nomor} dilaporkan`, sesudah)();
+  } });
 }
 const mustahikHtml = (m) => (m ? `<b>${esc(m.nama)}</b>${m.alamat ? `<br><small>${esc(m.alamat)}</small>` : ''}` : 'Belum');
 async function rincianPaket(nomor, sesudah, kembali) {
   try {
-    const { paket: k, serah, milik_saya: saya } = await api('/paket/' + encodeURIComponent(nomor)), antar = k.status === 'DIKIRIM' && saya && boleh('paket.serah');
+    const { paket: k, serah, lampiran, milik_saya: saya } = await api('/paket/' + encodeURIComponent(nomor)), antar = k.status === 'DIKIRIM' && saya && boleh('paket.serah');
     const lapor = boleh('paket.lapor') && (antar || (boleh('gudang.masuk') && ['DIKEMAS', 'DI_GUDANG', 'KEMBALI'].includes(k.status)));
+    const unggah = [boleh('paket.kemas') && ['FOTO_KEMAS', 'Tambah foto pengemasan'], k.masuk_pada && boleh('gudang.masuk') && ['FOTO_GUDANG', 'Tambah foto gudang']].filter(Boolean), koreksi = k.status === 'DIKEMAS' ? bisaKoreksi([['BERAT_PAKET', k.berat]]) : [];
     const jalan = [['Dikemas di RPH', k.dikemas_pada, kg(k.berat)], ['Masuk gudang dingin', k.masuk_pada], ...(k.dilaporkan_pada ? [[SEBAB[k.sebab] ?? 'Pernah kembali', k.dilaporkan_pada, esc(k.catatan)]] : []), ['Diterima mustahik', k.diterima_pada, serah && esc(serah.petugas)]];
     const D = rincianSamping(`<div class="susun">${judulDialog(esc(k.nomor), statusP(k.status))}
       <dl><dt>Nomor DAM</dt><dd class="angka">${esc(k.dam)}</dd><dt>Eartag</dt><dd class="angka">${esc(k.eartag)}</dd><dt>LAZ</dt><dd>${esc(k.laz)}</dd>${k.mustahik ? `<dt>Surat jalan</dt><dd class="angka">${esc(k.surat)}</dd><dt>Titik</dt><dd>${esc(k.titik)}, ${esc(k.desa)}, ${esc(k.kab_kota)}</dd><dt>Mustahik</dt><dd>${mustahikHtml(k.mustahik)}</dd>` : ''}${k.tindak_lanjut ? `<dt>Tindak lanjut</dt><dd>${esc(k.tindak_lanjut)}</dd>` : ''}</dl>
       ${serah ? `<figure class="bukti">${serah.foto ? `<img src="${esc(serah.foto)}" alt="Foto serah terima ${esc(k.nomor)}"><img class="ttd" src="${esc(serah.ttd)}" alt="Tanda tangan penerima">` : '<p class="kosong">Foto, tanda tangan, dan lokasi tercatat, tetapi hanya terbuka untuk pelaksana program LAZ.</p>'}
-        <figcaption>${serah.contoh ? '<span class="status wa">Contoh demo</span> ' : ''}${serah.lat === undefined ? `GPS tercatat (±${n(serah.akurasi)} m)` : `GPS ${serah.lat.toFixed(5)}, ${serah.lng.toFixed(5)} (±${n(serah.akurasi)} m)`}<br>${istilah('Sidik', 'Sidik foto')} <code>${esc(serah.sidik_foto.slice(0, 16))}…</code></figcaption></figure>` : ''}
+        <figcaption>${serah.contoh ? '<span class="status wa">Contoh demo</span> ' : ''}${serah.lat === undefined ? `GPS tercatat (±${n(serah.akurasi)} m)` : `GPS ${serah.lat.toFixed(5)}, ${serah.lng.toFixed(5)} (±${n(serah.akurasi)} m)`}${serah.luring ? '<br>Direkam tanpa sinyal, waktunya dari jam ponsel' : ''}<br>${istilah('Sidik', 'Sidik foto')} <code>${esc(serah.sidik_foto.slice(0, 16))}…</code></figcaption></figure>` : ''}
+      ${lampiranHtml(lampiran, unggah)}
       <div><h3>Perjalanan paket</h3>${tahapan(jalan)}</div>
-      <div class="tindakan"><button type="button" class="kedua" id="tutup">Tutup</button><span class="sebaris">${lapor ? '<button type="button" class="bahaya" id="laporP">Laporkan masalah</button>' : ''}${antar ? '<button type="button" id="serahP">Serahkan</button>' : ''}</span></div></div>`, { kembali });
+      <div class="tindakan"><button type="button" class="kedua" id="tutup">Tutup</button><span class="sebaris">${lapor ? '<button type="button" class="bahaya" id="laporP">Laporkan masalah</button>' : ''}${antar ? '<button type="button" id="serahP">Serahkan</button>' : ''}${koreksi.length ? '<button type="button" class="kedua" id="koreksiP">Ajukan koreksi</button>' : ''}</span></div></div>`, { kembali });
+    pasangLampiran(D, k.nomor, unggah, () => rincianPaket(nomor, sesudah, kembali));
+    if (koreksi.length) $('#koreksiP').onclick = () => formKoreksi(k.nomor, k.nomor, koreksi, sesudah);
     if (lapor) $('#laporP').onclick = () => laporkan(k.nomor, sesudah);
     if (antar) $('#serahP').onclick = () => { D.close(); rekam({ serah: k, sesudah }); };
   } catch (e) { kabari(e.message, 'er'); }
@@ -147,7 +155,8 @@ function halMustahik() {
       el.querySelectorAll('[data-titik]').forEach((b) => { b.onclick = async () => {
         try {
           const r = await api('/titik/' + b.dataset.titik);
-          rincianSamping(`<div class="susun">${judulDialog(esc(r.nama))}${tabel(['Mustahik', 'Paket'], r.mustahik.map((m) => [mustahikHtml(m), m.paket ? `<span class="angka">${esc(m.paket)}</span> ${statusP(m.status)}` : 'Menunggu']), 'Belum ada mustahik.')}<div class="tindakan"><button type="button" class="kedua" id="tutup">Tutup</button></div></div>`);
+          const D = rincianSamping(`<div class="susun">${judulDialog(esc(r.nama))}${tabel(['Mustahik', 'Paket', ''], r.mustahik.map((m) => [mustahikHtml(m), m.paket ? `<span class="angka">${esc(m.paket)}</span> ${statusP(m.status)}` : 'Menunggu', boleh('koreksi.ajukan') && m.status !== 'DITERIMA' ? `<button type="button" class="kedua" data-koreksi="${m.id}">Koreksi</button>` : '']), 'Belum ada mustahik.')}<div class="tindakan"><button type="button" class="kedua" id="tutup">Tutup</button></div></div>`);
+          tiap(D, 'koreksi', (v) => { const m = r.mustahik.find((x) => x.id === Number(v)); formKoreksi(m.id, 'data mustahik', bisaKoreksi([['NAMA_MUSTAHIK', m.nama], ['ALAMAT_MUSTAHIK', m.alamat]]), muat); });
         } catch (e) { kabari(e.message, 'er'); }
       }; });
       $('#catatM').onclick = () => {
@@ -167,7 +176,7 @@ function halMustahik() {
 function sertifikatHtml(s) {
   const i = s.isi, h = i.hewan, sb = i.sembelih, diterima = i.paket.filter((p) => p.diterima_pada), lain = i.paket.length - diterima.length;
   const tempat = [...new Set(diterima.map((p) => `${p.desa}, ${p.kab_kota}`))], akhir = diterima.map((p) => p.diterima_pada).sort().at(-1), hari = (v) => new Date(v).toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'long', year: 'numeric' });
-  const kotak = [['Hewan', `${h.jenis === 'DOMBA' ? 'Domba' : 'Kambing'} · ${kg(h.bobot)}`, `Eartag ${esc(h.eartag)}${h.sksh ? ' · ber-SKSH' : ''}`], ['Disembelih', waktu(sb.waktu), 'Waktu dari server SiDAM'], ['Rumah potong hewan', esc(sb.rph), sb.lokasi ? `GPS ${sb.lokasi.lat.toFixed(4)}; ${sb.lokasi.lng.toFixed(4)}` : ''],
+  const kotak = [['Hewan', `${h.jenis === 'DOMBA' ? 'Domba' : 'Kambing'} · ${kg(h.bobot)}`, `Eartag ${esc(h.eartag)}${h.sksh ? ' · ber-SKSH' : ''}`], ['Disembelih', waktu(sb.waktu), sb.luring ? 'Direkam tanpa sinyal, waktu dari ponsel juleha' : 'Waktu dari server SiDAM'], ['Rumah potong hewan', esc(sb.rph), sb.lokasi ? `GPS ${sb.lokasi.lat.toFixed(4)}; ${sb.lokasi.lng.toFixed(4)}` : ''],
     ['Asal ternak', esc(h.asal), 'Dicatat saat pendataan hewan'], ['Hasil', `Karkas ${kg(h.karkas)}`, `${n(i.paket.length)} paket`], ['Disalurkan', `${n(diterima.length)} paket · ${n(diterima.length)} mustahik`, `${esc(tempat[0])}${tempat.length > 1 ? ` dan ${n(tempat.length - 1)} tempat lain` : ''} · ${hari(akhir)}${lain ? ` · ${n(lain)} paket tidak tersalur` : ''}`]];
   return `<div class="srt"><div class="srt-pg"><div class="srt-in"><i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i><div class="srt-wm" aria-hidden="true">CONTOH</div>
     <div class="srt-hd">${s.kode === 'BAZNAS' ? '<img src="/app/logo-baznas.png" alt="Logo BAZNAS">' : `<b class="srt-laz">${esc(i.laz)}</b>`}<div class="srt-no">Nomor sertifikat<b>${esc(s.nomor)}</b>Diterbitkan ${hari(i.terbit_pada)}</div></div>

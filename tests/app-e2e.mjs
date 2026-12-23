@@ -23,7 +23,7 @@ try {
   p.on("console", (m) => m.type() === "error" && galat.push(m.text()));
   const shot = (n) => p.screenshot({ path: path.join(shots, n + ".png"), fullPage: true });
   await p.goto(s.url + "/app"); await p.waitForSelector("[data-pilih]");
-  assert((await p.locator("[data-pilih]").count()) === 22 && !(await p.isVisible("#sisi")), "halaman depan menawarkan jemaah, amil, dan 20 peran petugas"); await shot("app-0-pilih-pengguna");
+  assert((await p.locator("[data-pilih]").count()) === 28 && !(await p.isVisible("#sisi")), "halaman depan menawarkan jemaah, amil, dan 26 akun petugas"); await shot("app-0-pilih-pengguna");
   assert(!(await p.content()).includes(sandi), "kata sandi demo tidak pernah dikirim ke halaman");
   await p.click("[data-pilih=jemaah]"); await p.waitForSelector("#porsi"); assert(!(await p.locator("#menu a[href='#jemaah']").count()) && !(await p.isVisible("#cariGlobal")), "menu jemaah tidak memuat halaman pendaftar maupun pencariannya");
   await p.click("#profil"); await p.click("#gantiPengguna"); await p.click("[data-pilih=amil]"); await p.waitForSelector("#porsi"); assert((await p.textContent("#siapa")).includes("Amil") && (await p.locator("#menu a[href='#jemaah']").count()) === 1, "amil masuk tanpa akun dan melihat menu pendaftar");

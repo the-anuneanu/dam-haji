@@ -26,6 +26,8 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm test
       - run: npm run test:server
+      - run: npm run test:gaya
+      - run: npm run test:komponen
       - run: npm run test:daftar
       - run: npm run test:api
       - run: npm run test:rbac

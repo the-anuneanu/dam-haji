@@ -1,9 +1,6 @@
 'use strict';
 // Halaman publik dari QR sertifikat. Server hanya mengirim nama tersamar dan tempat serah terima sampai desanya.
-const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const waktu = (v) => new Date(v).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' WIB';
-const kg = (v) => v.toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' kg';
-const isi = document.querySelector('#isi');
+const isi = $('#isi');
 const contoh = '<p class="tanda-contoh"><b>CONTOH</b> Pelaksanaannya masih simulasi. Ini bukan dokumen resmi LAZ.</p>';
 const gagal = (judul, ket) => { isi.innerHTML = `${contoh}<section class="hasil-v buruk"><h1>${judul}</h1><p>${ket}</p></section>`; };
 

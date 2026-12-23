@@ -5,9 +5,9 @@
 // Naikkan angka versi setiap kali berkas di BERKAS berubah.
 'use strict';
 const AWALAN = 'dam_haji_amalkan_app';
-const CACHE = `${AWALAN}-luring-v2`;
+const CACHE = `${AWALAN}-luring-v3`;
 const LURING = '/app/luring';
-const BERKAS = [LURING, '/app/app.css', '/app/jakarta.woff2', '/app/ikon-192.png'];
+const BERKAS = [LURING, '/app/token.css', '/app/komponen.css', '/app/jakarta.woff2', '/app/ikon-192.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(BERKAS.map((b) => new Request(b, { cache: 'reload' })))).then(() => self.skipWaiting()));

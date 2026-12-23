@@ -21,6 +21,7 @@ const FILES = {
   '/index.html': ['index.html', 'text/html; charset=utf-8', 'no-cache'],
   '/api/openapi.yaml': ['api/openapi.yaml', 'application/yaml; charset=utf-8', 'public, max-age=300'],
   '/app': ['app/index.html', 'text/html; charset=utf-8', 'no-cache'],
+  ...Object.fromEntries(['komponen', 'rangka', 'grafik'].map((f) => [`/app/${f}.js`, [`app/${f}.js`, 'text/javascript; charset=utf-8', 'no-cache']])),
   '/app/app.js': ['app/app.js', 'text/javascript; charset=utf-8', 'no-cache'],
   '/app/contoh.js': ['app/contoh.js', 'text/javascript; charset=utf-8', 'no-cache'],
   '/app/dasbor.js': ['app/dasbor.js', 'text/javascript; charset=utf-8', 'no-cache'],
@@ -28,6 +29,7 @@ const FILES = {
   '/app/distribusi.js': ['app/distribusi.js', 'text/javascript; charset=utf-8', 'no-cache'],
   '/app/verifikasi.js': ['app/verifikasi.js', 'text/javascript; charset=utf-8', 'no-cache'],
   '/app/logo-baznas.png': ['app/logo-baznas.png', 'image/png', 'public, max-age=604800'],
+  ...Object.fromEntries(['token', 'komponen'].map((f) => [`/app/${f}.css`, [`app/${f}.css`, 'text/css; charset=utf-8', 'no-cache']])),
   '/app/app.css': ['app/app.css', 'text/css; charset=utf-8', 'no-cache'],
   '/app/manifest.webmanifest': ['app/manifest.webmanifest', 'application/manifest+json; charset=utf-8', 'no-cache'],
   // Halaman aplikasi beralamat /app tanpa garis miring, di luar jangkauan bawaan sw.js (/app/), jadi perlu izin eksplisit.
@@ -36,6 +38,8 @@ const FILES = {
   ...Object.fromEntries(['ikon-192', 'ikon-512', 'ikon-maskable-192', 'ikon-maskable-512', 'ikon-apple-180'].map((i) => [`/app/${i}.png`, [`app/${i}.png`, 'image/png', 'public, max-age=86400']])),
   '/app/jakarta.woff2': ['app/jakarta.woff2', 'font/woff2', 'public, max-age=604800'],
 };
+// Katalog komponen untuk tim yang membangun halaman. Tidak ada di produksi.
+if (APP_ENV !== 'production') Object.assign(FILES, { '/app/komponen': ['app/komponen.html', 'text/html; charset=utf-8', 'no-cache'], '/app/katalog.js': ['app/katalog.js', 'text/javascript; charset=utf-8', 'no-cache'] });
 // Aplikasi memuat data pribadi: hanya sumber dari server sendiri yang boleh jalan.
 const APP_HEADERS = {
   'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",

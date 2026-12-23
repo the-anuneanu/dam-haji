@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Katalog komponen · SiDAM Haji</title>
+<link rel="icon" href="/app/ikon-192.png">
+<link rel="stylesheet" href="/app/token.css">
+<link rel="stylesheet" href="/app/komponen.css">
+<link rel="stylesheet" href="/app/app.css">
+</head>
+<body class="rangka">
+<header id="sisi">
+  <div class="merek"><span class="logo" aria-hidden="true">✓</span>SiDAM Haji</div>
+  <div id="laci" tabindex="-1">
+    <nav id="menu" aria-label="Menu utama"></nav>
+    <p id="kaki"><span class="ling">{{LINGKUNGAN}}</span></p>
+  </div>
+</header>
+<div id="atas"><p id="remah"></p><div id="siapa"></div></div>
+<main id="isi" tabindex="-1"></main>
+<nav id="bawah" aria-label="Menu cepat" hidden><div id="pintas"></div><button type="button" id="bukaMenu" aria-expanded="false" aria-controls="laci"></button></nav>
+<dialog id="dialog"></dialog>
+<div id="kabar" popover="manual" role="status" aria-live="polite"></div>
+<noscript>Halaman ini membutuhkan JavaScript.</noscript>
+<script src="/app/komponen.js"></script>
+<script src="/app/rangka.js"></script>
+<script src="/app/grafik.js"></script>
+<script src="/app/katalog.js"></script>
+</body>
+</html>

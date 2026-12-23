@@ -1,6 +1,6 @@
 # Design system SiDAM
 
-Fondasi tampilan yang dipakai semua modul di `/app`. Tanpa framework dan tanpa proses build: komponennya adalah fungsi JavaScript yang mengembalikan HTML.
+Fondasi tampilan yang dipakai semua modul aplikasi. Tanpa framework dan tanpa proses build: komponennya adalah fungsi JavaScript yang mengembalikan HTML.
 
 Contoh hidup setiap komponen ada di **`/app/komponen`** (dev dan lokal saja, di produksi alamat itu menjawab 404).
 

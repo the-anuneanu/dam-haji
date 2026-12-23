@@ -1,4 +1,4 @@
-// Uji PWA dan navigasi ponsel di /app: manifest, ikon, service worker, layar luring, lalu navigasi bawah untuk setiap peran di lebar 360 dan 390.
+// Uji PWA dan navigasi ponsel: manifest, ikon, service worker, layar luring, lalu navigasi bawah untuk setiap peran di lebar 360 dan 390.
 // Jalankan: TEST_DATABASE_URL=postgres://... npm run test:pwa
 import { chromium } from "playwright";
 import { mkdirSync } from "node:fs";
@@ -18,14 +18,14 @@ try {
   let r = await fetch(s.url + "/app/manifest.webmanifest", { redirect: "manual" });
   assert(r.status === 200 && r.headers.get("content-type").startsWith("application/manifest+json"), "manifest dilayani dengan tipe MIME yang benar");
   const m = await r.json();
-  assert(m.start_url === "/app" && m.scope === "/app" && m.id.includes("dam_haji_amalkan_app") && m.display === "standalone", "manifest hanya mencakup /app");
+  assert(m.start_url === "/" && m.scope === "/" && m.id.includes("dam_haji_amalkan_app") && m.display === "standalone", "manifest mencakup alamat utama, dengan identitas yang sama seperti sebelum pindah");
   for (const i of m.icons) {
     r = await fetch(s.url + i.src, { redirect: "manual" }); const g = PNG.sync.read(Buffer.from(await r.arrayBuffer()));
     assert(r.status === 200 && r.headers.get("content-type") === "image/png" && `${g.width}x${g.height}` === i.sizes, `ikon ${i.sizes} ${i.purpose}`);
   }
   for (const u of ["any", "maskable"]) for (const z of ["192x192", "512x512"]) assert(m.icons.some((i) => i.purpose === u && i.sizes === z), `manifest memuat ikon ${u} ${z}`);
   r = await fetch(s.url + "/app/sw.js", { redirect: "manual" });
-  assert(r.status === 200 && r.headers.get("content-type").startsWith("text/javascript") && r.headers.get("service-worker-allowed") === "/app", "service worker boleh mencakup /app");
+  assert(r.status === 200 && r.headers.get("content-type").startsWith("text/javascript") && r.headers.get("service-worker-allowed") === "/", "service worker boleh mencakup /");
   assert((await fetch(s.url + m.start_url, { redirect: "manual" })).status === 200, "start_url dibuka tanpa pengalihan");
 
   const ctx = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
@@ -33,8 +33,8 @@ try {
   p.on("pageerror", (e) => galat.push(e.message)); p.on("console", (x) => x.type() === "error" && galat.push(x.text()));
   const shot = (n) => p.screenshot({ path: path.join(shots, n + ".png") });
   // Service worker
-  await p.goto(s.url + "/app"); await p.waitForSelector("[data-pilih]");
-  assert((await p.evaluate(async () => (await navigator.serviceWorker.ready).scope)) === s.url + "/app", "service worker aktif dengan scope /app");
+  await p.goto(s.url + "/"); await p.waitForSelector("[data-pilih]");
+  assert((await p.evaluate(async () => (await navigator.serviceWorker.ready).scope)) === s.url + "/", "service worker aktif dengan scope /");
   await p.evaluate(() => navigator.serviceWorker.controller || new Promise((ok) => navigator.serviceWorker.addEventListener("controllerchange", ok, { once: true })).then(() => true));
   const cdp = await ctx.newCDPSession(p);
   const mf = await cdp.send("Page.getAppManifest"); assert(mf.url.endsWith("/app/manifest.webmanifest") && !mf.errors.length, "Chrome membaca manifest tanpa galat");
@@ -68,19 +68,19 @@ try {
     }
     assert(true, `${nama}: semua halaman pas di 360 dan 390, menu aktif sesuai, isi terbawah tidak tertutup`);
   };
-  for (const x of ["jemaah", "amil"]) { await p.goto(s.url + "/app#masuk"); await p.click(`[data-pilih=${x}]`); await p.waitForSelector("#bawah:visible"); await periksa(x, p); }
-  const masuk = async (h, un) => { await h.goto(s.url + "/app"); await h.click(`[data-pilih='${un}']`); await h.fill("#ks", sandi); await h.click("form button:not([type])"); await h.waitForSelector("#bawah:visible"); };
+  for (const x of ["jemaah", "amil"]) { await p.goto(s.url + "/#masuk"); await p.click(`[data-pilih=${x}]`); await p.waitForSelector("#bawah:visible"); await periksa(x, p); }
+  const masuk = async (h, un) => { await h.goto(s.url + "/"); await h.click(`[data-pilih='${un}']`); await h.fill("#ks", sandi); await h.click("form button:not([type])"); await h.waitForSelector("#bawah:visible"); };
   // Empat peramban sekaligus; setiap peramban memeriksa seperempat peran.
   await Promise.all([0, 1, 2, 3].map(async (i) => {
     const c = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true }), h = await c.newPage(); h.on("pageerror", (e) => galat.push(e.message));
     await masuk(h, akun[i]);
-    for (const un of akun.filter((_, k) => k % 4 === i)) { await api("/demo/ganti", { username: un }, h); await h.goto(s.url + "/app"); await h.reload(); await h.waitForSelector("#bawah:visible"); await periksa(un, h); }
+    for (const un of akun.filter((_, k) => k % 4 === i)) { await api("/demo/ganti", { username: un }, h); await h.goto(s.url + "/"); await h.reload(); await h.waitForSelector("#bawah:visible"); await periksa(un, h); }
     await c.close();
   }));
-  await p.goto(s.url + "/app"); await masuk(p, "demo.pengawas");
+  await p.goto(s.url + "/"); await masuk(p, "demo.pengawas");
 
   // Laci menu
-  await p.goto(s.url + "/app#dasbor"); await p.waitForSelector(".dsb .gr"); await shot("ponsel-1-dasbor");
+  await p.goto(s.url + "/#dasbor"); await p.waitForSelector(".dsb .gr"); await shot("ponsel-1-dasbor");
   await p.click("#bukaMenu"); assert(await p.isVisible("#keluar") && await p.evaluate(() => document.querySelector("#isi").inert), "laci memuat tombol keluar dan mengunci isi di belakangnya"); await shot("ponsel-2-lainnya");
   await p.mouse.click(350, 400); assert(!(await p.isVisible("#laci")), "ketukan di luar laci menutupnya");
   await p.click("#bukaMenu"); await p.click("#menu a[data-hal=audit]"); await p.waitForSelector("#bukaMenu.kini"); assert(!(await p.isVisible("#laci")), "memilih menu menutup laci dan menandai Menu");
@@ -88,10 +88,15 @@ try {
   await p.click("#bukaMenu"); await p.setViewportSize({ width: 1280, height: 800 }); await p.waitForSelector("#isi:not([inert])");
   assert(!(await p.isVisible("#bawah")) && await p.isVisible("#menu a[data-hal=dasbor]"), "desktop tetap memakai menu samping lengkap");
 
+  // Ponsel yang memakai aplikasi sebelum pindah: service worker lamanya (scope /app) diganti, lalu /app tetap terbuka.
+  await p.evaluate(() => navigator.serviceWorker.register("/app/sw.js", { scope: "/app" })); await p.goto("about:blank"); await p.goto(s.url + "/app#audit"); await p.waitForSelector("#menu a[data-hal=audit][aria-current]", { state: "attached" });
+  assert(p.url() === s.url + "/#audit", "tautan lama /app#audit sampai ke halaman yang sama di alamat utama");
+  await p.waitForFunction(async () => (await navigator.serviceWorker.getRegistrations()).length === 1); assert((await p.evaluate(async () => (await navigator.serviceWorker.getRegistrations())[0].scope)) === s.url + "/", "service worker alamat lama dilepas, yang baru tetap aktif");
+
   // Cache dan layar luring
   await p.setViewportSize({ width: 360, height: 740 });
   const isiCache = await p.evaluate(async () => Object.fromEntries(await Promise.all((await caches.keys()).map(async (k) => [k, (await (await caches.open(k)).keys()).map((x) => new URL(x.url).pathname).sort()]))));
-  assert(Object.keys(isiCache).every((k) => k.startsWith("dam_haji_amalkan_app")) && Object.keys(isiCache).length === 1 && Object.values(isiCache).flat().every((x) => x === "/app" || x.startsWith("/app/")), "cache berawalan dam_haji_amalkan_app dan hanya berisi kode aplikasi, tanpa jawaban API"); assert((await p.$$eval("script[src], link[rel=stylesheet]", (x) => x.map((y) => new URL(y.src || y.href).pathname))).every((x) => Object.values(isiCache)[0].includes(x)), "semua script dan gaya halaman ada di cache");
+  assert(Object.keys(isiCache).every((k) => k.startsWith("dam_haji_amalkan_app")) && Object.keys(isiCache).length === 1 && Object.values(isiCache).flat().every((x) => x === "/" || x.startsWith("/app/")), "cache berawalan dam_haji_amalkan_app dan hanya berisi kode aplikasi, tanpa jawaban API"); assert((await p.$$eval("script[src], link[rel=stylesheet]", (x) => x.map((y) => new URL(y.src || y.href).pathname))).every((x) => Object.values(isiCache)[0].includes(x)), "semua script dan gaya halaman ada di cache");
   assert(galat.length === 0, "tanpa galat di peramban" + galat.join("; "));
   // setOffline tidak memutus fetch milik service worker, jadi servernya ikut dimatikan.
   await ctx.setOffline(true); await s.tutup(); await p.reload(); await p.waitForURL("**/app/luring"); assert((await p.textContent("h1")) === "Tidak ada koneksi internet", "peran tanpa pekerjaan lapangan melihat halaman luring saat tanpa koneksi"); assert(await p.evaluate(() => getComputedStyle(document.body).fontFamily.includes("Inter")), "halaman luring tetap bergaya"); await shot("ponsel-3-luring");

@@ -14,8 +14,9 @@ await new Promise((resolve, reject) => { srv.on("message", (m) => m === "ready" 
 
 try {
   let r = await fetch(base + "/");
-  assert(r.status === 200 && (await r.text()).includes("SiDAM"), "halaman utama dilayani");
+  assert(r.status === 200 && (await r.text()).includes("Prototipe SiDAM"), "tanpa DATABASE_URL, alamat utama menampilkan prototipe");
   assert(r.headers.get("x-content-type-options") === "nosniff", "header keamanan terpasang");
+  for (const p of ["/app", "/app/", "/index.html"]) { r = await fetch(base + p + "?a=1", { redirect: "manual" }); assert(r.status === 302 && r.headers.get("location") === "/?a=1", `${p} dialihkan ke alamat utama`); }
   r = await fetch(base + "/healthz");
   const h = await r.json();
   assert(r.status === 200 && h.status === "ok" && h.env === "production", "/healthz sehat dan menyebut lingkungan");
@@ -43,6 +44,13 @@ await new Promise((resolve, reject) => { dev.on("message", (m) => m === "ready" 
 try {
   const html = await (await fetch(`http://127.0.0.1:${DEV_PORT}/`)).text();
   assert(html.includes("LINGKUNGAN DEVELOPMENT"), "dev menampilkan pita penanda");
+  const adaDb = spawn(process.execPath, ["server.js"], { cwd: root, env: { ...process.env, PORT: String(PORT + 2), APP_ENV: "development", DATABASE_URL: "postgres://uji@127.0.0.1:1/tidak_ada" }, stdio: ["ignore", "ignore", "ignore", "ipc"] });
+  try {
+    await new Promise((resolve, reject) => { adaDb.on("message", (m) => m === "ready" && resolve()); setTimeout(() => reject(new Error("server dengan database tidak siap")), 5000); });
+    const r = await fetch(`http://127.0.0.1:${PORT + 2}/`), isi = await r.text();
+    assert(isi.includes("/app/app.js") && r.headers.get("content-security-policy") && r.headers.get("x-robots-tag"), "dengan DATABASE_URL, alamat utama membuka aplikasi beserta header pengamannya");
+    assert((await (await fetch(`http://127.0.0.1:${PORT + 2}/prototipe`)).text()).includes("Prototipe SiDAM"), "prototipe pindah ke /prototipe");
+  } finally { adaDb.kill("SIGTERM"); }
   console.log("Semua uji server lulus.");
 } finally {
   dev.kill("SIGTERM");

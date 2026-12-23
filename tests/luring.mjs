@@ -24,13 +24,13 @@ try {
   const buka = async (un, hal) => {
     const c = await browser.newContext({ ...lebar, permissions: ["camera", "geolocation"], geolocation: { latitude: -7.58, longitude: 110.29, accuracy: 12 }, acceptDownloads: true }), p = await c.newPage();
     p.galat = []; p.on("pageerror", (e) => p.galat.push(e.message));
-    await p.goto(s.url + "/app"); await p.evaluate(async () => { await navigator.serviceWorker.ready; if (!navigator.serviceWorker.controller) await new Promise((ok) => navigator.serviceWorker.addEventListener("controllerchange", ok, { once: true })); });
+    await p.goto(s.url + "/"); await p.evaluate(async () => { await navigator.serviceWorker.ready; if (!navigator.serviceWorker.controller) await new Promise((ok) => navigator.serviceWorker.addEventListener("controllerchange", ok, { once: true })); });
     await p.click(`[data-pilih='demo.${un}']`); await p.fill("#ks", sandi); await p.click("form button:not([type])"); await p.waitForSelector("#bawah:visible");
     if (hal) await ke(p, hal);
     return p;
   };
   const ke = async (p, hal) => { await p.evaluate((h) => { location.hash = h; }, hal); await p.waitForSelector("#badan section"); };
-  const ganti = async (p, un, hal) => { await p.evaluate(async (u) => { await fetch("/api/app/demo/ganti", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: u }) }); }, "demo." + un); await p.goto(s.url + "/app#" + hal); await p.reload(); await p.waitForSelector("#badan section"); };
+  const ganti = async (p, un, hal) => { await p.evaluate(async (u) => { await fetch("/api/app/demo/ganti", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: u }) }); }, "demo." + un); await p.goto(s.url + "/#" + hal); await p.reload(); await p.waitForSelector("#badan section"); };
   const putus = async (p) => { await p.context().setOffline(true); await s.tutup(); await p.waitForSelector("#badan:has-text('Tanpa sinyal')"); };
   const sambung = async (p) => { s = await server(PORT, demo); await p.context().setOffline(false); await p.evaluate(() => dispatchEvent(new Event("online"))); };
   const shot = (p, n) => p.screenshot({ path: path.join(shots, n + ".png"), fullPage: true });
@@ -44,8 +44,9 @@ try {
   assert((await j.textContent("#kabar")).includes("Tersimpan di ponsel"), "penyembelihan tanpa sinyal tersimpan di ponsel"); await j.waitForSelector(`[data-rekam='${E[0]}']`, { state: "detached" });
   await j.click(`[data-rekam='${E[1]}']`); await potret(j); await j.click("#kirimB"); await tutup(j);
   await j.waitForSelector(".status:has-text('Menunggu sinyal') >> nth=1"); await shot(j, "lapangan-2-tanpa-sinyal");
-  await j.goto("about:blank"); await j.goto(`http://127.0.0.1:${PORT}/app`); await j.waitForSelector("[data-rekam]");
+  await j.goto("about:blank"); await j.goto(`http://127.0.0.1:${PORT}/`); await j.waitForSelector("[data-rekam]");
   assert(j.url().endsWith("#lapangan") && (await j.textContent("#badan")).match(/Menunggu sinyal/g).length === 2 && (await j.locator("[data-rekam]").count()) === 2, "aplikasi yang ditutup terbuka lagi tanpa sinyal, dan rekamannya masih ada");
+  await j.goto("about:blank"); await j.goto(`http://127.0.0.1:${PORT}/app`); await j.waitForSelector("[data-rekam]"); assert(true, "ikon lama yang membuka /app juga tetap terbuka tanpa sinyal");
   const lokal = await j.evaluate(async () => {
     const d = await new Promise((ok) => { const r = indexedDB.open("sidam-lapangan"); r.onsuccess = () => ok(r.result); }), semua = (t) => new Promise((ok) => { const r = d.transaction(t).objectStore(t).getAll(); r.onsuccess = () => ok(r.result); });
     const [k] = await semua("kunci"), baca = (x) => new TextDecoder().decode(x.segel.isi);

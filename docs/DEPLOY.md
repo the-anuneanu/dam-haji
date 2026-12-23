@@ -166,9 +166,9 @@ git push origin dev
 
 Buka tab **Actions** di GitHub. Workflow *Deploy ke VPS* harus hijau, dan https://dev.dam-haji.amalkan.com/healthz menampilkan commit terbaru. Lakukan hal yang sama di `main` untuk produksi.
 
-### Langkah 5. Aplikasi pendaftaran (`/app`) di dev
+### Langkah 5. Aplikasi SiDAM di dev
 
-Tahap 1-6 (database, impor daftar jemaah, pendaftaran, simulasi pembayaran, hewan dan penyembelihan, serta distribusi dan sertifikat) berjalan di `/app`. Lakukan sekali di VPS, setelah perubahannya masuk ke branch `dev`:
+Tahap 1-6 (database, impor daftar jemaah, pendaftaran, simulasi pembayaran, hewan dan penyembelihan, serta distribusi dan sertifikat) berjalan di alamat utama `/`. Alamat lama `/app` dialihkan ke sana, dan prototipe lama ada di `/prototipe`. Lakukan sekali di VPS, setelah perubahannya masuk ke branch `dev`:
 
 ```bash
 cd /var/www/sidam-dev
@@ -193,7 +193,7 @@ cd /var/www/sidam-dev
 npm run akun-demo
 ```
 
-Perintah ini mencetak satu kata sandi untuk semua akun demo. Catat, lalu buka `/app`, pilih perannya, dan isi kata sandi itu. Setelah masuk, **Ganti pengguna** di menu samping membuka lagi halaman pilihan, dan peran demo lain bisa dipilih tanpa mengetik sandi lagi sampai Anda keluar. Jalankan ulang untuk mengganti kata sandinya. Jemaah dan amil tidak membutuhkan akun.
+Perintah ini mencetak satu kata sandi untuk semua akun demo. Catat, lalu buka alamat utama, pilih perannya, dan isi kata sandi itu. Setelah masuk, **Ganti pengguna** di menu samping membuka lagi halaman pilihan, dan peran demo lain bisa dipilih tanpa mengetik sandi lagi sampai Anda keluar. Jalankan ulang untuk mengganti kata sandinya. Jemaah dan amil tidak membutuhkan akun.
 
 Perubahan skema berjalan otomatis saat aplikasi dimulai ulang, dan data yang sudah ada dipertahankan. Cadangkan dulu database sebelum pembaruan besar (lihat **Cadangan** di bawah).
 
@@ -215,9 +215,9 @@ Batas laju membutuhkan header `X-Real-IP` dari Nginx (sudah ada di `deploy/nginx
 
 **Halaman verifikasi `/v/...`** ditujukan untuk siapa saja yang memindai sertifikat. Jika situs dipasangi kata sandi Nginx, pemindai juga diminta kata sandi itu.
 
-### Langkah 6. Pemasangan PWA `/app` di dev
+### Langkah 6. Pemasangan PWA di dev
 
-Berkas PWA (`manifest.webmanifest`, `sw.js`, ikon, halaman luring) dilayani `server.js` dengan tipe MIME dan header `Service-Worker-Allowed: /app` yang benar, jadi ikut terpasang lewat deploy biasa. Kalau situs dibuka tanpa kata sandi Nginx, tidak ada yang perlu diubah di VPS.
+Berkas PWA (`manifest.webmanifest`, `sw.js`, ikon, halaman luring) dilayani `server.js` dengan tipe MIME dan header `Service-Worker-Allowed: /` yang benar, jadi ikut terpasang lewat deploy biasa. Kalau situs dibuka tanpa kata sandi Nginx, tidak ada yang perlu diubah di VPS.
 
 **Hanya jika kata sandi Nginx dari Langkah 2f dipasang:** Android dapat mengambil manifest dan ikon tanpa kata sandi itu, jadi berkasnya perlu dikecualikan. Buka `/etc/nginx/sites-available/dev.dam-haji.amalkan.com.conf`, lalu salin blok ini ke dalam `server { ... }` yang memuat `listen 443 ssl`, di atas `location /`. Jangan menimpa seluruh berkas, karena Certbot sudah menambahkan baris SSL di sana.
 
@@ -237,18 +237,20 @@ location ~ ^/app/(manifest\.webmanifest|sw\.js|luring|ikon-[a-z0-9-]+\.png)$ {
 ```bash
 sudo nginx -t && sudo systemctl reload nginx
 curl -I https://dev.dam-haji.amalkan.com/app/manifest.webmanifest   # 200, application/manifest+json
-curl -I https://dev.dam-haji.amalkan.com/app/sw.js                  # 200, Service-Worker-Allowed: /app
-curl -I https://dev.dam-haji.amalkan.com/app                        # 401 kalau kata sandi Nginx dipasang, 200 kalau tidak
+curl -I https://dev.dam-haji.amalkan.com/app/sw.js                  # 200, Service-Worker-Allowed: /
+curl -I https://dev.dam-haji.amalkan.com/                           # 401 kalau kata sandi Nginx dipasang, 200 kalau tidak
 ```
 
-**Periksa di Chrome desktop:** buka `/app`, lalu DevTools (F12) → **Application**.
+**Periksa di Chrome desktop:** buka alamat utama, lalu DevTools (F12) → **Application**.
 
-- **Manifest:** nama *SiDAM Haji*, Start URL `/app`, empat ikon tampil, dan tidak ada pesan di bagian *Installability*.
-- **Service workers:** `sw.js` berstatus *activated and is running* dengan scope `/app`.
+- **Manifest:** nama *SiDAM Haji*, Start URL `/`, empat ikon tampil, dan tidak ada pesan di bagian *Installability*.
+- **Service workers:** `sw.js` berstatus *activated and is running* dengan scope `/`.
 - **Cache storage:** hanya ada `dam_haji_amalkan_app-luring-v1` berisi empat berkas, tanpa data jemaah.
 - **Network → Offline**, lalu muat ulang: halaman "Tidak ada koneksi internet" tampil.
 
-**Periksa di HP Android:** buka `/app` di Chrome, masuk, lalu menu ⋮ → **Instal aplikasi** (atau *Tambahkan ke layar utama*). Buka dari ikonnya: aplikasi tampil tanpa bilah alamat. Di iPhone pakai Safari → Bagikan → **Tambahkan ke Layar Utama**.
+**Periksa di HP Android:** buka alamat utama di Chrome, masuk, lalu menu ⋮ → **Instal aplikasi** (atau *Tambahkan ke layar utama*). Buka dari ikonnya: aplikasi tampil tanpa bilah alamat. Di iPhone pakai Safari → Bagikan → **Tambahkan ke Layar Utama**.
+
+Aplikasi yang dipasang saat alamatnya masih `/app` tetap terbuka, tetapi bisa menampilkan bilah alamat. Kirim dulu semua rekaman yang belum terkirim, lalu pasang ulang dari alamat utama. Berkas pendukung sengaja tetap di `/app/...`, jadi blok Nginx di atas tidak berubah.
 
 Kalau versi lama pernah dibuka dan pesannya masih muncul, hapus data situs ini saja di Chrome (ikon gembok → Setelan situs → Hapus data), lalu buka ulang.
 
@@ -291,5 +293,5 @@ Darurat langsung di VPS: `cd /var/www/sidam-prod && git checkout <commit-lama> &
 
 ### Catatan
 
-- Prototipe di `/` menyimpan data di peramban pengguna (localStorage). Aplikasi di `/app` memakai PostgreSQL dan membutuhkan `.env` per lingkungan (Langkah 5).
+- Prototipe di `/prototipe` menyimpan data di peramban pengguna (localStorage). Aplikasi di `/` memakai PostgreSQL dan membutuhkan `.env` per lingkungan (Langkah 5). Tanpa `DATABASE_URL`, `/` menampilkan prototipe.
 - GitHub Pages tetap men-deploy `main` sebagai cadangan pratinjau statis.

@@ -515,5 +515,12 @@ function halPeran() {
 }
 
 addEventListener('hashchange', () => { if (!S) return; rute(); $('#isi').focus({ preventScroll: true }); });
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('/app/sw.js', { scope: '/app', updateViaCache: 'none' }).catch((e) => console.warn('Service worker tidak terpasang:', e.message));
+// Service worker dari alamat lama (/app) baru dilepas setelah yang baru aktif, supaya ponsel tidak pernah kehilangan mode tanpa sinyal.
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/app/sw.js', { scope: '/', updateViaCache: 'none' }).then(() => navigator.serviceWorker.getRegistrations()).then(async (semua) => {
+  const lama = semua.filter((r) => new URL(r.scope).pathname === '/app'), baru = semua.find((r) => new URL(r.scope).pathname === '/');
+  if (!lama.length || !baru) return;
+  const w = baru.installing ?? baru.waiting;
+  if (!baru.active && w) await new Promise((ok) => w.addEventListener('statechange', () => w.state === 'activated' && ok()));
+  if (baru.active) await Promise.all(lama.map((r) => r.unregister()));
+}).catch((e) => console.warn('Service worker tidak terpasang:', e.message));
 mulai();

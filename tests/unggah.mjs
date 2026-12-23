@@ -16,7 +16,7 @@ try {
   const buka = async (un, lebar = { width: 390, height: 800 }) => {
     const c = await browser.newContext({ viewport: lebar, isMobile: lebar.width < 600, hasTouch: lebar.width < 600, deviceScaleFactor: 2, permissions: ["camera", "geolocation"], geolocation: { latitude: -7.58, longitude: 110.29, accuracy: 12 } }), p = await c.newPage();
     p.on("pageerror", (e) => galat.push(`${un}: ${e.message}`));
-    await p.goto(s.url + "/app"); await p.click(`[data-pilih='demo.${un}']`); await p.fill("#ks", sandi); await p.click("form button:not([type])"); await p.waitForSelector("#badan section, #badan .bidang");
+    await p.goto(s.url + "/"); await p.click(`[data-pilih='demo.${un}']`); await p.fill("#ks", sandi); await p.click("form button:not([type])"); await p.waitForSelector("#badan section, #badan .bidang");
     return p;
   };
   // Dari halaman utama lewat tombolnya, seperti yang dilakukan petugas.
@@ -49,7 +49,7 @@ try {
   const { kunci } = (await publik("/jemaah/cari", { q: porsi })).d.baris[0], o = (await publik("/otp/kirim", { kunci, hp: "0800123456" })).d, { tiket } = (await publik("/otp/cek", { otp: o.otp, kode: o.kode_simulasi })).d;
   const dam = (await publik("/dam", { tiket, nik: "1111111111111111", laz_id: 1, pernyataan: true })).d.nomor;
   const amil = await browser.newPage({ viewport: { width: 1280, height: 800 } }); amil.on("pageerror", (e) => galat.push("amil: " + e.message));
-  await amil.goto(s.url + "/app"); await amil.click("[data-pilih=amil]"); await amil.evaluate(() => { location.hash = "jemaah"; }); await amil.click(`[data-dam='${dam}']`);
+  await amil.goto(s.url + "/"); await amil.click("[data-pilih=amil]"); await amil.evaluate(() => { location.hash = "jemaah"; }); await amil.click(`[data-dam='${dam}']`);
   const lanjutkan = async (sampai) => { for (let i = 0; i < 9; i++) { await amil.waitForSelector("#lanjutSim:enabled"); const langkah = await amil.textContent("#dialog .catatan b"); if (langkah === sampai) return i; await amil.click("#lanjutSim"); await amil.waitForSelector(`#dialog .catatan b:not(:text-is("${langkah}"))`); } throw new Error("GAGAL: tidak sampai " + sampai); };
   assert(await lanjutkan("Disembelih") === 5, "lima kali tekan dari menunggu pembayaran sampai hewan layak sembelih");
 

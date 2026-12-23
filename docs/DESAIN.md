@@ -12,7 +12,7 @@ Contoh hidup setiap komponen ada di **`/app/komponen`** (dev dan lokal saja, di 
 | `app/komponen.css` | Tombol, formulir, rangka, panel, tabel, status, dialog | token |
 | `app/komponen.js` | Fungsi komponen, tidak mengenal halaman, peran, atau API | - |
 | `app/rangka.js` | Menu samping, bilah atas, navigasi bawah, kepala halaman | komponen |
-| `app/tugas.js`, `app/jemaah.js`, `app/dasbor.js`, `app/hewan.js`, `app/distribusi.js`, `app/lapangan.js`, `app/unggah.js` | Halaman per modul dan daftar "Perlu Anda kerjakan" | semua di atas |
+| `app/tugas.js`, `app/jemaah.js`, `app/dasbor.js`, `app/hewan.js`, `app/mitra.js`, `app/distribusi.js`, `app/lapangan.js`, `app/unggah.js` | Halaman per modul dan daftar "Perlu Anda kerjakan" | semua di atas |
 | `app/antrean.js` | Kiriman yang disimpan dulu di ponsel, dan daftar pekerjaan tanpa sinyal | komponen, `api()` |
 | `app/grafik.js` | Panel dasbor (`W.bars`, `W.table`, `W.donut`, ...) | komponen |
 | `app/app.css` | Gaya khusus satu halaman | token, komponen |

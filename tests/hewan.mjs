@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 import { chmodSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { assert, cli, db, env, klien, kosongkan, root, server } from "./bantu.mjs";
+import { assert, benihMitra, cli, db, env, klien, kosongkan, root, server } from "./bantu.mjs";
 process.env.DATA_KEY = env().DATA_KEY;
 const { hashSandi, enkripsi } = createRequire(import.meta.url)("../lib/kripto.js");
 const { hitungBatas } = createRequire(import.meta.url)("../lib/sla.js");
@@ -32,7 +32,7 @@ try {
       ('TRF48-00001', 102, 1, 6, 21000000, 'DISAHKAN', 2, 3, now(), 'R1', 4, now(), 21000000, 5, now()), ('TRF48-00002', 102, 1, 1, 3500000, 'DITRANSFER', 2, 3, now(), 'R2', NULL, NULL, NULL, NULL, NULL), ('TRF48-00003', 102, 7, 1, 3500000, 'DISAHKAN', 2, 3, now(), 'R3', 4, now(), 3500000, 5, now());
     INSERT INTO pembayaran (dam_id, bank_id, va, nominal, dibayar_pada, referensi, simulasi, transfer_id) SELECT i, 102, 'VA' || i, 3500000, now(), 'P' || i, true, CASE i WHEN 7 THEN 2 WHEN 8 THEN 3 ELSE 1 END FROM generate_series(1, 8) i;
     INSERT INTO transfer_rincian SELECT transfer_id, id FROM pembayaran`);
-  const potret = async () => JSON.stringify((await Promise.all(["jemaah", "dam", "transfer", "pembayaran", "musim"].map((t) => db.query(`SELECT * FROM ${t} ORDER BY 1`)))).map((r) => r.rows));
+  const potret = async () => JSON.stringify((await Promise.all(["jemaah", "dam", "transfer", "pembayaran", "musim"].map((t) => db.query(`SELECT * FROM ${t} ORDER BY 1`)))).map((r) => r.rows), (k, v) => (["jalur", "penugasan_terakhir"].includes(k) ? undefined : v)); // kolom baru dari migrasi 007
   const sebelum = await potret();
   s = await server(3997, demo);
   const publik = klien(s.url), A = {};
@@ -44,7 +44,8 @@ try {
   assert((await potret()) === sebelum, "data jemaah, pendaftaran, dan dana lama tidak berubah, dan akun demo baru hidup dengan kata sandi lama");
 
   console.log("Pendataan dan SKSH");
-  const dasar = { asal_nama: "Peternakan Uji", asal_daerah: "Kab. Magelang", jenis: "DOMBA", umur_bulan: 14 };
+  await benihMitra("pengawas");
+  const dasar = { mitra: "MTR-00001", jenis: "DOMBA", umur_bulan: 14 };
   const ekor = Array.from({ length: 9 }, (_, i) => ({ eartag: `et-40000${i + 1}`, bobot: "26,5" }));
   assert((await A.koordinator("/hewan", { ...dasar, ekor })).d.jumlah === 9, "beberapa hewan dicatat sekaligus");
   assert((await A.koordinator("/hewan", { ...dasar, ekor: [{ eartag: "ET-500001", bobot: 26 }, { eartag: "ET-400001", bobot: 26 }] })).s === 409 && (await db.query("SELECT 1 FROM hewan WHERE eartag = 'ET-500001'")).rowCount === 0, "eartag ganda ditolak dan tidak tersimpan sebagian");

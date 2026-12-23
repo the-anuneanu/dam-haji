@@ -18,6 +18,8 @@ const SUMBER_TUGAS = [
       boleh('sembelih.catat') && ['sembelih', st('LAYAK'), 'hewan siap disembelih', 'tab=LAYAK'], boleh('sembelih.catat') && ['sembelih', bk('DITAHAN'), 'bukti ditahan karena belum lengkap', 'tab=DITAHAN'], boleh('sembelih.catat') && ['sembelih', bk('DIKEMBALIKAN'), 'bukti dikembalikan pengawas mutu', 'tab=DIKEMBALIKAN'],
       boleh('bukti.sahkan') && ['sembelih', bk('MENUNGGU'), 'bukti menunggu pengesahan', 'tab=MENUNGGU']];
   }],
+  ['/mitra', ['mitra.periksa', 'mitra.survei', 'mitra.tetapkan'], (d) => [boleh('mitra.periksa') && ['peternak', d.jumlah.DIAJUKAN ?? 0, 'calon mitra peternak menunggu periksa dokumen', 'tab=DIAJUKAN'], boleh('mitra.survei') && ['peternak', d.jumlah.DOKUMEN_SAH ?? 0, 'kandang calon mitra menunggu survei', 'tab=DOKUMEN_SAH'], boleh('mitra.tetapkan') && ['peternak', d.jumlah.LAYAK ?? 0, 'calon mitra peternak menunggu penetapan', 'tab=LAYAK']]],
+  ['/penugasan', ['penugasan.susun', 'penugasan.tetapkan'], (d) => [boleh('penugasan.susun') && ['penugasan', d.menunggu, 'jemaah belum mendapat peternak'], boleh('penugasan.tetapkan') && ['penugasan', d.jumlah.DIUSULKAN ?? 0, 'penugasan peternak menunggu penetapan', 'tab=DIUSULKAN']]],
   ['/batch', ['alokasi.ajukan', 'alokasi.putus'], (d) => [boleh('alokasi.ajukan') && ['alokasi', d.siap.reduce((a, x) => a + x.jumlah, 0), 'nomor DAM menunggu hewan'], boleh('alokasi.putus') && ['alokasi', d.total.diajukan, 'alokasi menunggu persetujuan']]],
   ['/paket', ['paket.kemas', 'gudang.masuk', 'selisih-paket.putus'], (d) => {
     const st = (k) => d.jumlah[k] ?? 0;

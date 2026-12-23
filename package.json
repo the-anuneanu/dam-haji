@@ -11,6 +11,7 @@
     "test:daftar": "node tests/daftar.mjs",
     "test:api": "node tests/api.mjs",
     "test:rbac": "node tests/rbac.mjs",
+    "test:mitra": "node tests/mitra.mjs",
     "test:hewan": "node tests/hewan.mjs",
     "test:distribusi": "node tests/distribusi.mjs",
     "test:simulasi": "node tests/simulasi.mjs",

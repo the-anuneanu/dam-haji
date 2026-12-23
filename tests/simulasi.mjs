@@ -47,7 +47,7 @@ try {
   assert(r.d.ikut === 1 && (await status(lima)) === "DANA_DITERUSKAN", "transfer yang sudah digabung petugas diteruskan, dan jumlah yang ikut maju dilaporkan");
   await sampai(empat, "Hewan dialokasikan");
   const koordinator = await masuk("koordinator"), dokter = await masuk("dokter-hewan"), rph = await masuk("rph"), juleha = await masuk("juleha");
-  await koordinator("/hewan", { asal_nama: "Peternakan Uji", asal_daerah: "Kab. Magelang", jenis: "DOMBA", umur_bulan: 14, ekor: [{ eartag: "ET-700001", bobot: 26 }] });
+  await koordinator("/hewan", { mitra: (await db.query("SELECT nomor FROM mitra LIMIT 1")).rows[0].nomor, jenis: "DOMBA", umur_bulan: 14, ekor: [{ eartag: "ET-700001", bobot: 26 }] });
   await dokter("/sksh", { eartag: ["ET-700001"], sehat: true, nomor: "SKSH-1" });
   await sampai(empat, "Hewan layak sembelih");
   assert((await db.query("SELECT status FROM hewan WHERE eartag = 'ET-700001'")).rows[0].status === "SEHAT", "stok hewan petugas tidak terpakai");

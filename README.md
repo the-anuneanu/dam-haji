@@ -66,7 +66,26 @@ Jemaah yang sudah terdaftar memakai langkah 1-2 untuk melihat status DAM-nya. Ti
 - Nama dan alamat mustahik dienkripsi di database.
 - Sertifikat dan halaman verifikasinya selalu bertanda **CONTOH** dan "Belum ditandatangani", karena pelaksanaannya masih simulasi. Logo dan nama ketua BAZNAS di sana belum berarti persetujuan BAZNAS. Tanda itu baru boleh dilepas setelah ada persetujuan tertulis.
 
-Belum ada: jendela waktu penyembelihan, pencocokan GPS dengan lokasi RPH, video, pendaftaran mitra peternak, armada, sensor suhu, pengesahan karkas dan paket oleh pengawas mutu, tanda tangan elektronik sertifikat, dan pengiriman sertifikat lewat WhatsApp.
+Belum ada: jendela waktu penyembelihan, pencocokan GPS dengan lokasi RPH, video, pencatatan pembayaran ke peternak, armada, sensor suhu, pengesahan karkas dan paket oleh pengawas mutu, tanda tangan elektronik sertifikat, dan pengiriman sertifikat lewat WhatsApp.
+
+### Modul mitra peternak
+
+| Urutan | Pihak | Yang dikerjakan |
+|---|---|---|
+| 1 | Peternak | Mendaftar tanpa akun, dengan nomor HP dan OTP: data usaha, lokasi kandang, populasi dan ternak siap potong, kesehatan, rekening, dan dokumen |
+| 2 | Koordinator wilayah | Memeriksa dokumen |
+| 3 | Dokter hewan | Menyurvei kandang dan mengisi kapasitas yang disetujui, paling banyak sejumlah ternak siap potong |
+| 4 | Pejabat penetapan Kementerian | Menetapkan mitra, atau membekukannya di kemudian hari |
+| 5 | Perencana operator | Menyusun penugasan untuk DAM yang dananya sudah disahkan LAZ |
+| 6 | Pejabat penetapan Kementerian | Menetapkan penugasan setelah melihat verifikasi bank, LAZ, dan dokter hewan |
+| 7 | Peternak | Menyanggupi atau menolak pesanan di halaman pendaftarannya |
+
+- Pencocokan mendahulukan peternak di kab/kota jemaah, lalu yang terdekat di provinsi yang sama. Provinsi lain hanya dipakai kalau perencana mencentangnya. Kapasitas yang disetujui tidak pernah terlampaui, dan yang belum mendapat peternak tetap menunggu.
+- Yang diteruskan ke peternak adalah pesanan hewan, bukan uang. Pembayaran ke peternak belum dicatat sistem.
+- Hewan baru hanya bisa dicatat dari mitra aktif, dan hanya dialokasikan ke nomor DAM yang ditugaskan ke peternak itu. Hewan yang tercatat sebelum modul ini harus ditautkan lewat Koreksi Data sebelum dialokasikan.
+- Pesanan yang ditolak, atau milik mitra yang dibekukan dan belum ada hewannya, kembali ke antrean.
+- NIK, nomor HP, dan rekening peternak dienkripsi. Akun demo tidak pernah menerima KTP, NIB, atau buku rekeningnya. Jejak audit tidak memuat identitasnya.
+- Jemaah memilih jalur pembayaran: bersama pelunasan biaya haji, atau lewat kanal LAZ. Keduanya ditampung bank yang ditunjuk. Penagihan bersama pelunasan masih simulasi; sambungan ke sistem pelunasan haji belum ada.
 
 ### Modul petugas lapangan
 
@@ -95,7 +114,7 @@ Rincian DAM di halaman **Data jemaah** punya tombol **Lanjutkan simulasi**. Satu
 
 - Tombolnya hanya ada di `MODE_DEMO=1`, untuk pengunjung tanpa akun dan akun demo. Di produksi (`APP_ENV=production`) server selalu menolaknya. Akun demo harus sudah disiapkan dengan `npm run akun-demo`.
 - `lib/simulasi.js` memanggil fungsi yang sama dengan layar petugas, atas nama akun demo setiap peran. Syarat dan pemisahan pelakunya tetap berlaku.
-- Hewan, mustahik, foto, tanda tangan, dan lokasinya dibuat sebagai contoh. Stok hewan dan mustahik yang dicatat lewat layar petugas tidak terpakai.
+- Peternak, hewan, mustahik, foto, tanda tangan, dan lokasinya dibuat sebagai contoh. Stok hewan dan mustahik yang dicatat lewat layar petugas tidak terpakai.
 - Kalau petugas sudah menggabungkan beberapa nomor DAM dalam satu transfer, batch, atau surat jalan, nomor lain di dalamnya ikut maju.
 - Jejak audit menulis pelakunya `simulasi` dengan `lanjut_simulasi: true` di datanya. Pengecualiannya pembayaran (`sistem-bank-simulasi`) dan penerbitan sertifikat (`sistem`), yang pelakunya sama seperti biasa.
 
@@ -105,9 +124,9 @@ Setiap pihak punya dasbor dengan susunan seperti di presentasi (`app/dasbor.js`)
 
 ### Peran dan akun
 
-Hak setiap peran tertulis di `lib/peran.js` dan diperiksa server di setiap permintaan. Dari 26 peran, yang belum aktif hanya mitra peternak (menunggu pendaftaran mitra).
+Hak setiap peran tertulis di `lib/peran.js` dan diperiksa server di setiap permintaan. Mitra peternak tidak memakai akun; ia masuk dengan nomor HP dan OTP.
 
-- Halaman depan meminta pengunjung memilih dirinya. Jemaah dan amil di dev langsung lanjut tanpa akun; peran lain mengisi kata sandi. Berganti pengguna dilakukan di halaman yang sama.
+- Halaman depan meminta pengunjung memilih dirinya. Jemaah, amil, dan peternak di dev langsung lanjut tanpa akun; peran lain mengisi kata sandi. Berganti pengguna dilakukan di halaman yang sama.
 - `npm run akun-demo` menyiapkan satu akun demo per peran dan mencetak satu kata sandi untuk semuanya. Akun demo hanya hidup di `MODE_DEMO=1` dan selalu menerima nama serta nomor porsi yang tersamar.
 - Yang mengajukan dan yang menyetujui harus orang yang berbeda. Aturan ini dijaga di hak peran, di kode, dan di batasan database.
 - RPH, logistik, dan dokter hewan punya pimpinan sendiri yang menyetujui akun petugasnya. Auditor dan pengelola sistem belum punya, jadi akunnya dibuat dari server.
@@ -127,12 +146,14 @@ npm start                            # http://localhost:3001
 | `app/manifest.webmanifest`, `app/sw.js`, `app/luring.html` | PWA: pemasangan dan pembukaan tanpa koneksi. Yang masuk cache hanya kode aplikasi, tidak pernah data |
 | `app/antrean.js`, `app/lapangan.js`, `app/unggah.js` | Antrean kiriman tanpa sinyal di ponsel, halaman petugas lapangan, dan halaman Unggah Dokumentasi |
 | `app/token.css`, `app/komponen.*`, `app/rangka.js` | Design system bersama. Panduan: [docs/DESAIN.md](docs/DESAIN.md), contoh hidup di `/app/komponen` (bukan di produksi) |
-| `app/tugas.js`, `app/jemaah.js`, `app/dasbor.js`, `app/hewan.js`, `app/distribusi.js` | Halaman per modul |
+| `app/tugas.js`, `app/jemaah.js`, `app/dasbor.js`, `app/hewan.js`, `app/mitra.js`, `app/distribusi.js` | Halaman per modul |
 | `lib/api.js` | API internal `/api/app/*` dan aturan hak akses |
 | `lib/daftar.js`, `bin/impor-daftar.js` | Pembaca dan impor PDF daftar kuota jemaah |
 | `lib/kantor.js`, `lib/data/kantor-laz.json` | Kantor LAZ di Jawa Timur beserta sumbernya, dan perhitungan jarak |
 | `lib/peran.js` | Daftar peran, haknya, dan larangan rangkap |
 | `lib/dana.js` | Pembayaran, transfer, penerimaan, dan rekonsiliasi |
+| `lib/mitra.js`, `lib/penugasan.js` | Pendaftaran dan verifikasi mitra peternak, dan pembagian pesanan menurut domisili dan kapasitas |
+| `lib/data/wilayah.json` | Provinsi dan kab/kota beserta sumbernya |
 | `lib/hewan.js` | Hewan, SKSH, alokasi, penyembelihan, bukti, dan angka dasbornya |
 | `lib/distribusi.js` | Paket, gudang, mustahik, surat jalan, serah terima, dan selisih |
 | `lib/sertifikat.js`, `lib/qr.js` | Penerbitan, penahanan, dan verifikasi sertifikat, serta gambar QR |
@@ -150,7 +171,7 @@ Kantor yang sudah terdata: BAZNAS, LAZISMU, Nurul Hayat, BMH, dan Dewan Dakwah. 
 
 Batasan jejak audit: perubahan pada catatan lama terdeteksi, tetapi orang yang menguasai database bisa menyusun ulang seluruh rantai. Untuk produksi, sidik terakhir perlu dititipkan ke pihak lain secara berkala.
 
-Daftar jemaah asli adalah data pribadi. Jangan memasukkan PDF, hasil ekstraksi, atau cuplikannya ke repositori ini. Uji memakai data tiruan: `TEST_DATABASE_URL=postgres://.../sidam_uji npm run test:api`, `test:rbac`, `test:hewan`, `test:distribusi`, `test:lapangan`, `test:luring` (merekam tanpa sinyal di peramban), `test:unggah` (halaman Unggah Dokumentasi di peramban), `test:app`, dan `test:pwa` (PWA dan navigasi ponsel).
+Daftar jemaah asli adalah data pribadi. Jangan memasukkan PDF, hasil ekstraksi, atau cuplikannya ke repositori ini. Uji memakai data tiruan: `TEST_DATABASE_URL=postgres://.../sidam_uji npm run test:api`, `test:rbac`, `test:mitra`, `test:hewan`, `test:distribusi`, `test:lapangan`, `test:luring` (merekam tanpa sinyal di peramban), `test:unggah` (halaman Unggah Dokumentasi di peramban), `test:app`, dan `test:pwa` (PWA dan navigasi ponsel).
 
 ## Deploy ke VPS (PM2 + Nginx)
 

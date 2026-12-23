@@ -41,7 +41,7 @@ Jemaah yang sudah terdaftar memakai langkah 1-2 untuk melihat status DAM-nya. Ti
 | 3 | Perencana operator | Menyusun batch: nomor DAM yang dananya sudah disahkan LAZ ditautkan ke hewan ber-SKSH, sesuai urutan pendaftaran |
 | 4 | Pimpinan operator | Menyetujui batch. Status DAM menjadi `HEWAN_DIALOKASIKAN` |
 | 5 | Petugas RPH, lalu dokter hewan | Menerima dan menimbang, lalu memeriksa kelayakan. Hewan di bawah 25 kg harus ditolak, dan nomor DAM-nya kembali menunggu pengganti |
-| 6 | Juleha | Mencatat penyembelihan dengan foto dan GPS. Waktunya dari server |
+| 6 | Juleha | Mencatat penyembelihan dengan foto dan GPS. Waktunya dari server, kecuali yang direkam tanpa sinyal |
 | 7 | Pengawas mutu RPH | Mengesahkan atau mengembalikan bukti. Setelah sah, status DAM menjadi `DISEMBELIH` dan fotonya terlihat oleh jemaah |
 | 8 | Petugas RPH | Mencatat berat karkas |
 
@@ -66,7 +66,27 @@ Jemaah yang sudah terdaftar memakai langkah 1-2 untuk melihat status DAM-nya. Ti
 - Nama dan alamat mustahik dienkripsi di database.
 - Sertifikat dan halaman verifikasinya selalu bertanda **CONTOH** dan "Belum ditandatangani", karena pelaksanaannya masih simulasi. Logo dan nama ketua BAZNAS di sana belum berarti persetujuan BAZNAS. Tanda itu baru boleh dilepas setelah ada persetujuan tertulis.
 
-Belum ada: jendela waktu penyembelihan, pencocokan GPS dengan lokasi RPH, perekaman tanpa sinyal, video, pendaftaran mitra peternak, armada, sensor suhu, pengesahan karkas dan paket oleh pengawas mutu, tanda tangan elektronik sertifikat, dan pengiriman sertifikat lewat WhatsApp.
+Belum ada: jendela waktu penyembelihan, pencocokan GPS dengan lokasi RPH, video, pendaftaran mitra peternak, armada, sensor suhu, pengesahan karkas dan paket oleh pengawas mutu, tanda tangan elektronik sertifikat, dan pengiriman sertifikat lewat WhatsApp.
+
+### Modul petugas lapangan
+
+| Halaman | Isi |
+|---|---|
+| Kerja Lapangan | Daftar hewan yang siap disembelih atau paket yang diantar, dan rekaman yang belum terkirim. Tetap bisa dibuka tanpa sinyal |
+| Laporan Kendala | Hewan sakit, mati, atau hilang, alat rusak, suhu gudang, kendaraan, dan lokasi. Ditangani pimpinan lembaga pelapornya, dengan jam SLA. Laporan tidak mengubah status hewan atau paket |
+| Koreksi Data | Perbaikan salah tulis: petugas mengajukan dengan alasan, pimpinan lembaganya menyetujui. Setiap data hanya bisa dikoreksi sebelum langkah berikutnya memakainya. Bukti, dana, dan serah terima tidak bisa dikoreksi |
+| Rekap Harian | Pekerjaan satu hari dari jejak audit, bisa diunduh. Petugas melihat miliknya sendiri, pimpinan melihat seluruh lembaganya |
+
+Perekaman tanpa sinyal:
+
+- Berlaku untuk catat hewan, penyembelihan, lengkapi bukti, serah terima, laporan paket, dan laporan kendala. Menimbang, SKSH, pemeriksaan kelayakan, penerimaan gudang, dan surat jalan tetap butuh sinyal.
+- Rekaman disimpan dulu di ponsel, lalu terkirim sendiri saat tersambung selama aplikasinya terbuka. Yang ditolak server tidak dihapus: sebabnya tampil dan petugas yang memutuskan.
+- Setiap kiriman bernomor (`kiriman_id`), jadi yang terkirim dua kali hanya tercatat sekali.
+- Waktu penyembelihan, serah terima, dan kendala diambil dari jam ponsel, paling lama 72 jam lalu dan tidak mendahului langkah sebelumnya, dan ditandai "direkam tanpa sinyal" di rincian, jejak audit, dan sertifikat. Jam ponsel yang tidak masuk akal diganti waktu server.
+- Isinya terenkripsi di ponsel dan hanya terkirim dari akun yang merekamnya. Daftar pekerjaan dihapus setelah 24 jam atau saat keluar.
+- Di situs berkata sandi Nginx (dev), membuka aplikasi dari awal tanpa sinyal hanya berhasil kalau ponsel tahu dirinya sedang tidak tersambung.
+
+Foto dan dokumen pendukung: SKSH, foto pendataan, penerimaan RPH, pengemasan, dan gudang, bukti transfer bank, serta mutasi rekening LAZ. Foto dikecilkan otomatis; SKSH, bukti transfer, dan mutasi boleh PDF. Paling besar 1 MB per berkas, lima berkas per jenis, dan tidak bisa diganti atau dihapus. Laporan paket rusak wajib berfoto.
 
 ### Tombol Lanjutkan simulasi (khusus dev)
 
@@ -84,11 +104,12 @@ Setiap pihak punya dasbor dengan susunan seperti di presentasi (`app/dasbor.js`)
 
 ### Peran dan akun
 
-Hak setiap peran tertulis di `lib/peran.js` dan diperiksa server di setiap permintaan. Dari 23 peran, yang belum aktif hanya mitra peternak (menunggu pendaftaran mitra).
+Hak setiap peran tertulis di `lib/peran.js` dan diperiksa server di setiap permintaan. Dari 26 peran, yang belum aktif hanya mitra peternak (menunggu pendaftaran mitra).
 
 - Halaman depan `/app` meminta pengunjung memilih dirinya. Jemaah dan amil di dev langsung lanjut tanpa akun; peran lain mengisi kata sandi. Berganti pengguna dilakukan di halaman yang sama.
 - `npm run akun-demo` menyiapkan satu akun demo per peran dan mencetak satu kata sandi untuk semuanya. Akun demo hanya hidup di `MODE_DEMO=1` dan selalu menerima nama serta nomor porsi yang tersamar.
 - Yang mengajukan dan yang menyetujui harus orang yang berbeda. Aturan ini dijaga di hak peran, di kode, dan di batasan database.
+- RPH, logistik, dan dokter hewan punya pimpinan sendiri yang menyetujui akun petugasnya. Auditor dan pengelola sistem belum punya, jadi akunnya dibuat dari server.
 - LAZ hanya melihat datanya, dan bank hanya melihat transaksinya. Kementerian dan auditor melihat semuanya dalam bentuk tersamar.
 
 Belum ada: verifikasi dua langkah, akses darurat, jeda SLA, notifikasi eskalasi SLA, libur nasional dalam hitungan hari kerja, dan pengembalian dana (menunggu aturan).
@@ -102,7 +123,8 @@ npm start                            # http://localhost:3001/app
 
 | Berkas | Isi |
 |---|---|
-| `app/manifest.webmanifest`, `app/sw.js`, `app/luring.html` | PWA untuk `/app`: pemasangan dan halaman luring. Data tidak pernah disimpan di cache |
+| `app/manifest.webmanifest`, `app/sw.js`, `app/luring.html` | PWA untuk `/app`: pemasangan dan pembukaan tanpa koneksi. Yang masuk cache hanya kode aplikasi, tidak pernah data |
+| `app/antrean.js`, `app/lapangan.js` | Antrean kiriman tanpa sinyal di ponsel, dan halaman petugas lapangan |
 | `app/token.css`, `app/komponen.*`, `app/rangka.js` | Design system bersama. Panduan: [docs/DESAIN.md](docs/DESAIN.md), contoh hidup di `/app/komponen` (bukan di produksi) |
 | `app/tugas.js`, `app/jemaah.js`, `app/dasbor.js`, `app/hewan.js`, `app/distribusi.js` | Halaman per modul di `/app` |
 | `lib/api.js` | API internal `/api/app/*` dan aturan hak akses |
@@ -114,7 +136,9 @@ npm start                            # http://localhost:3001/app
 | `lib/distribusi.js` | Paket, gudang, mustahik, surat jalan, serah terima, dan selisih |
 | `lib/sertifikat.js`, `lib/qr.js` | Penerbitan, penahanan, dan verifikasi sertifikat, serta gambar QR |
 | `app/verifikasi.html`, `app/verifikasi.js` | Halaman publik yang dibuka dari QR sertifikat |
-| `lib/berkas.js` | Penyimpanan foto bukti di disk |
+| `lib/kendala.js`, `lib/koreksi.js`, `lib/rekap.js` | Laporan kendala, koreksi data, dan rekap harian |
+| `lib/lampiran.js` | Foto dan dokumen pendukung |
+| `lib/berkas.js` | Penyimpanan foto dan dokumen di disk |
 | `lib/sla.js` | Jam SLA dan targetnya |
 | `lib/akun.js` | Usulan, persetujuan, dan pencabutan akun |
 | `lib/audit.js` | Jejak audit berantai dan verifikasinya |
@@ -125,7 +149,7 @@ Kantor yang sudah terdata: BAZNAS, LAZISMU, Nurul Hayat, BMH, dan Dewan Dakwah. 
 
 Batasan jejak audit: perubahan pada catatan lama terdeteksi, tetapi orang yang menguasai database bisa menyusun ulang seluruh rantai. Untuk produksi, sidik terakhir perlu dititipkan ke pihak lain secara berkala.
 
-Daftar jemaah asli adalah data pribadi. Jangan memasukkan PDF, hasil ekstraksi, atau cuplikannya ke repositori ini. Uji memakai data tiruan: `TEST_DATABASE_URL=postgres://.../sidam_uji npm run test:api`, `test:rbac`, `test:hewan`, `test:distribusi`, `test:app`, dan `test:pwa` (PWA dan navigasi ponsel).
+Daftar jemaah asli adalah data pribadi. Jangan memasukkan PDF, hasil ekstraksi, atau cuplikannya ke repositori ini. Uji memakai data tiruan: `TEST_DATABASE_URL=postgres://.../sidam_uji npm run test:api`, `test:rbac`, `test:hewan`, `test:distribusi`, `test:lapangan`, `test:luring` (merekam tanpa sinyal di peramban), `test:app`, dan `test:pwa` (PWA dan navigasi ponsel).
 
 ## Deploy ke VPS (PM2 + Nginx)
 

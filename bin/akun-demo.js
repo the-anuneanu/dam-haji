@@ -17,6 +17,8 @@ const AKUN = [
   ['demo.koordinator', 'koordinator_wilayah', 'OPERATORSIM'], ['demo.perencana', 'perencana_operator', 'OPERATORSIM'], ['demo.operator', 'pimpinan_operator', 'OPERATORSIM'],
   ['demo.dokter-hewan', 'dokter_hewan', 'DOKTERSIM'], ['demo.rph', 'petugas_rph', 'RPHSIM'], ['demo.juleha', 'juleha', 'RPHSIM'], ['demo.pengawas-mutu', 'pengawas_mutu_rph', 'RPHSIM'],
   ['demo.gudang', 'petugas_gudang', 'LOGISTIKSIM'], ['demo.logistik', 'petugas_pengiriman', 'LOGISTIKSIM'],
+  ['demo.pimpinan-rph', 'pimpinan_rph', 'RPHSIM'], ['demo.admin-rph', 'admin_lembaga', 'RPHSIM'], ['demo.pimpinan-logistik', 'pimpinan_logistik', 'LOGISTIKSIM'], ['demo.admin-logistik', 'admin_lembaga', 'LOGISTIKSIM'],
+  ['demo.pimpinan-dokter', 'pimpinan_dokter_hewan', 'DOKTERSIM'], ['demo.admin-dokter', 'admin_lembaga', 'DOKTERSIM'],
   ['demo.auditor', 'auditor', 'AUDITORSIM'], ['demo.platform', 'admin_platform', 'SIDAM'],
 ];
 async function main() {

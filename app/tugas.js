@@ -24,6 +24,8 @@ const SUMBER_TUGAS = [
     return [boleh('paket.kemas') && ['paket', d.siap.length, 'hewan siap dikemas'], boleh('gudang.masuk') && ['paket', st('DIKEMAS') + st('KEMBALI'), 'paket menuju gudang, belum diterima', 'tab=DIKEMAS'], boleh('selisih-paket.putus') && ['paket', st('SELISIH'), 'selisih paket menunggu keputusan', 'tab=SELISIH']];
   }],
   ['/surat', ['surat.susun', 'paket.serah'], (d) => [boleh('surat.susun') && ['kirim', d.titik.filter((t) => t.menunggu).length, 'titik dengan mustahik yang menunggu paket'], boleh('paket.serah') && ['kirim', d.surat.filter((s) => s.milik_saya && ['DISIAPKAN', 'DIKIRIM'].includes(s.status)).length, 'surat jalan Anda belum selesai']]],
+  ['/kendala', ['kendala.tangani'], (d) => [['kendala', d.jumlah.BARU ?? 0, 'laporan kendala belum ditangani', 'tab=BARU']]],
+  ['/koreksi', ['koreksi.putus'], (d) => [['koreksi', d.jumlah.DIAJUKAN ?? 0, 'koreksi data menunggu persetujuan', 'tab=DIAJUKAN']]],
   ['/akun', ['akun.putus'], (d) => [['akun', d.baris.filter((a) => a.status === 'DIUSULKAN').length, 'usulan akun menunggu persetujuan', 'tab=DIUSULKAN']]],
 ];
 const sumberTugas = () => SUMBER_TUGAS.filter(([, hak]) => hak.some(boleh));
@@ -41,7 +43,7 @@ async function muatTugas(segera) {
   return tugasTadi;
 }
 function tandaiTugas() {
-  const jumlah = {};
+  const jumlah = { lapangan: jumlahAntre };
   for (const [hal, j] of tugasTadi.isi) jumlah[hal] = (jumlah[hal] ?? 0) + j;
   tandaiMenu(jumlah);
 }

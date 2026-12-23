@@ -91,10 +91,10 @@ try {
   // Cache dan layar luring
   await p.setViewportSize({ width: 360, height: 740 });
   const isiCache = await p.evaluate(async () => Object.fromEntries(await Promise.all((await caches.keys()).map(async (k) => [k, (await (await caches.open(k)).keys()).map((x) => new URL(x.url).pathname).sort()]))));
-  assert(Object.keys(isiCache).every((k) => k.startsWith("dam_haji_amalkan_app")) && Object.values(isiCache).flat().join() === "/app/ikon-192.png,/app/inter.woff2,/app/komponen.css,/app/luring,/app/token.css", "cache berawalan dam_haji_amalkan_app dan hanya berisi halaman luring");
+  assert(Object.keys(isiCache).every((k) => k.startsWith("dam_haji_amalkan_app")) && Object.keys(isiCache).length === 1 && Object.values(isiCache).flat().every((x) => x === "/app" || x.startsWith("/app/")), "cache berawalan dam_haji_amalkan_app dan hanya berisi kode aplikasi, tanpa jawaban API"); assert((await p.$$eval("script[src], link[rel=stylesheet]", (x) => x.map((y) => new URL(y.src || y.href).pathname))).every((x) => Object.values(isiCache)[0].includes(x)), "semua script dan gaya halaman ada di cache");
   assert(galat.length === 0, "tanpa galat di peramban" + galat.join("; "));
   // setOffline tidak memutus fetch milik service worker, jadi servernya ikut dimatikan.
-  await ctx.setOffline(true); await s.tutup(); await p.reload(); assert((await p.textContent("h1")) === "Tidak ada koneksi internet", "tanpa koneksi, halaman luring tampil"); assert(await p.evaluate(() => getComputedStyle(document.body).fontFamily.includes("Inter")), "halaman luring tetap bergaya"); await shot("ponsel-3-luring");
+  await ctx.setOffline(true); await s.tutup(); await p.reload(); await p.waitForURL("**/app/luring"); assert((await p.textContent("h1")) === "Tidak ada koneksi internet", "peran tanpa pekerjaan lapangan melihat halaman luring saat tanpa koneksi"); assert(await p.evaluate(() => getComputedStyle(document.body).fontFamily.includes("Inter")), "halaman luring tetap bergaya"); await shot("ponsel-3-luring");
   assert(!(await p.evaluate(() => fetch("/api/app/saya").then(() => true, () => false))), "API tidak pernah dijawab dari cache");
   s = await server(3989, { MODE_DEMO: "1" }); await ctx.setOffline(false); await p.click("a.tombol"); await p.waitForSelector("#bawah:visible"); assert(true, "setelah tersambung, tombol coba lagi membuka aplikasi");
   console.log("Semua uji PWA dan navigasi ponsel lulus.");

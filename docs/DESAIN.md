@@ -12,11 +12,12 @@ Contoh hidup setiap komponen ada di **`/app/komponen`** (dev dan lokal saja, di 
 | `app/komponen.css` | Tombol, formulir, rangka, panel, tabel, status, dialog | token |
 | `app/komponen.js` | Fungsi komponen, tidak mengenal halaman, peran, atau API | - |
 | `app/rangka.js` | Menu samping, bilah atas, navigasi bawah, kepala halaman | komponen |
-| `app/tugas.js`, `app/jemaah.js`, `app/dasbor.js`, `app/hewan.js`, `app/distribusi.js` | Halaman per modul dan daftar "Perlu Anda kerjakan" | semua di atas |
+| `app/tugas.js`, `app/jemaah.js`, `app/dasbor.js`, `app/hewan.js`, `app/distribusi.js`, `app/lapangan.js` | Halaman per modul dan daftar "Perlu Anda kerjakan" | semua di atas |
+| `app/antrean.js` | Kiriman yang disimpan dulu di ponsel, dan daftar pekerjaan tanpa sinyal | komponen, `api()` |
 | `app/grafik.js` | Panel dasbor (`W.bars`, `W.table`, `W.donut`, ...) | komponen |
 | `app/app.css` | Gaya khusus satu halaman | token, komponen |
 
-Urutan muatnya seperti di `app/index.html`. Berkas baru harus didaftarkan di `FILES` pada `server.js`. Jika `token.css` atau `komponen.css` berubah, naikkan versi `CACHE` di `app/sw.js` supaya layar luring ikut diperbarui.
+Urutan muatnya seperti di `app/index.html`. Berkas baru harus didaftarkan di `FILES` pada `server.js` dan di `BERKAS` pada `app/sw.js`, supaya aplikasinya tetap terbuka tanpa sinyal. Versi cache-nya dihitung sendiri dari isi berkas.
 
 ## Membuat halaman baru
 
@@ -49,6 +50,8 @@ function halGudang() {
 | Status | `status(kode, nama)`; label bebas `label(nada, nama)` |
 | Perjalanan | `tahapan([[nama, waktu, keterangan]])` |
 | Kolom formulir | `isian`, `isianArea`, `isianPilih`. Wajib diisi kecuali `{ wajib: false }` |
+| Foto atau dokumen | `isianBerkas(id, nama, { dokumen })`, lalu `await bacaIsian(id)` untuk isinya yang sudah dikecilkan (`app/lapangan.js`) |
+| Kiriman petugas lapangan | `kirimLapangan({ jalur, body, nama, objek })` sebagai ganti `api()`: disimpan dulu di ponsel, `{ tertunda: true }` bila belum ada sinyal |
 | Memeriksa formulir | `<form novalidate>`, lalu `periksaForm(form)` sebelum `kerjakan` |
 | Menjalankan kerja | `kerjakan(tombol, wadahGalat, fn)`: tombol terkunci, galat tampil di tempatnya |
 | Menunjuk kolom yang salah | `throw galatKolom('idKolom', 'Pesannya')` |

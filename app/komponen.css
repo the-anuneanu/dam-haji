@@ -55,6 +55,7 @@ input:not([type=radio],[type=checkbox]),select,textarea{width:100%;min-height:va
 input:not([type=radio],[type=checkbox]):hover:enabled,select:hover:enabled,textarea:hover:enabled{border-color:var(--redup)}
 input:not([type=radio],[type=checkbox]):focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--p7);outline-offset:0;border-color:var(--p7)}
 textarea{resize:vertical}
+::file-selector-button{font:inherit;font-size:var(--t2);font-weight:700;margin-right:var(--j3);padding:var(--j1) var(--j3);border:1px solid var(--garis);border-radius:var(--r2);background:var(--putih);color:var(--hijau);cursor:pointer}
 select{text-overflow:ellipsis}
 ::placeholder{color:var(--samar);opacity:1}
 input[type=radio],input[type=checkbox]{width:20px;height:20px;accent-color:var(--hijau);flex:none;margin:0}

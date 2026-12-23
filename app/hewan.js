@@ -65,7 +65,7 @@ function halHewan() {
       if ($('#catatH')) $('#catatH').onclick = () => formHewan(muat);
       if (!$('#terbit')) return;
       const dipilih = pasangMassal(el, 'ekor', { satuan: 'hewan', ajakan: 'Pilih hewan yang sudah diperiksa' });
-      $('#terbit').onclick = () => { const eartag = dipilih(); tanya({ judul: `SKSH untuk ${n(eartag.length)} hewan`, isi: `<p>Satu surat boleh mencakup beberapa hewan yang diperiksa bersama.</p>${isian('sksh', 'Nomor SKSH', 'maxlength="60"')}`, tombol: 'Terbitkan SKSH', kirim: async () => { await api('/sksh', { eartag, sehat: true, nomor: $('#sksh').value }); await usaiH(`SKSH terbit untuk ${n(eartag.length)} hewan`, muat)(); } }); };
+      $('#terbit').onclick = () => { const eartag = dipilih(); tanya({ judul: `SKSH untuk ${n(eartag.length)} hewan`, isi: `<p>Satu surat boleh mencakup beberapa hewan yang diperiksa bersama.</p>${isian('sksh', 'Nomor SKSH', 'maxlength="60"')}${isianBerkas('dokS', 'Dokumen SKSH', { dokumen: true, wajib: false, ket: 'Foto atau PDF, paling besar 1 MB. Boleh menyusul dari rincian hewan.' })}`, tombol: 'Terbitkan SKSH', kirim: async () => { await api('/sksh', { eartag, sehat: true, nomor: $('#sksh').value, dokumen: await bacaIsian('dokS') }); await usaiH(`SKSH terbit untuk ${n(eartag.length)} hewan`, muat)(); } }); };
       $('#tolakS').onclick = () => { const eartag = dipilih(); tanya({ judul: `Tolak ${n(eartag.length)} hewan`, isi: isian('alasan', 'Alasan penolakan'), tombol: 'Tolak hewan', bahaya: true, kirim: async () => { await api('/sksh', { eartag, sehat: false, alasan: $('#alasan').value }); await usaiH(`${n(eartag.length)} hewan ditolak`, muat)(); } }); };
     },
   });
@@ -75,8 +75,8 @@ function formHewan(muat) {
     ${isianArea('ekorH', 'Eartag dan bobot (kg), satu hewan per baris', 'rows="6" placeholder="ET-402118 26,5&#10;ET-402119 25,8"')}
     ${S.demo ? '<p class="kecil redup"><button type="button" class="tautan" id="contohH">Isi 5 hewan contoh</button></p>' : ''}`, kirim: async () => {
     const baris = $('#ekorH').value.split('\n').map((x) => x.trim()).filter(Boolean).map((x, i) => { const m = x.match(/^(\S+)[\s;]+([\d.,]+)(?:\s*kg)?$/i); if (!m) throw galatKolom('ekorH', `Baris ${i + 1}: tulis eartag, spasi, lalu bobotnya. Contoh: ET-402118 26,5`); return { eartag: m[1], bobot: m[2] }; });
-    const r = await api('/hewan', { asal_nama: $('#asalN').value, asal_daerah: $('#asalD').value, jenis: $('#jenisH').value, umur_bulan: Number($('#umurH').value), ekor: baris });
-    await usaiH(`${n(r.jumlah)} hewan tercatat`, muat)();
+    const { tertunda } = await kirimLapangan({ jalur: '/hewan', nama: `${n(baris.length)} hewan dari ${$('#asalN').value}`, body: { asal_nama: $('#asalN').value, asal_daerah: $('#asalD').value, jenis: $('#jenisH').value, umur_bulan: Number($('#umurH').value), ekor: baris } });
+    await usaiH(tertunda ? PESAN_TERTUNDA : `${n(baris.length)} hewan tercatat`, muat)();
   } });
   if ($('#contohH')) $('#contohH').onclick = () => {
     const awal = 900000 + crypto.getRandomValues(new Uint32Array(1))[0] % 99990;
@@ -183,25 +183,29 @@ function rekam({ eartag, lama, serah, sesudah }) {
   D.addEventListener('close', saatTutup);
   $('form', D).onsubmit = (e) => { e.preventDefault(); kerjakan($('#kirimB'), $('.salah', D), async () => {
     const lok = lokasi && { lat: lokasi.lat, lng: lokasi.lng, akurasi: lokasi.akurasi };
-    if (serah) { await api(`/paket/${nama}/serah`, { foto, ttd: ttd.ambil(), lokasi: lok, waktu_perangkat: new Date().toISOString(), contoh }); D.close(); kabari(`${nama} diterima mustahik`); await sesudah(); return; }
-    const r = await api(`/hewan/${eartag}/${lama ? 'bukti' : 'sembelih'}`, { foto, lokasi: lok, waktu_perangkat: new Date().toISOString(), contoh });
-    D.close(); kabari(r.status === 'DITAHAN' ? `${eartag} tercatat, buktinya ditahan` : `${eartag} menunggu pengesahan`); await sesudah();
+    if (serah) { const r = await kirimLapangan({ jalur: `/paket/${nama}/serah`, nama: `Serah terima ${nama}`, objek: nama, body: { foto, ttd: ttd.ambil(), lokasi: lok, contoh } }); D.close(); kabari(r.tertunda ? PESAN_TERTUNDA : `${nama} diterima mustahik`); await sesudah(); return; }
+    const { d: r, tertunda } = await kirimLapangan({ jalur: `/hewan/${eartag}/${lama ? 'bukti' : 'sembelih'}`, nama: `${lama ? 'Bukti' : 'Penyembelihan'} ${eartag}`, objek: eartag, body: { foto, lokasi: lok, contoh } });
+    D.close(); kabari(tertunda ? PESAN_TERTUNDA : r.status === 'DITAHAN' ? `${eartag} tercatat, buktinya ditahan` : `${eartag} menunggu pengesahan`); await sesudah();
   }); };
   segar(); bukaKamera();
 }
 
 async function rincianHewan(eartag, sesudah, kembali) {
   try {
-    const { hewan: h, kiriman, akurasi_maks: maks } = await api('/hewan/' + eartag), periksa = h.bukti === 'MENUNGGU' && boleh('bukti.sahkan');
+    const { hewan: h, kiriman, lampiran, akurasi_maks: maks } = await api('/hewan/' + eartag), koreksi = koreksiHewan(h), periksa = h.bukti === 'MENUNGGU' && boleh('bukti.sahkan');
     const jalan = [['Didata', h.dicatat_pada, `${esc(h.asal_nama)}, ${kg(h.bobot_awal)}`], [h.status === 'TIDAK_SEHAT' ? 'SKSH ditolak' : 'SKSH terbit', h.sksh_pada, esc(h.sksh_nomor ?? '')], ['Dialokasikan', h.batch_status === 'DISETUJUI' && h.dialokasikan_pada, esc(h.batch ?? '')], ['Diterima di RPH', h.diterima_pada, h.bobot_terima ? kg(h.bobot_terima) : ''], [h.status === 'DITOLAK_RPH' ? 'Ditolak di RPH' : 'Layak sembelih', h.antemortem_pada, ''], ['Disembelih', h.waktu, esc(h.juleha ?? '')], ['Bukti disahkan', h.bukti === 'SAH' && h.diperiksa_pada, esc(h.pengesah ?? '')], ['Karkas ditimbang', h.karkas_pada, h.karkas_kg ? kg(h.karkas_kg) : '']];
+    const unggah = [h.sksh_nomor && boleh('hewan.periksa') && ['SKSH', 'Unggah SKSH', true], boleh('hewan.catat') && ['FOTO_PENDATAAN', 'Tambah foto pendataan'], h.diterima_pada && boleh('hewan.terima') && ['FOTO_TERIMA', 'Tambah foto penerimaan']].filter(Boolean);
     const beda = (k) => (k.waktu_perangkat ? Math.round(Math.abs(new Date(k.waktu_perangkat) - new Date(k.pada)) / 60000) : 0);
     const D = rincianSamping(`<div class="susun">${judulDialog(esc(h.eartag), h.bukti ? status(h.bukti, 'Bukti: ' + BUKTI[h.bukti].toLowerCase()) : status(h.status, HEWAN[h.status]))}
       ${alasanTahan(h) || h.alasan_tolak ? `<p class="catatan">${alasanTahan(h) || 'Alasan ditolak: ' + esc(h.alasan_tolak)}</p>` : ''}
       <dl><dt>Nomor DAM</dt><dd class="angka">${esc(h.dam ?? 'Belum')}</dd><dt>LAZ</dt><dd>${esc(h.laz ?? 'Belum')}</dd><dt>RPH</dt><dd>${esc(h.rph ?? 'Belum')}</dd></dl>
       ${kiriman.map((k) => `<figure class="bukti">${k.foto ? `<a href="${esc(k.foto)}" target="_blank" rel="noopener"><img src="${esc(k.foto)}" alt="Foto bukti ${esc(h.eartag)}"></a>` : '<p class="kosong">Kiriman ini tanpa foto</p>'}<figcaption>${k.contoh ? '<span class="status wa">Contoh demo</span> ' : ''}${waktu(k.pada)} · ${esc(k.oleh)}<br>
-        ${k.lat === null ? '<span class="putus">Tanpa GPS</span>' : `<span class="${k.akurasi_m <= maks ? 'utuh' : 'putus'}">GPS ${k.lat.toFixed(5)}, ${k.lng.toFixed(5)} (±${n(k.akurasi_m)} m)</span>`}${beda(k) > 10 ? `<br><span class="putus">Jam perangkat berbeda ${n(beda(k))} menit dari server</span>` : ''}${k.sha256 ? `<br>${istilah('Sidik')} <code>${esc(k.sha256.slice(0, 16))}…</code>` : ''}</figcaption></figure>`).join('')}
+        ${k.lat === null ? '<span class="putus">Tanpa GPS</span>' : `<span class="${k.akurasi_m <= maks ? 'utuh' : 'putus'}">GPS ${k.lat.toFixed(5)}, ${k.lng.toFixed(5)} (±${n(k.akurasi_m)} m)</span>`}${k.luring ? `<br>Direkam tanpa sinyal${k.waktu_perangkat ? `, ${waktu(k.waktu_perangkat)} menurut jam ponsel` : ''}` : beda(k) > 10 ? `<br><span class="putus">Jam perangkat berbeda ${n(beda(k))} menit dari server</span>` : ''}${k.sha256 ? `<br>${istilah('Sidik')} <code>${esc(k.sha256.slice(0, 16))}…</code>` : ''}</figcaption></figure>`).join('')}
+      ${lampiranHtml(lampiran, unggah)}
       <div><h3>Perjalanan hewan</h3>${tahapan(jalan)}</div>
-      <p class="salah" role="alert"></p><div class="tindakan"><button type="button" class="kedua" id="tutup">Tutup</button>${periksa ? '<span class="sebaris"><button type="button" class="bahaya" id="kembalikan">Kembalikan</button><button type="button" id="sahkanB">Sahkan bukti</button></span>' : ''}</div></div>`, { kembali });
+      <p class="salah" role="alert"></p><div class="tindakan"><button type="button" class="kedua" id="tutup">Tutup</button>${periksa ? '<span class="sebaris"><button type="button" class="bahaya" id="kembalikan">Kembalikan</button><button type="button" id="sahkanB">Sahkan bukti</button></span>' : koreksi.length ? '<button type="button" class="kedua" id="koreksiH">Ajukan koreksi</button>' : ''}</div></div>`, { kembali });
+    pasangLampiran(D, h.eartag, unggah, () => rincianHewan(eartag, sesudah, kembali));
+    if ($('#koreksiH')) $('#koreksiH').onclick = () => formKoreksi(h.eartag, h.eartag, koreksi, sesudah);
     if (periksa) {
       $('#sahkanB').onclick = () => konfirmasi({ judul: `Sahkan bukti ${esc(eartag)}?`, tombol: 'Sahkan bukti', isi: `<p>Pastikan eartag di foto sama dengan catatan. Setelah disahkan, bukti ini tampil untuk jemaah dan tidak bisa diganti.</p><dl><dt>Nomor DAM</dt><dd class="angka">${esc(h.dam)}</dd><dt>Juleha</dt><dd>${esc(h.juleha ?? '')}</dd></dl>`, kirim: async () => { await api(`/hewan/${eartag}/putus-bukti`, { sah: true }); await usaiH(`Bukti ${eartag} disahkan`, sesudah)(); } });
       $('#kembalikan').onclick = () => tanya({ judul: `Kembalikan bukti ${esc(eartag)}`, isi: isian('alasan', 'Yang harus diperbaiki'), tombol: 'Kembalikan', bahaya: true, kirim: async () => { await api(`/hewan/${eartag}/putus-bukti`, { sah: false, alasan: $('#alasan').value }); await usaiH(`Bukti ${eartag} dikembalikan`, sesudah)(); } });

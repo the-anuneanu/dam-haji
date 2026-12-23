@@ -39,7 +39,7 @@ try {
     const f = jpeg("sembelih" + i); mkdirSync(path.join(folder, sha(f).slice(0, 2)), { recursive: true }); writeFileSync(path.join(folder, sha(f).slice(0, 2), sha(f) + ".jpg"), f);
     await db.query("INSERT INTO bukti (penyembelihan_id, sha256, ukuran, lat, lng, akurasi_m, oleh) VALUES ($1,$2,3000,-7.58,110.29,9,$3)", [i, sha(f), juleha]);
   }
-  const potret = async () => JSON.stringify((await Promise.all(["jemaah", "dam", "pembayaran", "hewan", "penyembelihan", "bukti", "batch", "musim"].map((t) => db.query(`SELECT * FROM ${t} ORDER BY 1`)))).map((r) => r.rows), (k, v) => (k === "luring" ? undefined : v)); // kolom baru dari migrasi 006
+  const potret = async () => JSON.stringify((await Promise.all(["jemaah", "dam", "pembayaran", "hewan", "penyembelihan", "bukti", "batch", "musim"].map((t) => db.query(`SELECT * FROM ${t} ORDER BY 1`)))).map((r) => r.rows), (k, v) => (["luring", "jalur", "mitra_id", "penugasan_terakhir"].includes(k) ? undefined : v)); // kolom baru dari migrasi 006 dan 007
   const sebelum = await potret();
   s = await server(3993, demo);
   const publik = klien(s.url), A = {};

@@ -57,6 +57,16 @@
 .kartuPilih[aria-current]{border-color:var(--hijau);box-shadow:inset 0 0 0 1px var(--hijau)}
 .masuk button:not([type]){justify-self:stretch}
 
+.langkah h3{margin:0}
+.labelSaja{display:block;font-weight:500;font-size:var(--t2);margin-bottom:var(--j1)}
+.berkasM{list-style:none;margin:0;padding:0;border:1px solid var(--garis);border-radius:var(--r2)}
+.berkasM li{display:grid;grid-template-columns:1fr auto;gap:var(--j2) var(--j3);align-items:center;padding:var(--j3) var(--j4)}
+.berkasM li+li{border-top:1px solid var(--garis2)}
+.berkasM label{margin:0}.berkasM small{color:var(--redup)}
+.berkasM .status{justify-self:end}
+.berkasM input{grid-column:1}
+.berkasM li>button{grid-column:2}
+
 /* 2. Kamera bukti penyembelihan */
 .bidik{background:var(--tinta);color:var(--putih);border-radius:var(--r2);overflow:hidden;min-height:220px;display:grid;place-items:center;text-align:center}
 .bidik video,.bidik img{width:100%;max-height:48vh;object-fit:contain;display:block}

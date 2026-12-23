@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { assert, benihLapangan, db, jpegTiruan as jpeg, server } from "./bantu.mjs";
+import { assert, benihLapangan, benihMitra, db, jpegTiruan as jpeg, server } from "./bantu.mjs";
 const folder = mkdtempSync(path.join(tmpdir(), "bukti-uji-")), GPS = { lat: -7.58, lng: 110.29, akurasi: 9 };
 const pdf = Buffer.from("%PDF-1.4\n" + "x".repeat(2000)).toString("base64"), lalu = (menit) => new Date(Date.now() - menit * 60000).toISOString();
 let s;
@@ -23,7 +23,8 @@ try {
   }
 
   console.log("Kiriman yang diulang");
-  const dasar = { asal_nama: "Peternakan Uji", asal_daerah: "Kab. Magelang", jenis: "DOMBA", umur_bulan: 14 }, k1 = randomUUID();
+  await benihMitra();
+  const dasar = { mitra: "MTR-00001", jenis: "DOMBA", umur_bulan: 14 }, k1 = randomUUID();
   const hewan = { ...dasar, ekor: [1, 2, 3, 4].map((i) => ({ eartag: "ET-70000" + i, bobot: "26,5" })), kiriman_id: k1 };
   r = await Promise.all([1, 2, 3].map(() => A.koordinator("/hewan", hewan)));
   assert(r.filter((x) => x.s === 201).length === 1 && r.filter((x) => x.s === 200 && x.d.ulang).length === 2 && await jumlahAudit("HEWAN_DICATAT") === 4, "kiriman bernomor sama yang datang bersamaan hanya tercatat sekali, dan semuanya dijawab berhasil");

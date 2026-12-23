@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { PNG } from "pngjs";
-import { assert, benihLapangan, db, root, server } from "./bantu.mjs";
+import { assert, benihLapangan, benihMitra, db, root, server } from "./bantu.mjs";
 const shots = path.join(root, "tests", "screenshots"), folder = mkdtempSync(path.join(tmpdir(), "bukti-uji-")), demo = { MODE_DEMO: "1", BUKTI_DIR: folder }, PORT = 3980;
 mkdirSync(shots, { recursive: true });
 const { sandi, masuk } = await benihLapangan();
@@ -15,7 +15,8 @@ try {
   // Empat hewan sampai layak sembelih, lewat API.
   const A = Object.fromEntries(await Promise.all(["koordinator", "dokter-hewan", "perencana", "operator", "rph", "pengawas-mutu", "gudang", "logistik", "pelaksana-laz"].map(async (u) => [u, await masuk(s.url, u)])));
   const E = [1, 2, 3, 4].map((i) => "ET-80000" + i), lebar = { viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 };
-  await A.koordinator("/hewan", { asal_nama: "Peternakan Contoh", asal_daerah: "Kab. Magelang", jenis: "DOMBA", umur_bulan: 14, ekor: E.map((eartag) => ({ eartag, bobot: "26,5" })) });
+  await benihMitra();
+  await A.koordinator("/hewan", { mitra: "MTR-00001", jenis: "DOMBA", umur_bulan: 14, ekor: E.map((eartag) => ({ eartag, bobot: "26,5" })) });
   await A["dokter-hewan"]("/sksh", { eartag: E, sehat: true, nomor: "SKSH/01" });
   const B = (await A.perencana("/batch", { laz_id: 1, rph_id: 106, jumlah: 4, jadwal: new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10) })).d.nomor;
   await A.operator(`/batch/${B}/putus`, { setuju: true });

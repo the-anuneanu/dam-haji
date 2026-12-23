@@ -22,6 +22,7 @@ const GAMBAR = {
   rekon: 'M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4', hewan: 'M4 4h8l8 8-8 8-8-8zM8.5 8.5h.01', alokasi: 'M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7L12 7M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7L12 17',
   sembelih: 'M12 3l8 3v6c0 4.5-3.3 7.7-8 9-4.7-1.3-8-4.5-8-9V6zM8.5 12l2.5 2.5 4.5-5', paket: 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8', kirim: 'M2 6h12v11H2zM14 10h4l4 4v3h-8M6 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
   mustahik: 'M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z', sla: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3.5 2', akun: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.5-7 8-7s8 3 8 7',
+  mitra: 'M4 11l8-6 8 6v9H4zM9 20v-6h6v6', peternak: 'M4 11l8-6 8 6v9H4zM9 20v-6h6v6', penugasan: 'M4 6h9M4 12h6M4 18h9M16 8l4 4-4 4M20 12h-8',
   peran: 'M8 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 12h9v4M17 12v3', audit: 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01', 'contoh-jemaah': 'M7 3h10v18H7zM11 18h2', lainnya: 'M4 7h16M4 12h16M4 17h16',
   unggah: 'M12 16V5M8 9l4-4 4 4M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4', lapangan: 'M7 3h10v18H7zM10 12l1.5 1.5L14.5 10', kendala: 'M12 4l9 16H3zM12 10v4M12 17h.01', koreksi: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3', rekap: 'M5 5h14v15H5zM5 9h14M9 3v4M15 3v4M9 13h6M9 16h4',
   centang: 'M5 12.5l4.5 4.5L19 7.5', silang: 'M6 6l12 12M18 6L6 18', cari: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l4.5 4.5', urut: 'M12 5v14M6 13l6 6 6-6', unduh: 'M12 4v11M7 11l5 5 5-5M4 20h16', kanan: 'M9 5l7 7-7 7', bawah: 'M5 9l7 7 7-7',
@@ -32,7 +33,7 @@ const ikon = (nama, kelas = '') => `<svg class="ikon ${kelas}" viewBox="0 0 24 2
 /* ---------- status ---------- */
 // Nada status, sama di semua halaman: ok selesai, in berjalan, wa menunggu tindakan, er bermasalah, nt belum. Status baru cukup didaftarkan di sini.
 const NADA = { MENUNGGU_PEMBAYARAN: 'wa', LUNAS: 'in', DANA_DITERUSKAN: 'in', HEWAN_DIALOKASIKAN: 'in', DISEMBELIH: 'ok', DAGING_DISALURKAN: 'ok', DIBATALKAN: 'er', DISIAPKAN: 'wa', DITOLAK: 'er', DITRANSFER: 'in', DITERIMA: 'in', DISAHKAN: 'ok',
-  DIUSULKAN: 'wa', AKTIF: 'ok', DICABUT: 'er', TERDAFTAR: 'wa', TIDAK_SEHAT: 'er', SEHAT: 'in', DIAJUKAN: 'wa', DIALOKASIKAN: 'in', LAYAK: 'in', DITOLAK_RPH: 'er', DISETUJUI: 'ok', DITAHAN: 'er', DIKEMBALIKAN: 'er', MENUNGGU: 'wa', SAH: 'ok',
+  DIUSULKAN: 'wa', DITETAPKAN: 'in', DISANGGUPI: 'ok', DITOLAK_MITRA: 'er', DRAF: 'nt', DOKUMEN_SAH: 'wa', DIBEKUKAN: 'er', AKTIF: 'ok', DICABUT: 'er', TERDAFTAR: 'wa', TIDAK_SEHAT: 'er', SEHAT: 'in', DIAJUKAN: 'wa', DIALOKASIKAN: 'in', LAYAK: 'in', DITOLAK_RPH: 'er', DISETUJUI: 'ok', DITAHAN: 'er', DIKEMBALIKAN: 'er', MENUNGGU: 'wa', SAH: 'ok',
   DIKEMAS: 'in', DI_GUDANG: 'in', DIMUAT: 'wa', DIKIRIM: 'in', KEMBALI: 'wa', SELISIH: 'er', SELISIH_DISETUJUI: 'nt', SELESAI: 'ok', TERBIT: 'ok', BARU: 'wa', DITANGANI: 'in' };
 const status = (kode, nama, nada = NADA[kode] ?? 'nt') => `<span class="status ${esc(kode)} ${nada}">${esc(nama)}</span>`;
 // Label tanpa kode status, misalnya "Data contoh" atau "Menyusul".

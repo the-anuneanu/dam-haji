@@ -45,3 +45,14 @@ export async function benihLapangan() {
 }
 // JPEG tiruan: server memeriksa tanda awal, ukuran, dan sidiknya, bukan isi gambarnya.
 export const jpegTiruan = (benih, ukuran = 3000) => { const b = Buffer.alloc(ukuran, benih); b.set([0xff, 0xd8, 0xff, 0xe0]); b.write(benih, 8); return b.toString("base64"); };
+// Satu mitra peternak aktif (MTR-00001) yang sudah menyanggupi semua DAM yang dananya sah. Dipakai uji yang menguji tahap sesudahnya.
+export async function benihMitra(penetap = "penetapan") {
+  const id = async (u) => (await db.query("SELECT id FROM pengguna WHERE username = $1", ["demo." + u])).rows[0].id;
+  const [periksa, survei, tetap, susun] = await Promise.all(["koordinator", "dokter-hewan", penetap, "perencana"].map(id));
+  await db.query(`INSERT INTO mitra (status, jenis, nama_usaha, nama_pj, nik_enc, nik_samar, hp_enc, hp_indeks, hp_samar, bank, rekening_enc, rekening_samar, nama_rekening, provinsi, kab_kota, kecamatan, desa, alamat, akses_truk, kapasitas_kandang, kirim_per_minggu, siap_mulai, kapasitas_disetujui, vaksin_pmk, penyakit_menular, diperiksa_oleh, disurvei_oleh, ditetapkan_oleh)
+    VALUES ('AKTIF', 'KELOMPOK', 'Peternakan Uji', 'Peternak Uji', 'x', 'x', 'x', 'x', 'x', 'Bank Uji', 'x', 'x', 'Uji', 'JAWA TENGAH', 'KAB. MAGELANG', 'Uji', 'Uji', 'Uji', true, 500, 100, '2026-01-01', 500, true, false, ${periksa}, ${survei}, ${tetap});
+    INSERT INTO penugasan (nomor, mitra_id, laz_id, operator_id, jumlah, status, disusun_oleh, diputus_oleh, diputus_pada, dijawab_pada)
+      SELECT 'TGS48-' || lpad((row_number() OVER (ORDER BY laz_id))::text, 5, '0'), 1, laz_id, 105, count(*), 'DISANGGUPI', ${susun}, ${tetap}, now(), now() FROM dam WHERE status = 'DANA_DITERUSKAN' GROUP BY laz_id;
+    INSERT INTO penugasan_dam (penugasan_id, dam_id, kecocokan) SELECT g.id, d.id, 'LINTAS' FROM dam d JOIN penugasan g ON g.laz_id = d.laz_id WHERE d.status = 'DANA_DITERUSKAN';
+    UPDATE musim SET penugasan_terakhir = (SELECT count(*) FROM penugasan) WHERE aktif`);
+}

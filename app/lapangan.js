@@ -29,11 +29,13 @@ async function bacaIsian(id) {
 // Daftar lampiran di panel rincian. unggah: [kode jenis, tulisan tombol, boleh dokumen] yang boleh ditambahkan pengguna ini.
 const lampiranHtml = (daftar, unggah = []) => (!daftar.length && !unggah.length ? '' : `<div><h3>Foto dan dokumen</h3>${daftar.map((l) => `<figure class="bukti">${l.tipe === 'image/jpeg' ? `<a href="${esc(l.tautan)}" target="_blank" rel="noopener"><img src="${esc(l.tautan)}" alt="${esc(l.nama)}"></a>` : `<p><a class="tombol" href="${esc(l.tautan)}">Unduh PDF</a></p>`}<figcaption><b>${esc(l.nama)}</b><br>${waktu(l.pada)} · ${esc(l.oleh)}<br>${istilah('Sidik')} <code>${esc(l.sidik.slice(0, 16))}…</code></figcaption></figure>`).join('') || '<p class="redup">Belum ada.</p>'}
   ${unggah.length ? `<div class="sebaris lepas">${unggah.map(([k, nama]) => `<button type="button" class="kedua" data-unggah="${k}">${nama}</button>`).join('')}</div>` : ''}</div>`);
-const pasangLampiran = (D, objek, unggah, buka) => tiap(D, 'unggah', (k) => { const [, nama, dokumen] = unggah.find((x) => x[0] === k);
-  tanya({ judul: `${nama}: ${esc(objek)}`, tombol: 'Unggah', isi: `${isianBerkas('berkasL', 'Berkas', { dokumen })}<p class="kecil redup">Setelah diunggah, berkas tidak bisa diganti atau dihapus.</p>`, kirim: async () => { await api('/lampiran', { jenis: k, objek, berkas: await bacaIsian('berkasL') }); kabari('Berkas tersimpan'); await buka(); } }); });
+const formLampiran = ({ jenis, nama, dokumen, objek, sesudah }) => tanya({ judul: `${nama}: ${esc(objek)}`, tombol: 'Unggah', isi: `${isianBerkas('berkasL', 'Berkas', { dokumen })}<p class="kecil redup">Setelah diunggah, berkas tidak bisa diganti atau dihapus.</p>`, kirim: async (D) => {
+  await api('/lampiran', { jenis, objek, berkas: await bacaIsian('berkasL') }); kabari('Berkas tersimpan'); await sesudah(D);
+} });
+const pasangLampiran = (D, objek, unggah, buka) => tiap(D, 'unggah', (jenis) => { const [, nama, dokumen] = unggah.find((x) => x[0] === jenis); formLampiran({ jenis, nama, dokumen, objek, sesudah: buka }); });
 
 /* ---------- kerja lapangan ---------- */
-const segarkanLapangan = () => { if (halKini === 'lapangan' && !$('#dialog').open && !$('#yakin')?.open) halLapangan(); };
+const segarkanLapangan = () => { if (!$('#dialog').open && !$('#yakin')?.open) { if (halKini === 'lapangan') halLapangan(); else if (halKini === 'unggah') halUnggah(); } };
 async function semuaHewan(saring) {
   const hasil = [];
   for (let hal = 1; hal <= 8; hal++) { const d = await api(`/hewan?${saring}&hal=${hal}`); hasil.push(...d.baris); if (hal * d.per_halaman >= d.total) break; }
@@ -64,7 +66,7 @@ async function siapkanLapangan() {
   if (S.pengguna.id === null) return;
   const b = await bacaBekal(); // sekaligus menghapus bekal milik akun lain
   await hitungAntre(); await kirimTertunda();
-  if (S && boleh('kendala.lapor') && halKini !== 'lapangan' && (!b || Date.now() - b.pada > 300e3)) siapkanBekal().catch(() => {});
+  if (S && boleh('kendala.lapor') && !['lapangan', 'unggah'].includes(halKini) && (!b || Date.now() - b.pada > 300e3)) siapkanBekal().catch(() => {});
 }
 async function tersambungLagi() {
   if (!S) return;
@@ -75,13 +77,26 @@ addEventListener('online', tersambungLagi);
 addEventListener('offline', () => segarkanLapangan());
 setInterval(() => { if (S?.luring && navigator.onLine) tersambungLagi(); else if (jumlahAntre) kirimTertunda(); }, 30000);
 
+// Hewan dan paket yang menunggu foto wajib, dipakai Kerja Lapangan dan Unggah Dokumentasi. Yang rekamannya masih di antrean tidak ditawarkan lagi.
+const belumDirekam = (antre) => { const sudah = new Set(antre.milik.filter((x) => !x.pesan).map((x) => x.objek)); return (k) => !sudah.has(k); };
+const buktiKurang = (bekal) => (bekal?.hewan ?? []).filter((h) => h.bukti);
+function daftarRekam(bekal, belum) {
+  const siap = (bekal?.hewan ?? []).filter((h) => !h.bukti && belum(h.eartag)), tahan = buktiKurang(bekal).filter((h) => belum(h.eartag));
+  return `${boleh('sembelih.catat') ? `<section class="panel"><h2>Siap disembelih <small>Foto wajib</small></h2>${tabel(['Eartag', 'Nomor DAM', 'LAZ', ''], siap.map((h) => [`<b class="angka">${esc(h.eartag)}</b>`, `<span class="angka">${esc(h.dam)}</span>`, esc(pendek(h.laz)), `<button type="button" data-rekam="${esc(h.eartag)}">Ambil foto penyembelihan</button>`]), 'Belum ada hewan yang siap disembelih. Hewan muncul di sini setelah petugas RPH menerimanya dan dokter hewan menyatakannya layak.')}</section>
+        ${tahan.length ? `<section class="panel"><h2>Bukti perlu dilengkapi</h2>${tabel(['Eartag', 'Nomor DAM', 'Yang kurang', ''], tahan.map((h) => [`<b class="angka">${esc(h.eartag)}</b>`, `<span class="angka">${esc(h.dam)}</span>`, alasanTahan(h), `<button type="button" data-lengkapi="${esc(h.eartag)}">Lengkapi bukti</button>`]), '')}</section>` : ''}` : ''}
+        ${boleh('paket.serah') ? (bekal?.surat ?? []).map((s) => `<section class="panel"><h2>${esc(s.nomor)} <small>${esc(s.titik)}, ${esc(s.desa)}, ${esc(s.kab_kota)}</small></h2><ul class="antar">${s.paket.filter((k) => belum(k.nomor)).map((k) => `<li><div><b class="angka">${esc(k.nomor)}</b><p>${mustahikHtml(k.mustahik)}</p></div><span class="sebaris"><button type="button" class="bahaya" data-lapor="${esc(k.nomor)}">Laporkan</button><button type="button" data-serah="${esc(k.nomor)}">Foto dan serahkan</button></span></li>`).join('') || '<li class="redup">Semua paket di surat jalan ini sudah direkam.</li>'}</ul></section>`).join('') || `<section class="panel"><h2>Paket yang diantar <small>Foto wajib</small></h2>${nihil('Belum ada paket yang sedang Anda antar. Paket muncul di sini setelah petugas gudang menyusun surat jalan atas nama Anda dan Anda memberangkatkannya di halaman <a href="#kirim">Penyaluran Mustahik</a> selagi ada sinyal.')}</section>` : ''}`;
+}
+function pasangRekam(el, bekal, muat) {
+  const paket = (v) => bekal.surat.flatMap((s) => s.paket).find((k) => k.nomor === v);
+  tiap(el, 'rekam', (v) => rekam({ eartag: v, sesudah: muat })); tiap(el, 'lengkapi', (v) => rekam({ eartag: v, lama: buktiKurang(bekal).find((h) => h.eartag === v), sesudah: muat }));
+  tiap(el, 'serah', (v) => rekam({ serah: paket(v), sesudah: muat })); tiap(el, 'lapor', (v) => laporkan(v, muat));
+}
 function halLapangan() {
   const catat = [boleh('kendala.lapor') && '<button type="button" id="laporK">Laporkan kendala</button>', boleh('hewan.catat') && '<button type="button" class="kedua" id="catatL">Catat hewan</button>'].filter(Boolean).join('');
   halaman({ judul: 'Kerja Lapangan', ket: 'Rekaman di halaman ini tersimpan dulu di ponsel, jadi tetap aman saat tidak ada sinyal atau aplikasi ditutup.', aksi: `<div class="sebaris lepas">${catat}</div>` }, async () => {
     const bekal = await siapkanBekal(), antre = await daftarAntre();
     return (el, muat) => {
-      const luring = S.luring || !navigator.onLine, sudah = new Set(antre.milik.filter((x) => !x.pesan).map((x) => x.objek)), belum = (k) => !sudah.has(k);
-      const siap = (bekal?.hewan ?? []).filter((h) => !h.bukti && belum(h.eartag)), tahan = (bekal?.hewan ?? []).filter((h) => h.bukti && belum(h.eartag));
+      const luring = S.luring || !navigator.onLine, belum = belumDirekam(antre);
       const kerja = PETUGAS_LAPANGAN.some(boleh);
       el.innerHTML = `<section class="panel"><div class="alat"><h2>${luring ? label('wa', 'Tanpa sinyal') : label('ok', 'Tersambung')}</h2>${luring ? '' : '<button type="button" class="kedua" id="segarL">Perbarui daftar</button>'}</div>
           <p>${luring ? 'Anda tetap bisa merekam. Semuanya terkirim sendiri setelah ada sinyal.' : 'Buka halaman ini sebelum berangkat ke lokasi tanpa sinyal, supaya daftar terbaru tersimpan di ponsel.'}</p>
@@ -89,17 +104,13 @@ function halLapangan() {
         <section class="panel"><div class="alat"><h2>Belum terkirim</h2>${antre.milik.some((x) => !x.pesan) && !luring ? '<button type="button" id="kirimT">Kirim sekarang</button>' : ''}</div>
           ${!antre.milik.length ? '<p class="redup">Semua rekaman sudah terkirim.</p>' : tabel(['Rekaman', 'Direkam', 'Keadaan', ''], antre.milik.map((x) => [esc(x.nama), jam(x.dibuat), x.pesan ? `${label('er', 'Ditolak server')}<small>${esc(x.pesan)}</small>` : label('wa', 'Menunggu sinyal'), x.pesan ? `<span class="sebaris"><button type="button" class="kedua" data-ulang="${x.id}">Kirim lagi</button><button type="button" class="bahaya" data-hapus="${x.id}">Hapus</button></span>` : '']), '')}
           ${antre.lain ? `<p class="catatan">${n(antre.lain)} rekaman milik akun lain masih tersimpan di ponsel ini. Rekaman itu terkirim setelah pemilik akunnya masuk lagi.</p>` : ''}</section>
-        ${boleh('sembelih.catat') ? `<section class="panel"><h2>Siap disembelih</h2>${tabel(['Eartag', 'Nomor DAM', 'LAZ', ''], siap.map((h) => [`<b class="angka">${esc(h.eartag)}</b>`, `<span class="angka">${esc(h.dam)}</span>`, esc(pendek(h.laz)), `<button type="button" data-rekam="${esc(h.eartag)}">Catat penyembelihan</button>`]), 'Tidak ada hewan yang siap disembelih di daftar ini.')}</section>
-        ${tahan.length ? `<section class="panel"><h2>Bukti perlu dilengkapi</h2>${tabel(['Eartag', 'Nomor DAM', 'Yang kurang', ''], tahan.map((h) => [`<b class="angka">${esc(h.eartag)}</b>`, `<span class="angka">${esc(h.dam)}</span>`, alasanTahan(h), `<button type="button" data-lengkapi="${esc(h.eartag)}">Lengkapi bukti</button>`]), '')}</section>` : ''}` : ''}
-        ${boleh('paket.serah') ? (bekal?.surat ?? []).map((s) => `<section class="panel"><h2>${esc(s.nomor)} <small>${esc(s.titik)}, ${esc(s.desa)}, ${esc(s.kab_kota)}</small></h2><ul class="antar">${s.paket.filter((k) => belum(k.nomor)).map((k) => `<li><div><b class="angka">${esc(k.nomor)}</b><p>${mustahikHtml(k.mustahik)}</p></div><span class="sebaris"><button type="button" class="bahaya" data-lapor="${esc(k.nomor)}">Laporkan</button><button type="button" data-serah="${esc(k.nomor)}">Serahkan</button></span></li>`).join('') || '<li class="redup">Semua paket di surat jalan ini sudah direkam.</li>'}</ul></section>`).join('') || `<section class="panel"><h2>Paket yang diantar</h2>${nihil('Tidak ada surat jalan Anda yang sedang dalam perjalanan. Berangkatkan dulu di halaman Penyaluran Mustahik selagi ada sinyal.')}</section>` : ''}`;
+        ${daftarRekam(bekal, belum)}`;
       const pasang = (id, fn) => { const b = $(id, el); if (b) b.onclick = () => fn(b); };
       pasang('#segarL', (b) => kerjakan(b, $('#galat'), muat));
       pasang('#kirimT', (b) => kerjakan(b, $('#galat'), async () => { if (!await kirimTertunda()) kabari('Belum ada yang terkirim. Dicoba lagi otomatis.'); await muat(); }));
       tiap(el, 'ulang', async (id) => { await ulangiAntre(id); await kirimTertunda(); await muat(); });
       tiap(el, 'hapus', (id) => { const x = antre.milik.find((y) => y.id === id); konfirmasi({ judul: 'Hapus rekaman ini?', tombol: 'Hapus rekaman', bahaya: true, isi: `<p>Foto dan isinya hilang dari ponsel dan tidak pernah sampai ke server.</p><dl><dt>Rekaman</dt><dd>${esc(x.nama)}</dd><dt>Ditolak karena</dt><dd>${esc(x.pesan)}</dd></dl>`, kirim: async () => { await hapusAntre(id); await muat(); } }); });
-      const paket = (v) => bekal.surat.flatMap((s) => s.paket).find((k) => k.nomor === v);
-      tiap(el, 'rekam', (v) => rekam({ eartag: v, sesudah: muat })); tiap(el, 'lengkapi', (v) => rekam({ eartag: v, lama: tahan.find((h) => h.eartag === v), sesudah: muat }));
-      tiap(el, 'serah', (v) => rekam({ serah: paket(v), sesudah: muat })); tiap(el, 'lapor', (v) => laporkan(v, muat));
+      pasangRekam(el, bekal, muat);
       if ($('#laporK')) $('#laporK').onclick = () => formKendala(muat);
       if ($('#catatL')) $('#catatL').onclick = () => formHewan(muat);
     };

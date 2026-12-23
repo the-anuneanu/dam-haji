@@ -140,7 +140,7 @@ function halDasbor() {
         <fieldset class="peran" aria-label="Sumber data"><label><input type="radio" name="sumber" value="" ${modeContoh ? '' : 'checked'}>Data nyata</label><label><input type="radio" name="sumber" value="1" ${modeContoh ? 'checked' : ''}>Data contoh</label></fieldset></div>` : '' })}
     <div class="konteks" id="konteks"><dl><div><dt>Lembaga</dt><dd id="lembagaIni"></dd></div><div><dt>Periode data</dt><dd>Musim haji ${S.musim.tahun_h} H / ${S.musim.tahun_m} M</dd></div><div><dt>Batas pembayaran</dt><dd>${tglPanjang(S.musim.bayar_sampai)}, ${sisaHari(S.musim.bayar_sampai)}</dd></div></dl>
       <div class="alat2">${S.bayar_simulasi ? label('wa', 'Pembayaran simulasi') : ''}<span class="redup angka">Diperbarui <span id="diperbarui">…</span></span><button type="button" class="kedua" id="segar">${ikon('segar', 'mini')}Perbarui</button></div></div>
-    <p class="salah" id="galat" role="alert"></p><div id="tugas"></div><div id="badan">${memuat}</div><div id="buktiDam"></div></div>`);
+    <p class="salah" id="galat" role="alert"></p>${terbuka('unggah') ? panelUnggah() : ''}<div id="tugas"></div><div id="badan">${memuat}</div><div id="buktiDam"></div></div>`);
   $('#lembagaIni').textContent = p === 'laz' || p === 'kementerian' ? namaLembaga() : S.pengguna.lembaga_nama;
   function gambarContoh() {
     $('#konteks').hidden = true; $('#tugas').innerHTML = ''; $('#buktiDam').innerHTML = ''; muatBukti = null;

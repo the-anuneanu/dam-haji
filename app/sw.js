@@ -9,7 +9,7 @@ const AWALAN = 'dam_haji_amalkan_app';
 const CACHE = `${AWALAN}-{{VERSI}}`;
 const LURING = '/app/luring';
 const BERKAS = ['/app', LURING, '/app/token.css', '/app/komponen.css', '/app/app.css', '/app/inter.woff2', '/app/ikon-192.png', '/app/logo-baznas.png',
-  ...['komponen', 'rangka', 'grafik', 'contoh', 'dasbor', 'tugas', 'jemaah', 'hewan', 'distribusi', 'antrean', 'lapangan', 'app'].map((f) => `/app/${f}.js`)];
+  ...['komponen', 'rangka', 'grafik', 'contoh', 'dasbor', 'tugas', 'jemaah', 'hewan', 'distribusi', 'antrean', 'lapangan', 'unggah', 'app'].map((f) => `/app/${f}.js`)];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(BERKAS.map((b) => new Request(b, { cache: 'reload' })))).then(() => self.skipWaiting()));

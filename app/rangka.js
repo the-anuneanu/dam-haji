@@ -10,6 +10,9 @@ let halKini = ''; // kunci halaman yang sedang terbuka
 // Tab, saringan, dan nomor halaman ditulis di alamat, misalnya #hewan?tab=SEHAT&hal=2, supaya tidak hilang saat dimuat ulang atau dibagikan.
 const bacaParam = () => new URLSearchParams(location.hash.split('?')[1] ?? '');
 function simpanParam(x) {
+  // Pengguna sudah memilih halaman lain, tetapi perpindahannya belum diproses: jangan timpa alamat barunya.
+  const kini = location.hash.slice(1).split(/[?=]/)[0];
+  if (kini && kini !== halKini) return;
   const q = new URLSearchParams(Object.entries(x).filter(([, v]) => v !== '' && v !== null && v !== undefined && v !== 1));
   history.replaceState(null, '', `#${halKini}${q.size ? '?' + q : ''}`);
 }

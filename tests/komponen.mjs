@@ -63,6 +63,10 @@ try {
   await p.click("#bukaSamping"); await p.waitForTimeout(350); assert(await p.evaluate(() => { const b = document.querySelector("#dialog.samping").getBoundingClientRect(); return Math.round(b.right) === innerWidth && b.width < 700; }), "rincian terbuka sebagai panel samping"); await p.click("#dialog #tutup");
   assert(await p.evaluate(() => { document.querySelector("#lipat").click(); return document.querySelector("#sisi").getBoundingClientRect().width < 90; }), "menu samping bisa dilipat"); await p.click("#lipat");
 
+  // Halaman lama yang baru selesai memuat tidak boleh menimpa alamat halaman yang baru dipilih.
+  await ke("tabel"); await p.evaluate(() => { location.hash = "status"; simpanParam({ tab: "LAMA" }); }); await p.waitForTimeout(100);
+  assert(await p.evaluate(() => location.hash === "#status" && document.querySelector("#menu [aria-current]").dataset.hal === "status"), "pilihan menu tidak hilang saat halaman lama selesai memuat");
+
   // Setiap lembar di desktop dan ponsel
   for (const [lebar, nama] of [[1280, "desktop"], [390, "ponsel"], [360, "ponsel kecil"]]) {
     await p.setViewportSize({ width: lebar, height: 850 });

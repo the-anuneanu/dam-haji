@@ -1,4 +1,4 @@
-// Penjaga design system: warna, ukuran huruf, dan sudut hanya ditulis di app/token.css, dan setiap variabel yang dipakai memang ada.
+// Penjaga design system: warna, ukuran huruf, dan sudut hanya ditulis di app/token.css, jarak berkelipatan 4, dan setiap variabel yang dipakai memang ada.
 // Jalankan: npm run test:gaya. Tidak memerlukan database atau peramban.
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
@@ -13,6 +13,7 @@ const aturan = [
   [/#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b(?![\w-])/i, "warna mentah, pakai var(--…)", (f) => f.endsWith(".css") || f.endsWith(".js")],
   [/font-size:\s*[\d.]+px/, "ukuran huruf mentah, pakai var(--t1) sampai var(--t7)", (f) => !f.endsWith(".html")],
   [/border-radius:\s*(?!50%|0[;}\s])[\d.]+(px|%)/, "sudut mentah, pakai var(--r1) sampai var(--r4)", (f) => f.endsWith(".css")],
+  [/(?:padding|margin|gap)[a-z-]*:[^;}]*?(?<![\d.#-])(?!(?:[012]|4|8|12|16|20|24|28|32|36|40|44|48|56|64|104)px)[\d.]+px/, "jarak di luar kelipatan 4, pakai var(--j1) sampai var(--j8)", (f) => f === "komponen.css" || f === "app.css"],
   [/\sstyle="/, "atribut style ditolak CSP, pakai kelas atau data-gaya", (f) => f.endsWith(".js") || f.endsWith(".html")],
   [/class="cip\b/, "label status memakai status() atau label()", (f) => f.endsWith(".js")],
 ];

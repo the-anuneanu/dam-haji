@@ -80,7 +80,7 @@ Rincian DAM di halaman **Data jemaah** punya tombol **Lanjutkan simulasi**. Satu
 
 ### Dasbor
 
-Setiap pihak punya dasbor dengan susunan seperti di presentasi (`app/dasbor.js`). Pilihan **Data nyata** memakai database; panel yang pencatatannya belum dibuka diberi label "Data contoh". Pilihan **Data contoh** menampilkan seluruh mockup untuk presentasi. Isi contohnya ada di `app/contoh.js` dan tidak memuat data jemaah.
+Setiap pihak punya dasbor dengan susunan seperti di presentasi (`app/dasbor.js`). Pilihan **Data nyata** memakai database dan tidak pernah memuat angka contoh. Pilihan **Data contoh** menampilkan mockup untuk presentasi di dalam bingkai berlabel. Isi contohnya ada di `app/contoh.js` dan tidak memuat data jemaah.
 
 ### Peran dan akun
 
@@ -104,6 +104,7 @@ npm start                            # http://localhost:3001/app
 |---|---|
 | `app/manifest.webmanifest`, `app/sw.js`, `app/luring.html` | PWA untuk `/app`: pemasangan dan halaman luring. Data tidak pernah disimpan di cache |
 | `app/token.css`, `app/komponen.*`, `app/rangka.js` | Design system bersama. Panduan: [docs/DESAIN.md](docs/DESAIN.md), contoh hidup di `/app/komponen` (bukan di produksi) |
+| `app/tugas.js`, `app/jemaah.js`, `app/dasbor.js`, `app/hewan.js`, `app/distribusi.js` | Halaman per modul di `/app` |
 | `lib/api.js` | API internal `/api/app/*` dan aturan hak akses |
 | `lib/daftar.js`, `bin/impor-daftar.js` | Pembaca dan impor PDF daftar kuota jemaah |
 | `lib/kantor.js`, `lib/data/kantor-laz.json` | Kantor LAZ di Jawa Timur beserta sumbernya, dan perhitungan jarak |

@@ -47,9 +47,9 @@ try {
   const akun = (await api("/saya")).akun_demo.map((a) => a.username);
   const periksa = async (nama, p) => {
     const hal = await p.$$eval("#menu a", (a) => a.map((x) => x.dataset.hal)), pintas = await p.locator("#pintas a").count();
-    assert(pintas <= 4 && pintas === Math.min(4, hal.length), `${nama}: ${pintas} pintasan dan tombol Lainnya`);
+    assert(pintas <= 4 && pintas === Math.min(4, hal.length), `${nama}: ${pintas} pintasan dan tombol Menu`);
     await p.click("#bukaMenu"); const sisa = await p.locator("#menu a:visible").count();
-    assert(pintas + sisa === hal.length && await p.isVisible("#gantiPengguna"), `${nama}: ${hal.length} halaman terjangkau, info akun ada di lembar`); await p.keyboard.press("Escape");
+    assert(sisa === hal.length && await p.isVisible("#gantiPengguna"), `${nama}: ${hal.length} halaman terjangkau, info akun ada di laci`); await p.keyboard.press("Escape");
     for (const h of hal) {
       await p.evaluate((x) => { location.hash = x; }, h); await p.waitForLoadState("networkidle");
       for (const lebar of [360, 390]) {
@@ -79,21 +79,22 @@ try {
   }));
   await p.goto(s.url + "/app"); await masuk(p, "demo.pengawas");
 
-  // Lembar Lainnya
+  // Laci menu
   await p.goto(s.url + "/app#dasbor"); await p.waitForSelector(".dsb .gr"); await shot("ponsel-1-dasbor");
-  await p.click("#bukaMenu"); assert(await p.isVisible("#keluar") && await p.evaluate(() => document.querySelector("#isi").inert), "lembar memuat tombol keluar dan mengunci isi di belakangnya"); await shot("ponsel-2-lainnya");
-  await p.mouse.click(180, 60); assert(!(await p.isVisible("#laci")), "ketukan di luar lembar menutupnya");
-  await p.click("#bukaMenu"); await p.click("#menu a:visible >> nth=0"); await p.waitForSelector("#bukaMenu.kini"); assert(!(await p.isVisible("#laci")), "memilih menu menutup lembar dan menandai Lainnya");
+  await p.click("#bukaMenu"); assert(await p.isVisible("#keluar") && await p.evaluate(() => document.querySelector("#isi").inert), "laci memuat tombol keluar dan mengunci isi di belakangnya"); await shot("ponsel-2-lainnya");
+  await p.mouse.click(350, 400); assert(!(await p.isVisible("#laci")), "ketukan di luar laci menutupnya");
+  await p.click("#bukaMenu"); await p.click("#menu a[data-hal=audit]"); await p.waitForSelector("#bukaMenu.kini"); assert(!(await p.isVisible("#laci")), "memilih menu menutup laci dan menandai Menu");
+  await p.click("#bukaCari"); assert(await p.evaluate(() => document.activeElement.id === "qg"), "tombol cari membuka kolom pencarian dan memindah fokus"); await p.keyboard.press("Escape"); assert(!(await p.isVisible("#cariGlobal")), "Escape menutup pencarian");
   await p.click("#bukaMenu"); await p.setViewportSize({ width: 1280, height: 800 }); await p.waitForSelector("#isi:not([inert])");
   assert(!(await p.isVisible("#bawah")) && await p.isVisible("#menu a[data-hal=dasbor]"), "desktop tetap memakai menu samping lengkap");
 
   // Cache dan layar luring
   await p.setViewportSize({ width: 360, height: 740 });
   const isiCache = await p.evaluate(async () => Object.fromEntries(await Promise.all((await caches.keys()).map(async (k) => [k, (await (await caches.open(k)).keys()).map((x) => new URL(x.url).pathname).sort()]))));
-  assert(Object.keys(isiCache).every((k) => k.startsWith("dam_haji_amalkan_app")) && Object.values(isiCache).flat().join() === "/app/ikon-192.png,/app/jakarta.woff2,/app/komponen.css,/app/luring,/app/token.css", "cache berawalan dam_haji_amalkan_app dan hanya berisi halaman luring");
+  assert(Object.keys(isiCache).every((k) => k.startsWith("dam_haji_amalkan_app")) && Object.values(isiCache).flat().join() === "/app/ikon-192.png,/app/inter.woff2,/app/komponen.css,/app/luring,/app/token.css", "cache berawalan dam_haji_amalkan_app dan hanya berisi halaman luring");
   assert(galat.length === 0, "tanpa galat di peramban" + galat.join("; "));
   // setOffline tidak memutus fetch milik service worker, jadi servernya ikut dimatikan.
-  await ctx.setOffline(true); await s.tutup(); await p.reload(); assert((await p.textContent("h1")) === "Tidak ada koneksi internet", "tanpa koneksi, halaman luring tampil"); assert(await p.evaluate(() => getComputedStyle(document.body).fontFamily.includes("Jakarta")), "halaman luring tetap bergaya"); await shot("ponsel-3-luring");
+  await ctx.setOffline(true); await s.tutup(); await p.reload(); assert((await p.textContent("h1")) === "Tidak ada koneksi internet", "tanpa koneksi, halaman luring tampil"); assert(await p.evaluate(() => getComputedStyle(document.body).fontFamily.includes("Inter")), "halaman luring tetap bergaya"); await shot("ponsel-3-luring");
   assert(!(await p.evaluate(() => fetch("/api/app/saya").then(() => true, () => false))), "API tidak pernah dijawab dari cache");
   s = await server(3989, { MODE_DEMO: "1" }); await ctx.setOffline(false); await p.click("a.tombol"); await p.waitForSelector("#bawah:visible"); assert(true, "setelah tersambung, tombol coba lagi membuka aplikasi");
   console.log("Semua uji PWA dan navigasi ponsel lulus.");

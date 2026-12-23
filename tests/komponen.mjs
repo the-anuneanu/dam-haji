@@ -58,6 +58,11 @@ try {
   await ke("tabel"); await p.check("[name=ekorK] >> nth=0"); assert((await p.textContent("#terpilih")) === "1 hewan dipilih" && await p.evaluate(() => document.querySelector("#semua").indeterminate), "pilih massal menghitung pilihan");
   await p.check("#semua"); assert((await p.locator("[name=ekorK]:checked").count()) === 3 && await p.isEnabled("#terbitK"), "pilih semua mencentang seluruh baris");
 
+  await p.click("#urutK [data-urut='-kab']"); assert((await p.getAttribute("#urutK th", "aria-sort")) === "descending" && (await p.textContent("#urutK td >> nth=0")) === "Kota Surabaya", "kepala kolom mengurutkan dan menyebut arahnya");
+  await ke("interaksi"); await p.focus("abbr"); assert((await p.textContent("#tip")).includes("Surat keterangan"), "istilah dijelaskan saat difokuskan");
+  await p.click("#bukaSamping"); await p.waitForTimeout(350); assert(await p.evaluate(() => { const b = document.querySelector("#dialog.samping").getBoundingClientRect(); return Math.round(b.right) === innerWidth && b.width < 700; }), "rincian terbuka sebagai panel samping"); await p.click("#dialog #tutup");
+  assert(await p.evaluate(() => { document.querySelector("#lipat").click(); return document.querySelector("#sisi").getBoundingClientRect().width < 90; }), "menu samping bisa dilipat"); await p.click("#lipat");
+
   // Setiap lembar di desktop dan ponsel
   for (const [lebar, nama] of [[1280, "desktop"], [390, "ponsel"], [360, "ponsel kecil"]]) {
     await p.setViewportSize({ width: lebar, height: 850 });
@@ -66,7 +71,7 @@ try {
   }
   await ke("tabel"); assert(await p.isVisible(".tabPilih") && !(await p.isVisible(".tab")), "lebih dari lima tab menjadi menu pilihan di ponsel");
   await p.selectOption(".tabPilih", "2"); await p.waitForSelector("#kabar:has-text('Tab 3')"); assert(true, "menu pilihan mengganti tab");
-  assert(await p.evaluate(() => document.querySelector("#laci").contains(document.querySelector("#siapa"))), "di ponsel, info pengguna pindah ke lembar Lainnya");
+  assert(await p.evaluate(() => document.querySelector("#laci").contains(document.querySelector("#siapa"))), "di ponsel, info pengguna pindah ke laci menu");
   assert(galat.length === 0, "tanpa galat di peramban" + galat.join("; "));
   console.log("Semua uji komponen lulus.");
 } finally { await browser.close(); dev.kill("SIGTERM"); prod.kill("SIGTERM"); }

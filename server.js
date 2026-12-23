@@ -25,7 +25,7 @@ const FILES = {
   '/app/app.js': ['app/app.js', 'text/javascript; charset=utf-8', 'no-cache'],
   '/app/contoh.js': ['app/contoh.js', 'text/javascript; charset=utf-8', 'no-cache'],
   '/app/dasbor.js': ['app/dasbor.js', 'text/javascript; charset=utf-8', 'no-cache'],
-  ...Object.fromEntries(['tugas', 'jemaah', 'antrean', 'lapangan'].map((f) => [`/app/${f}.js`, [`app/${f}.js`, 'text/javascript; charset=utf-8', 'no-cache']])),
+  ...Object.fromEntries(['tugas', 'jemaah', 'antrean', 'lapangan', 'unggah'].map((f) => [`/app/${f}.js`, [`app/${f}.js`, 'text/javascript; charset=utf-8', 'no-cache']])),
   '/app/hewan.js': ['app/hewan.js', 'text/javascript; charset=utf-8', 'no-cache'],
   '/app/distribusi.js': ['app/distribusi.js', 'text/javascript; charset=utf-8', 'no-cache'],
   '/app/verifikasi.js': ['app/verifikasi.js', 'text/javascript; charset=utf-8', 'no-cache'],

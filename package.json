@@ -16,6 +16,7 @@
     "test:simulasi": "node tests/simulasi.mjs",
     "test:lapangan": "node tests/lapangan.mjs",
     "test:luring": "node tests/luring.mjs",
+    "test:unggah": "node tests/unggah.mjs",
     "test:gaya": "node tests/gaya.mjs",
     "test:komponen": "node tests/komponen.mjs",
     "test:app": "node tests/app-e2e.mjs",

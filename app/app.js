@@ -86,18 +86,18 @@ const HALAMAN = {
   daftar: ['Pendaftaran DAM', () => halDaftar(), 'dam.daftar'], dasbor: ['Dasbor', () => halDasbor(), 'dam.lihat', 'hewan.lihat', 'distribusi.lihat'], jemaah: ['Data Jemaah', () => halJemaah(), 'dam.lihat'], dana: ['Dana ke LAZ', () => halDana(), 'dana.lihat'],
   rekon: ['Rekonsiliasi', () => halRekon(), 'rekon.lihat'], hewan: ['Hewan', () => halHewan(), 'hewan.lihat'], alokasi: ['Alokasi Hewan', () => halAlokasi(), 'hewan.lihat'], sembelih: ['Penyembelihan', () => halSembelih(), 'hewan.lihat'],
   paket: ['Paket Daging', (x) => halPaket(x), 'distribusi.lihat'], kirim: ['Penyaluran Mustahik', () => halKirim(), 'gudang.masuk', 'paket.serah', 'mustahik.catat'], mustahik: ['Data Mustahik', () => halMustahik(), 'mustahik.catat'],
-  lapangan: ['Kerja Lapangan', () => halLapangan(), 'kendala.lapor'], kendala: ['Laporan Kendala', () => halKendala(), 'kendala.lihat'], koreksi: ['Koreksi Data', () => halKoreksi(), 'koreksi.lihat'], rekap: ['Rekap Harian', () => halRekap(), 'rekap.lihat'],
+  unggah: ['Unggah Dokumentasi', () => halUnggah(), 'lampiran.unggah', 'kendala.lapor'], lapangan: ['Kerja Lapangan', () => halLapangan(), 'kendala.lapor'], kendala: ['Laporan Kendala', () => halKendala(), 'kendala.lihat'], koreksi: ['Koreksi Data', () => halKoreksi(), 'koreksi.lihat'], rekap: ['Rekap Harian', () => halRekap(), 'rekap.lihat'],
   sla: ['SLA', () => halSla(), 'sla.lihat'], akun: ['Akun Petugas', () => halAkun(), 'akun.lihat'],
   peran: ['Peran dan Hak Akses', () => halPeran(), 'peran.lihat'], audit: ['Jejak Audit', () => halAudit(), 'audit.lihat'], 'contoh-jemaah': ['Contoh Layar Jemaah', () => halContohJemaah()], masuk: ['Masuk', (x) => tampilMasuk(x)],
 };
 // Pengelompokan menu; halaman yang tidak disebut di sini masuk ke Lainnya.
-const KELOMPOK = { Ringkasan: ['dasbor'], 'Data Utama': ['daftar', 'jemaah'], Keuangan: ['dana', 'rekon'], Pelaksanaan: ['hewan', 'alokasi', 'sembelih'], Distribusi: ['paket', 'kirim', 'mustahik'], Lapangan: ['lapangan', 'kendala', 'koreksi', 'rekap'], Pengawasan: ['sla', 'audit'], Pengaturan: ['akun', 'peran'], Lainnya: [] };
+const KELOMPOK = { Ringkasan: ['dasbor', 'unggah'], 'Data Utama': ['daftar', 'jemaah'], Keuangan: ['dana', 'rekon'], Pelaksanaan: ['hewan', 'alokasi', 'sembelih'], Distribusi: ['paket', 'kirim', 'mustahik'], Lapangan: ['lapangan', 'kendala', 'koreksi', 'rekap'], Pengawasan: ['sla', 'audit'], Pengaturan: ['akun', 'peran'], Lainnya: [] };
 const terbuka = (h) => (h === 'masuk' ? S.pengguna.id === null || S.pengguna.demo : h === 'contoh-jemaah' ? S.pengguna.id === null : HALAMAN[h].slice(2).some(boleh));
 // Tanpa akun, menu mengikuti pilihan jemaah atau amil di halaman depan.
 const MENU_TANPA_AKUN = { jemaah: ['daftar', 'contoh-jemaah'], amil: ['daftar', 'dasbor', 'jemaah', 'audit'] };
 // Navigasi bawah di ponsel: paling banyak empat halaman, dipilih menurut urutan ini. Semuanya ada di laci menu.
-const PINTAS = ['daftar', 'dasbor', 'kirim', 'mustahik', 'lapangan', 'dana', 'jemaah', 'hewan', 'sembelih', 'paket', 'rekon', 'alokasi', 'akun', 'kendala', 'sla', 'audit', 'koreksi', 'rekap', 'peran', 'contoh-jemaah'];
-const NAMA_PENDEK = { daftar: 'Daftar', jemaah: 'Jemaah', dana: 'Dana', rekon: 'Rekon', alokasi: 'Alokasi', sembelih: 'Sembelih', paket: 'Paket', kirim: 'Salur', mustahik: 'Mustahik', akun: 'Akun', peran: 'Peran', audit: 'Audit', lapangan: 'Lapangan', kendala: 'Kendala', koreksi: 'Koreksi', rekap: 'Rekap', 'contoh-jemaah': 'Contoh' };
+const PINTAS = ['daftar', 'dasbor', 'unggah', 'kirim', 'mustahik', 'lapangan', 'dana', 'jemaah', 'hewan', 'sembelih', 'paket', 'rekon', 'alokasi', 'akun', 'kendala', 'sla', 'audit', 'koreksi', 'rekap', 'peran', 'contoh-jemaah'];
+const NAMA_PENDEK = { daftar: 'Daftar', jemaah: 'Jemaah', dana: 'Dana', rekon: 'Rekon', alokasi: 'Alokasi', sembelih: 'Sembelih', paket: 'Paket', kirim: 'Salur', mustahik: 'Mustahik', akun: 'Akun', peran: 'Peran', audit: 'Audit', unggah: 'Unggah', lapangan: 'Lapangan', kendala: 'Kendala', koreksi: 'Koreksi', rekap: 'Rekap', 'contoh-jemaah': 'Contoh' };
 function rute() {
   if (!S) return;
   clearInterval(pewaktu); giliran++;

@@ -35,6 +35,7 @@ jobs:
       - run: npm run test:distribusi
       - run: npm run test:lapangan
       - run: npm run test:luring
+      - run: npm run test:unggah
       - run: npm run test:simulasi
       - run: npm run test:app
       - run: npm run test:pwa

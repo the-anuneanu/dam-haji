@@ -72,6 +72,7 @@ Belum ada: jendela waktu penyembelihan, pencocokan GPS dengan lokasi RPH, video,
 
 | Halaman | Isi |
 |---|---|
+| Unggah Dokumentasi | Semua foto dan dokumen yang menjadi tugas peran yang masuk: yang masih kurang, tombol unggahnya, atau penjelasan kenapa belum ada yang bisa diunggah. Tombolnya juga ada di dasbor |
 | Kerja Lapangan | Daftar hewan yang siap disembelih atau paket yang diantar, dan rekaman yang belum terkirim. Tetap bisa dibuka tanpa sinyal |
 | Laporan Kendala | Hewan sakit, mati, atau hilang, alat rusak, suhu gudang, kendaraan, dan lokasi. Ditangani pimpinan lembaga pelapornya, dengan jam SLA. Laporan tidak mengubah status hewan atau paket |
 | Koreksi Data | Perbaikan salah tulis: petugas mengajukan dengan alasan, pimpinan lembaganya menyetujui. Setiap data hanya bisa dikoreksi sebelum langkah berikutnya memakainya. Bukti, dana, dan serah terima tidak bisa dikoreksi |
@@ -124,7 +125,7 @@ npm start                            # http://localhost:3001/app
 | Berkas | Isi |
 |---|---|
 | `app/manifest.webmanifest`, `app/sw.js`, `app/luring.html` | PWA untuk `/app`: pemasangan dan pembukaan tanpa koneksi. Yang masuk cache hanya kode aplikasi, tidak pernah data |
-| `app/antrean.js`, `app/lapangan.js` | Antrean kiriman tanpa sinyal di ponsel, dan halaman petugas lapangan |
+| `app/antrean.js`, `app/lapangan.js`, `app/unggah.js` | Antrean kiriman tanpa sinyal di ponsel, halaman petugas lapangan, dan halaman Unggah Dokumentasi |
 | `app/token.css`, `app/komponen.*`, `app/rangka.js` | Design system bersama. Panduan: [docs/DESAIN.md](docs/DESAIN.md), contoh hidup di `/app/komponen` (bukan di produksi) |
 | `app/tugas.js`, `app/jemaah.js`, `app/dasbor.js`, `app/hewan.js`, `app/distribusi.js` | Halaman per modul di `/app` |
 | `lib/api.js` | API internal `/api/app/*` dan aturan hak akses |
@@ -149,7 +150,7 @@ Kantor yang sudah terdata: BAZNAS, LAZISMU, Nurul Hayat, BMH, dan Dewan Dakwah. 
 
 Batasan jejak audit: perubahan pada catatan lama terdeteksi, tetapi orang yang menguasai database bisa menyusun ulang seluruh rantai. Untuk produksi, sidik terakhir perlu dititipkan ke pihak lain secara berkala.
 
-Daftar jemaah asli adalah data pribadi. Jangan memasukkan PDF, hasil ekstraksi, atau cuplikannya ke repositori ini. Uji memakai data tiruan: `TEST_DATABASE_URL=postgres://.../sidam_uji npm run test:api`, `test:rbac`, `test:hewan`, `test:distribusi`, `test:lapangan`, `test:luring` (merekam tanpa sinyal di peramban), `test:app`, dan `test:pwa` (PWA dan navigasi ponsel).
+Daftar jemaah asli adalah data pribadi. Jangan memasukkan PDF, hasil ekstraksi, atau cuplikannya ke repositori ini. Uji memakai data tiruan: `TEST_DATABASE_URL=postgres://.../sidam_uji npm run test:api`, `test:rbac`, `test:hewan`, `test:distribusi`, `test:lapangan`, `test:luring` (merekam tanpa sinyal di peramban), `test:unggah` (halaman Unggah Dokumentasi di peramban), `test:app`, dan `test:pwa` (PWA dan navigasi ponsel).
 
 ## Deploy ke VPS (PM2 + Nginx)
 

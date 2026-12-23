@@ -165,6 +165,19 @@ try {
   assert((await A.pimpinan("/dam?q=991111")).d.total === 0, "akun demo tidak bisa menebak potongan nomor porsi");
   assert((await asli("/dam/DAM48-000001")).d.dam.nama === "LAMA RAHASIA 1", "pimpinan LAZ dengan akun sungguhan melihat identitas lengkap");
 
+  console.log("Saringan dan unduhan");
+  r = (await A.pimpinan("/ringkasan")).d; const tahapan = await Promise.all(["TERDAFTAR", "LUNAS", "DITERUSKAN", "DIALOKASIKAN", "TERSALUR"].map(async (t) => (await A.pimpinan("/dam?tahap=" + t)).d.total));
+  assert(tahapan.every((x, i) => !i || x <= tahapan[i - 1]) && tahapan[0] > 0 && (await A.pimpinan("/dam?tahap=LAIN")).s === 422, "saringan tahap mengerucut dan tahap yang tidak dikenal ditolak");
+  assert((await A.pimpinan("/dam?urut=nama")).s === 422 && (await A.pimpinan("/dam?urut=kab")).s === 200, "urutan nama ditolak karena membocorkan nama yang tersamar");
+  assert((await A.bank("/dam?urut=kab")).s === 422 && (await A.bank("/dam?tahap=DISEMBELIH")).s === 422 && (await A.bank("/dam?tahap=LUNAS")).s === 200, "bank tidak bisa menyaring atau mengurutkan dengan data di luar cakupannya");
+  assert((await publik("/dam/ekspor", {})).s === 403, "pengunjung tanpa akun tidak bisa mengunduh daftar");
+  r = await A.pimpinan("/dam/ekspor", { status: "", q: "" });
+  assert(r.s === 200 && r.d.baris.length === r.d.total && r.d.baris.length > 0 && !rahasia.some((x) => JSON.stringify(r.d).includes(x)), "unduhan akun demo memuat bentuk tersamar yang sama dengan layar");
+  r = await A.bank("/dam/ekspor", {}); assert(r.s === 200 && r.d.baris.every((b) => !("kab_kota" in b) && !("hewan" in b)), "unduhan bank memuat kolom yang sama dengan layarnya");
+  r = (await A.auditor("/audit?aksi=DATA_DIEKSPOR")).d.baris; assert(r.length === 2 && r.every((a) => a.data.baris > 0), "setiap unduhan tercatat dan jejak audit bisa disaring per kejadian");
+  assert((await A.auditor("/audit?dari=2099-01-01")).d.baris.length === 0 && (await A.auditor("/audit?sampai=2099-01-01")).d.baris.length > 0, "jejak audit bisa disaring per tanggal");
+  assert((await A.pimpinan("/audit?q=TRF")).d.baris.every((a) => a.no) && !(await A.pimpinan("/audit?aksi=DATA_DIEKSPOR")).d.baris.some((a) => a.aktor === "demo.petugas-bank"), "saringan audit tetap mengikuti cakupan lembaga");
+
   console.log("Akun");
   r = await A.admin("/akun", { username: "rina.keu", nama: "Rina", peran: "keuangan_laz" });
   assert(r.s === 201 && (await publik("/masuk", { username: "rina.keu", sandi: r.d.sandi })).s === 401, "akun usulan belum bisa dipakai");

@@ -1,41 +1,46 @@
 /* Token global SiDAM. Satu-satunya tempat warna, ukuran huruf, dan sudut ditulis sebagai angka.
    Berkas lain memakai var(--…); npm run test:gaya menolak nilai mentah di luar berkas ini. Panduan: docs/DESAIN.md */
-/* Plus Jakarta Sans, SIL Open Font License 1.1 */
-@font-face{font-family:"Plus Jakarta Sans";src:url(/app/jakarta.woff2) format("woff2");font-weight:200 800;font-display:swap}
+/* Inter, SIL Open Font License 1.1 */
+@font-face{font-family:Inter;src:url(/app/inter.woff2) format("woff2");font-weight:100 900;font-display:swap}
 :root{
-  /* Merek dan permukaan */
-  --hijau:#0b4f57;--hijau2:#083d44;--emas:#f0a531;--putih:#fff;--hitam:#000;
-  --latar:#f7f9f9;--lembut:#edf3f3;
-  --tinta:#141a1c;--redup:#566367;--samar:#6d7b7f;
-  --garis:#d5dfe0;--garis2:#e8eeee;--tepi:#8b9c9f;--titik:#b9c7c9;
-  /* Di atas hijau: menu samping dan kartu utama */
-  --atas-hijau:#dcebec;--atas-hijau2:#a9cbce;--lapis:#ffffff1f;--lapis2:#ffffff40;--sorot:#f3c987;
-  --tirai:#08282c99;--pita:#083d44cc;--cap:#d6452f24;
+  /* Teal institusi: 900 menu samping, 800 tombol utama, 700 tautan dan grafik, 100 dan 50 latar terpilih */
+  --hijau:#12636a;--hijau2:#0d5055;--p7:#16777a;--p1:#dceded;--lembut:#eff7f7;
+  /* Aksen amber: hanya untuk penekanan, bukan warna status atau teks */
+  --emas:#f2a52b;--emas-lembut:#fff0d8;
+  /* Permukaan, garis, dan teks. Teks redup dan samar digelapkan dari usulan awal supaya kontrasnya minimal 4,5:1. */
+  --putih:#fff;--hitam:#000;--latar:#f5f8f8;--garis:#dfe7e7;--garis2:#ebf0f0;--tepi:#7c8f92;--titik:#b4c4c6;
+  --tinta:#26383b;--redup:#5a6c6f;--samar:#637578;
+  /* Di atas teal gelap */
+  --atas-hijau:#dcedee;--atas-hijau2:#a9cbce;--lapis:#ffffff1a;--lapis2:#ffffff38;--sorot:#ffd999;
+  --tirai:#0b2a2d8c;--cap:#c645451f;
   /* Makna */
-  --baik:#0f7a4a;--buruk:#b42318;--buruk-lembut:#fdf1ef;--buruk-garis:#ecc5c0;--ingat:#8f4200;--catatan:#fdf0d8;--atas-emas:#2b1c00;
+  --baik:#127346;--buruk:#a93434;--buruk-lembut:#fdf3f3;--buruk-garis:#e3b9b9;--ingat:#8a5a0c;--catatan:#fff0d8;--catatan-garis:#f0d3a0;--atas-emas:#2b1c00;
   /* Nada status, latar lalu teks. ok selesai, in berjalan, wa menunggu tindakan, er bermasalah, nt belum. */
-  --ok:#d8efe2;--ok2:#0a5a36;--in:#d9ecef;--in2:#083d44;--wa:#fde7c4;--wa2:#6b4200;--er:#f8dfdb;--er2:#7a1f12;--nt:#edf3f3;--nt2:#3c4a4e;
-  /* Titik penanda nada, untuk daftar peringatan */
-  --ok-titik:#2f9e66;--in-titik:#4a8fd8;--wa-titik:#f0a531;--er-titik:#d64531;--nt-titik:#7c8c90;
-  /* Deret grafik */
-  --g1:#f0a531;--g2:#7fb3e8;--g3:#9b8ae0;--g4:#4aa3a8;--g5:#e0795f;--g6:#2f9e66;--g7:#0b4f57;--g8:#c9a0dc;--g-lalu:#b9d3d5;--g-abu:#566367;
+  --ok:#ddf1e6;--ok2:#0f6b41;--in:#e3eef8;--in2:#27598c;--wa:#fff0d8;--wa2:#8a5a0c;--er:#fbe6e6;--er2:#a33131;--nt:#edf2f2;--nt2:#4a5c5f;
+  /* Titik dan garis penanda nada */
+  --ok-titik:#168653;--in-titik:#3476b9;--wa-titik:#b97713;--er-titik:#c64545;--nt-titik:#879597;
+  /* Deret grafik. Urutannya tetap; deret bertingkat memakai --d1 sampai --d4, satu warna dari muda ke tua. */
+  --g1:#16777a;--g2:#db8f14;--g3:#3476b9;--g4:#c64545;--g5:#7a5ea8;--g6:#168653;--g7:#879597;--g8:#0d5055;--g-lalu:#bcd6d7;--g-abu:#5a6c6f;
+  --d1:#b5d5d7;--d2:#6fabae;--d3:#16777a;--d4:#0d5055;
 
-  /* Huruf: tujuh ukuran, ditambah dua ukuran judul yang mengikuti lebar layar */
-  --huruf:"Plus Jakarta Sans",system-ui,sans-serif;--huruf-kode:ui-monospace,Menlo,Consolas,monospace;--huruf-resmi:Cambria,Caladea,Georgia,serif;
-  --t1:12px;--t2:13px;--t3:14px;--t4:15px;--t5:17px;--t6:20px;--t7:25px;
-  --t-judul:clamp(23px,2.4vw,30px);--t-nomor:clamp(32px,6vw,50px);
-  --t-isian:var(--t4);
+  /* Huruf: 12 keterangan, 13 label, 14 isi, 16 judul bagian, 18 judul dialog, 20, 28 angka utama */
+  --huruf:Inter,system-ui,sans-serif;--huruf-kode:ui-monospace,Menlo,Consolas,monospace;--huruf-resmi:Cambria,Caladea,Georgia,serif;
+  --t1:12px;--t2:13px;--t3:14px;--t4:16px;--t5:18px;--t6:20px;--t7:28px;
+  --t-judul:clamp(24px,2vw,28px);--t-nomor:clamp(32px,6vw,48px);
+  --t-isian:var(--t3);
 
-  /* Jarak */
-  --j1:4px;--j2:8px;--j3:12px;--j4:16px;--j5:20px;--j6:24px;--j7:32px;
-  /* Sudut */
-  --r1:14px;--r2:10px;--r3:6px;--r4:3px;--r-penuh:99px;
+  /* Jarak: kelipatan 4 */
+  --j1:4px;--j2:8px;--j3:12px;--j4:16px;--j5:24px;--j6:32px;--j7:40px;--j8:48px;
+  /* Sudut: panel, kontrol, label, penanda kecil */
+  --r1:12px;--r2:8px;--r3:6px;--r4:3px;--r-penuh:99px;
   /* Ukuran tetap */
-  --sentuh:44px;--sentuh-kecil:38px;--sisi:244px;--atas:60px;--bawah:0px;--maks:1440px;
+  --sentuh:40px;--sentuh-kecil:32px;--sisi:256px;--sisi-lipat:72px;--atas:64px;--bawah:0px;--maks:1440px;
+  /* Bayangan hanya untuk yang melayang: menu, tooltip, dan panel samping */
+  --bayang:0 8px 24px #0d505529;
   /* Lapisan dan gerak */
-  --z-lekat:2;--z-atas:4;--z-sisi:5;--z-bawah:6;--z-kabar:9;
-  --cepat:.15s ease-out;--sedang:.25s ease-out;
+  --z-lekat:2;--z-atas:4;--z-sisi:5;--z-bawah:6;--z-laci:7;--z-kabar:9;
+  --cepat:.15s ease-out;--sedang:.2s ease-out;
 }
 /* Titik ubah susunan: 820px (ponsel) dan 1180px (tablet). Variabel tidak bisa dipakai di @media, jadi keduanya ditulis langsung. */
-@media(max-width:820px){:root{--bawah:calc(60px + env(safe-area-inset-bottom,0px));--atas:0px;--t7:22px;--t-isian:16px /* di bawah 16px, iOS memperbesar layar saat kolom diketuk */}}
+@media(max-width:820px){:root{--bawah:calc(60px + env(safe-area-inset-bottom,0px));--atas:calc(56px + env(safe-area-inset-top,0px));--sentuh:44px;--sentuh-kecil:44px;--t7:24px;--t-isian:16px /* di bawah 16px, iOS memperbesar layar saat kolom diketuk */}}
 @media(prefers-reduced-motion:reduce){:root{--cepat:0s;--sedang:0s}}

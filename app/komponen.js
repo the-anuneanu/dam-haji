@@ -23,8 +23,10 @@ const GAMBAR = {
   sembelih: 'M12 3l8 3v6c0 4.5-3.3 7.7-8 9-4.7-1.3-8-4.5-8-9V6zM8.5 12l2.5 2.5 4.5-5', paket: 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8', kirim: 'M2 6h12v11H2zM14 10h4l4 4v3h-8M6 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
   mustahik: 'M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z', sla: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3.5 2', akun: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.5-7 8-7s8 3 8 7',
   peran: 'M8 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 12h9v4M17 12v3', audit: 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01', 'contoh-jemaah': 'M7 3h10v18H7zM11 18h2', lainnya: 'M4 7h16M4 12h16M4 17h16',
+  centang: 'M5 12.5l4.5 4.5L19 7.5', silang: 'M6 6l12 12M18 6L6 18', cari: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l4.5 4.5', urut: 'M12 5v14M6 13l6 6 6-6', unduh: 'M12 4v11M7 11l5 5 5-5M4 20h16', kanan: 'M9 5l7 7-7 7', bawah: 'M5 9l7 7 7-7',
+  keluar: 'M14 4h5a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-5M10 8l-4 4 4 4M6 12h9', kunci: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3', lipat: 'M4 5h16v14H4zM10 5v14M16.5 9.5L14 12l2.5 2.5', segar: 'M20 11a8 8 0 1 0-.7 4.5M20 5v6h-6', kosong: 'M4 13l3-8h10l3 8v6H4zM4 13h5l1.5 2.5h3L15 13h5', terkunci: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3M12 14.5v2',
 };
-const ikon = (nama) => `<svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="${GAMBAR[nama] ?? GAMBAR.lainnya}"/></svg>`;
+const ikon = (nama, kelas = '') => `<svg class="ikon ${kelas}" viewBox="0 0 24 24" aria-hidden="true"><path d="${GAMBAR[nama] ?? GAMBAR.lainnya}"/></svg>`;
 
 /* ---------- status ---------- */
 // Nada status, sama di semua halaman: ok selesai, in berjalan, wa menunggu tindakan, er bermasalah, nt belum. Status baru cukup didaftarkan di sini.
@@ -34,24 +36,33 @@ const NADA = { MENUNGGU_PEMBAYARAN: 'wa', LUNAS: 'in', DANA_DITERUSKAN: 'in', HE
 const status = (kode, nama, nada = NADA[kode] ?? 'nt') => `<span class="status ${esc(kode)} ${nada}">${esc(nama)}</span>`;
 // Label tanpa kode status, misalnya "Data contoh" atau "Menyusul".
 const label = (nada, nama) => `<span class="status ${nada}">${nama}</span>`;
+// Istilah teknis dengan kepanjangannya. Muncul saat ditunjuk atau difokus, dan dibaca pembaca layar.
+const ISTILAH = { SKSH: 'Surat keterangan sehat hewan', RPH: 'Rumah potong hewan', LAZ: 'Lembaga amil zakat', SLA: 'Batas waktu penyelesaian pekerjaan', VA: 'Virtual account, nomor rekening khusus untuk satu pembayaran', Eartag: 'Nomor penanda di telinga hewan', Sidik: 'Kode unik yang dihitung dari isi catatan. Kalau isinya diubah, kodenya ikut berubah.', 'Ante-mortem': 'Pemeriksaan kesehatan hewan sebelum disembelih' };
+const istilah = (k, nama = k) => `<abbr tabindex="0" data-tip="${esc(ISTILAH[k])}">${nama}</abbr>`;
 // Langkah yang sudah dan belum terjadi. baris: [nama, waktu atau kosong, keterangan, teks saat belum].
 const tahapan = (baris) => `<ol class="tahapan">${baris.map(([nama, w, ket, belum]) => `<li class="${w ? 'sudah' : ''}"><b>${nama}</b><span>${w ? `${ket ? ket + ' · ' : ''}${waktu(w)}` : belum || 'Belum'}</span></li>`).join('')}</ol>`;
 
 /* ---------- tabel dan angka ringkas ---------- */
 const memuat = '<div class="muat" aria-busy="true"><span>Memuat…</span><i></i><i></i></div>';
 const kosong = (teks) => `<p class="kosong">${teks}</p>`;
+// Halaman atau tabel tanpa isi: ikon, penjelasan, dan bila perlu tindakan berikutnya.
+const nihil = (teks, { gambar = 'kosong', aksi = '' } = {}) => `<div class="kosong nihil">${ikon(gambar)}<p>${teks}</p>${aksi}</div>`;
 // Kolom berawalan # berisi angka (rata kanan), kolom '' berisi tombol, kolom null berisi kotak centang. Di ponsel setiap baris menjadi kartu.
-// Kolom yang kosong di semua baris tidak digambar.
-function tabel(kolom, baris, teksKosong) {
-  if (!baris.length) return kosong(teksKosong);
+// Kolom yang kosong di semua baris tidak digambar. kunci: { nama kolom: kunci urutan }, urut: urutan aktif, misalnya '-kab' untuk menurun. Pasang dengan pasangUrut.
+function tabel(kolom, baris, teksKosong, { kunci = {}, urut = '' } = {}) {
+  if (!baris.length) return nihil(teksKosong);
   const pakai = kolom.map((k, i) => baris.some((b) => b[i] !== '' && b[i] !== undefined)), utama = kolom.findIndex((k) => k);
   const kelas = kolom.map((k, i) => (k === null ? 'cek' : k === '' ? 'ak' : `${k[0] === '#' ? 'no' : ''}${i === utama ? ' utama' : ''}`)), nama = kolom.map((k) => (k ?? '').replace(/^#/, ''));
   const sel = (b, buat) => b.map((x, i) => (pakai[i] ? buat(x, i) : '')).join('');
-  return `<div class="gulir kartu"><table><thead><tr>${sel(kolom, (k, i) => `<th scope="col" class="${kelas[i]}" ${nama[i] ? '' : `aria-label="${k === null ? 'Pilih' : 'Tindakan'}"`}>${nama[i]}</th>`)}</tr></thead><tbody>${baris.map((b) => `<tr>${sel(b, (x, i) => `<td class="${kelas[i]}${x === '' ? ' kosongkan' : ''}" data-l="${esc(nama[i])}"><div>${x}</div></td>`)}</tr>`).join('')}</tbody></table></div>`;
+  const arah = (k) => (k === urut ? 'aria-sort="ascending"' : '-' + k === urut ? 'aria-sort="descending"' : '');
+  const judul = (k, i) => { const u = kunci[nama[i]]; return u ? `<th scope="col" class="${kelas[i]}" ${arah(u)}><button type="button" data-urut="${u === urut ? '-' + u : u}">${nama[i]}${ikon('urut')}</button></th>` : `<th scope="col" class="${kelas[i]}">${nama[i] || `<span class="sembunyi">${k === null ? 'Pilih' : 'Tindakan'}</span>`}</th>`; };
+  return `<div class="gulir kartu"><table><thead><tr>${sel(kolom, judul)}</tr></thead><tbody>${baris.map((b) => `<tr>${sel(b, (x, i) => `<td class="${kelas[i]}${x === '' ? ' kosongkan' : ''}" data-l="${esc(nama[i])}"><div>${x}</div></td>`)}</tr>`).join('')}</tbody></table></div>`;
 }
 // Baris angka ringkas di atas halaman. isi: [nilai, nama, keterangan, kelas, perlu perhatian].
-const ringkas = (b) => `<div class="kp">${b.map(([nilai, nama, ket = '', kelas = '', awas]) => `<div class="k ${kelas}"><b class="${awas ? 'merah' : ''}">${nilai}</b><span>${nama}</span><small class="${awas ? 'wr' : ''}">${ket}</small></div>`).join('')}</div>`;
-const navHal = (hal, akhir) => (akhir > 1 ? `<button type="button" class="kedua" data-ke="${hal - 1}" ${hal === 1 ? 'disabled' : ''}>Sebelumnya</button><span>Halaman ${n(hal)} dari ${n(akhir)}</span><button type="button" class="kedua" data-ke="${hal + 1}" ${hal === akhir ? 'disabled' : ''}>Berikutnya</button>` : '');
+const ringkas = (b) => { const p = Math.max(...b.map(([nilai]) => String(nilai).length)), ukur = p > 15 ? 'sangat' : p > 9 ? 'panjang' : ''; return `<div class="kp">${b.map(([nilai, nama, ket = '', kelas = '', awas]) => `<div class="k ${kelas}"><b class="${awas ? 'merah' : ''} ${ukur}">${nilai}</b><span>${nama}</span><small class="${awas ? 'wr' : ''}">${ket}</small></div>`).join('')}</div>`; };
+const pasangUrut = (el, fn) => tiap(el, 'urut', fn);
+// total dan per boleh dikosongkan; bila ada, rentang baris yang tampil ikut disebut.
+const navHal = (hal, akhir, total, per) => (total && per ? `<span class="total">Menampilkan ${n((hal - 1) * per + 1)} sampai ${n(Math.min(hal * per, total))} dari ${n(total)}</span>` : '') + (akhir > 1 ? `<button type="button" class="kedua" data-ke="${hal - 1}" ${hal === 1 ? 'disabled' : ''}>Sebelumnya</button><span>Halaman ${n(hal)} dari ${n(akhir)}</span><button type="button" class="kedua" data-ke="${hal + 1}" ${hal === akhir ? 'disabled' : ''}>Berikutnya</button>` : '');
 const pasangHal = (el, fn) => tiap(el, 'ke', (v) => fn(Number(v)));
 // Tab status dengan jumlahnya: [nama, jumlah]. Lebih dari lima tab menjadi menu pilihan di ponsel. Pasang keduanya dengan pasangTab.
 const tab = (daftar, aktif) => `<div class="tab ${daftar.length > 5 ? 'banyak' : ''}" role="group" aria-label="Saring status">${daftar.map(([nama, jumlah], i) => `<button type="button" data-tab="${i}" aria-pressed="${i === aktif}">${nama} <b class="angka">${n(jumlah)}</b></button>`).join('')}</div>${daftar.length > 5 ? `<select class="tabPilih" aria-label="Saring status">${daftar.map(([nama, jumlah], i) => `<option value="${i}" ${i === aktif ? 'selected' : ''}>${nama} (${n(jumlah)})</option>`).join('')}</select>` : ''}`;
@@ -148,6 +159,32 @@ function cariLangsung(form, kolom, { cari, ketik, sisaKetik, terapkan }) {
 }
 
 /* ---------- interaksi ---------- */
+// Keterangan singkat untuk elemen ber-data-tip, lewat penunjuk maupun fokus papan ketik. Isinya teks biasa.
+const TIP = document.createElement('div');
+TIP.id = 'tip'; TIP.popover = 'manual'; TIP.setAttribute('role', 'tooltip');
+function tampilTip(e) {
+  const t = e.target.closest?.('[data-tip]');
+  // Nama menu hanya perlu muncul saat menu samping dilipat.
+  if (!t || (t.matches('#menu a') && !document.body.classList.contains('lipat'))) return tutupTip();
+  if (!TIP.isConnected) document.body.append(TIP);
+  TIP.textContent = t.dataset.tip;
+  if (!TIP.matches(':popover-open')) TIP.showPopover();
+  const a = t.getBoundingClientRect(), b = TIP.getBoundingClientRect(), samping = t.matches('#menu a');
+  TIP.style.left = `${samping ? a.right + 8 : Math.max(8, Math.min(innerWidth - b.width - 8, a.left + a.width / 2 - b.width / 2))}px`;
+  TIP.style.top = `${samping ? a.top + (a.height - b.height) / 2 : a.top - b.height - 8 < 8 ? a.bottom + 8 : a.top - b.height - 8}px`;
+}
+const tutupTip = () => { if (TIP.isConnected && TIP.matches(':popover-open')) TIP.hidePopover(); };
+for (const x of ['pointerover', 'focusin']) addEventListener(x, tampilTip);
+for (const x of ['focusout', 'hashchange', 'click']) addEventListener(x, tutupTip);
+addEventListener('scroll', tutupTip, true);
+addEventListener('keydown', (e) => { if (e.key === 'Escape') tutupTip(); });
+// Mengunduh CSV yang dibaca Excel berbahasa Indonesia. Sel yang diawali tanda rumus diberi kutip supaya tidak dijalankan sebagai rumus.
+function unduhCsv(nama, kolom, baris) {
+  const sel = (v) => { const t = String(v ?? ''); return `"${(/^[=+\-@\t\r]/.test(t) ? `'${t}` : t).replace(/"/g, '""')}"`; };
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + [kolom, ...baris].map((b) => b.map(sel).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+  a.download = nama; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
 // Memasang klik pada setiap [data-kunci] di dalam el. fn menerima nilai data dan tombolnya.
 const tiap = (el, kunci, fn) => el.querySelectorAll(`[data-${kunci}]`).forEach((b) => { b.onclick = () => fn(b.getAttribute(`data-${kunci}`), b); });
 // Kabar singkat di bawah layar. nada 'er' untuk kegagalan, tampil lebih lama. popover menaruhnya di atas dialog yang terbuka.
@@ -168,9 +205,11 @@ const judulDialog = (judul, kanan = '') => `<div class="judul"><h2 class="angka"
 const potret = (el) => [...el.querySelectorAll('input, select, textarea')].map((x) => (['checkbox', 'radio'].includes(x.type) ? x.checked : x.value)).join('\n');
 // Semua dialog lewat sini: judul di atas, tombol tutup di pojok, tindakan di bawah. Isian yang sudah diubah tidak hilang tanpa ditanya dulu.
 // kembali: membuka lagi dialog sebelumnya. kotor: penanda sendiri untuk isi yang bukan kolom, misalnya foto.
-function bukaDialog(h, { kembali, kotor } = {}) {
+// samping: rincian sebagai panel di sisi kanan, supaya daftarnya tetap terlihat. lebar: untuk isi yang lebar, misalnya sertifikat.
+function bukaDialog(h, { kembali, kotor, samping, lebar } = {}) {
   const D = $('#dialog');
-  D.innerHTML = h + '<button type="button" class="silang" aria-label="Tutup dialog">×</button>';
+  D.className = samping ? 'samping' : lebar ? 'lebar' : '';
+  D.innerHTML = `${h}<button type="button" class="silang" aria-label="Tutup dialog">${ikon('silang')}</button>`;
   const judul = $('.judul h2', D);
   if (judul) { judul.id = 'judulDialog'; D.setAttribute('aria-labelledby', 'judulDialog'); }
   if (kembali) { $('.judul', D).insertAdjacentHTML('afterbegin', '<button type="button" class="tautan kembali">Kembali</button>'); $('.kembali', D).onclick = kembali; }
@@ -182,6 +221,7 @@ function bukaDialog(h, { kembali, kotor } = {}) {
   D.scrollTop = 0;
   return D;
 }
+const rincianSamping = (h, opsi) => bukaDialog(h, { samping: true, ...opsi });
 // Formulir kecil di dalam dialog: judul, isi, dan satu tindakan.
 function tanya({ judul, isi: h, tombol, bahaya, kirim }) {
   const D = bukaDialog(`<form novalidate>${judulDialog(judul)}${h}<p class="salah" role="alert"></p><div class="tindakan"><button type="button" class="kedua" id="tutup">Batal</button><button ${bahaya ? 'class="bahaya"' : ''}>${tombol}</button></div></form>`), f = $('form', D);

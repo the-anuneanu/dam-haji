@@ -22,20 +22,23 @@ addEventListener('afterprint', () => { delete document.body.dataset.cetak; });
 function halPaket(buka) {
   const semua = (d) => Object.values(d.jumlah).reduce((a, b) => a + b, 0), J = (...k) => (d) => k.reduce((a, x) => a + (d.jumlah[x] ?? 0), 0);
   const saringan = [['Semua', '', semua], ['Menuju gudang', 'DIKEMAS,KEMBALI', J('DIKEMAS', 'KEMBALI')], ['Di gudang dingin', 'DI_GUDANG', J('DI_GUDANG')], ['Dalam pengiriman', 'DIMUAT,DIKIRIM', J('DIMUAT', 'DIKIRIM')], ['Diterima mustahik', 'DITERIMA', J('DITERIMA')], ['Selisih', 'SELISIH,SELISIH_DISETUJUI', J('SELISIH', 'SELISIH_DISETUJUI')]];
-  let t = boleh('gudang.masuk') ? 1 : 0, hal = 1, cari = '', ketik = false;
-  halaman({ judul: 'Paket daging', ket: 'Satu ekor menjadi 4 paket. Setiap paket dilacak dari RPH sampai mustahik.' }, async () => {
+  const P = bacaParam(), kunci = saringan.map(([, x]) => x.split(',')[0] || 'SEMUA');
+  let hal = Number(P.get('hal')) || 1, cari = P.get('q') || cariAwal, ketik = false, t = kunci.includes(P.get('tab')) ? kunci.indexOf(P.get('tab')) : boleh('gudang.masuk') && !cari ? 1 : 0;
+  cariAwal = '';
+  halaman({ judul: 'Paket Daging', ket: 'Satu ekor menjadi 4 paket. Setiap paket dilacak dari RPH sampai mustahik.' }, async () => {
     const d = await api(`/paket?hal=${hal}&q=${encodeURIComponent(cari)}${saringan[t][1] ? '&status=' + saringan[t][1] : ''}`);
     return (el, muat) => {
       const akhir = Math.max(1, Math.ceil(d.total / d.per_halaman)), pilih = t === 1 && boleh('gudang.masuk') && d.baris.length;
       if (hal > akhir) { hal = akhir; muat(); return; }
+      simpanParam({ tab: kunci[t], q: cariAman(cari), hal });
       const sisaKetik = $('#qp')?.value ?? cari;
       el.innerHTML = `${boleh('paket.kemas') ? `<section class="panel"><h2>Siap dikemas</h2>${tabel(['Eartag', 'Nomor DAM', 'LAZ', '#Karkas', ''], d.siap.map((h) => [eartagBtn(h.eartag), `<span class="angka">${esc(h.dam)}</span>`, esc(pendek(h.laz)), kg(h.karkas), `<button type="button" data-kemas="${esc(h.eartag)}">Kemas 4 paket</button>`]), 'Tidak ada. Hewan muncul di sini setelah buktinya disahkan dan karkasnya ditimbang.')}</section>` : ''}
         ${tab(saringan.map(([nama, , f]) => [nama, f(d)]), t)}
-        <section class="panel"><div class="alat"><h2>${saringan[t][0]}</h2><form id="cariP" role="search"><input type="search" id="qp" maxlength="40" placeholder="Nomor paket, DAM, eartag, surat" aria-label="Cari nomor paket, DAM, eartag, atau surat jalan" value="${esc(cari)}"></form></div>
+        <section class="panel"><div class="alat"><h2>${saringan[t][0]}</h2><form id="cariP" class="cari" role="search">${ikon('cari')}<input type="search" id="qp" maxlength="40" placeholder="Nomor paket, DAM, eartag, surat" aria-label="Cari nomor paket, DAM, eartag, atau surat jalan" value="${esc(cari)}"></form></div>
         ${pilih ? bilahMassal('<button type="button" id="terimaG">Terima di gudang</button>') : ''}
         ${tabel([...(pilih ? [null] : []), 'Paket', 'Nomor DAM', 'LAZ', '#Berat', 'Tujuan', 'Status', ''], d.baris.map((k) => [...(pilih ? [kotakPilih('pkt', k.nomor)] : []), paketBtn(k.nomor), `<span class="angka">${esc(k.dam)}</span><small>${esc(k.eartag)}</small>`, esc(pendek(k.laz)), kg(k.berat),
           k.mustahik ? `${esc(k.titik)}<small>${esc(k.desa)}, ${esc(k.kab_kota)}</small>` : 'Belum', statusPaket(k),
-          k.status === 'SELISIH' && boleh('selisih-paket.putus') ? `<button type="button" data-putus="${esc(k.nomor)}">Putuskan</button>` : boleh('paket.kemas') && k.status === 'DIKEMAS' ? `<button type="button" class="kedua" data-label="${esc(k.eartag)}">Cetak label</button>` : '']), cari ? 'Tidak ada paket yang cocok dengan pencarian.' : 'Tidak ada paket di sini.')}<div class="hal">${navHal(hal, akhir)}</div></section>`;
+          k.status === 'SELISIH' && boleh('selisih-paket.putus') ? `<button type="button" data-putus="${esc(k.nomor)}">Putuskan</button>` : boleh('paket.kemas') && k.status === 'DIKEMAS' ? `<button type="button" class="kedua" data-label="${esc(k.eartag)}">Cetak label</button>` : '']), cari ? 'Tidak ada paket yang cocok dengan pencarian.' : 'Tidak ada paket di sini.')}<div class="hal">${navHal(hal, akhir, d.total, d.per_halaman)}</div></section>`;
       pasangTab(el, (v) => { t = v; hal = 1; muat(); }); pasangHal(el, (v) => { hal = v; muat(); });
       tiap(el, 'paket', (v) => rincianPaket(v, muat)); tiap(el, 'ekor', (v) => rincianHewan(v, muat)); tiap(el, 'label', cetakLabel);
       tiap(el, 'putus', (v) => putuskanSelisih(v, muat)); tiap(el, 'kemas', (v) => formKemas(d.siap.find((h) => h.eartag === v), d.gudang, muat));
@@ -43,7 +46,7 @@ function halPaket(buka) {
       if (buka) { const x = buka; buka = null; rincianPaket(x, muat); }
       if (!pilih) return;
       const dipilih = pasangMassal(el, 'pkt', { satuan: 'paket', ajakan: 'Pilih paket yang sudah ada di gudang' });
-      $('#terimaG').onclick = () => kerjakan($('#terimaG'), $('#galat'), async () => { const r = await api('/paket/masuk', { nomor: dipilih() }); kabari(`${n(r.jumlah)} paket masuk gudang`); await muat(); });
+      $('#terimaG').onclick = () => { const nomor = dipilih(); konfirmasi({ judul: `Terima ${n(nomor.length)} paket di gudang?`, tombol: 'Terima di gudang', isi: '<p>Pastikan jumlah fisiknya sudah dihitung. Setelah diterima, paket menjadi tanggung jawab gudang dan siap dimasukkan ke surat jalan.</p>', kirim: async () => { const r = await api('/paket/masuk', { nomor }); kabari(`${n(r.jumlah)} paket masuk gudang`); await muat(); } }); };
     };
   });
 }
@@ -76,10 +79,10 @@ async function rincianPaket(nomor, sesudah, kembali) {
     const { paket: k, serah, milik_saya: saya } = await api('/paket/' + encodeURIComponent(nomor)), antar = k.status === 'DIKIRIM' && saya && boleh('paket.serah');
     const lapor = boleh('paket.lapor') && (antar || (boleh('gudang.masuk') && ['DIKEMAS', 'DI_GUDANG', 'KEMBALI'].includes(k.status)));
     const jalan = [['Dikemas di RPH', k.dikemas_pada, kg(k.berat)], ['Masuk gudang dingin', k.masuk_pada], ...(k.dilaporkan_pada ? [[SEBAB[k.sebab] ?? 'Pernah kembali', k.dilaporkan_pada, esc(k.catatan)]] : []), ['Diterima mustahik', k.diterima_pada, serah && esc(serah.petugas)]];
-    const D = bukaDialog(`<div class="susun">${judulDialog(esc(k.nomor), statusP(k.status))}
+    const D = rincianSamping(`<div class="susun">${judulDialog(esc(k.nomor), statusP(k.status))}
       <dl><dt>Nomor DAM</dt><dd class="angka">${esc(k.dam)}</dd><dt>Eartag</dt><dd class="angka">${esc(k.eartag)}</dd><dt>LAZ</dt><dd>${esc(k.laz)}</dd>${k.mustahik ? `<dt>Surat jalan</dt><dd class="angka">${esc(k.surat)}</dd><dt>Titik</dt><dd>${esc(k.titik)}, ${esc(k.desa)}, ${esc(k.kab_kota)}</dd><dt>Mustahik</dt><dd>${mustahikHtml(k.mustahik)}</dd>` : ''}${k.tindak_lanjut ? `<dt>Tindak lanjut</dt><dd>${esc(k.tindak_lanjut)}</dd>` : ''}</dl>
       ${serah ? `<figure class="bukti">${serah.foto ? `<img src="${esc(serah.foto)}" alt="Foto serah terima ${esc(k.nomor)}"><img class="ttd" src="${esc(serah.ttd)}" alt="Tanda tangan penerima">` : '<p class="kosong">Foto, tanda tangan, dan lokasi tercatat, tetapi hanya terbuka untuk pelaksana program LAZ.</p>'}
-        <figcaption>${serah.contoh ? '<span class="status wa">Contoh demo</span> ' : ''}${serah.lat === undefined ? `GPS tercatat (±${n(serah.akurasi)} m)` : `GPS ${serah.lat.toFixed(5)}, ${serah.lng.toFixed(5)} (±${n(serah.akurasi)} m)`}<br>Sidik foto <code>${esc(serah.sidik_foto.slice(0, 16))}…</code></figcaption></figure>` : ''}
+        <figcaption>${serah.contoh ? '<span class="status wa">Contoh demo</span> ' : ''}${serah.lat === undefined ? `GPS tercatat (±${n(serah.akurasi)} m)` : `GPS ${serah.lat.toFixed(5)}, ${serah.lng.toFixed(5)} (±${n(serah.akurasi)} m)`}<br>${istilah('Sidik', 'Sidik foto')} <code>${esc(serah.sidik_foto.slice(0, 16))}…</code></figcaption></figure>` : ''}
       <div><h3>Perjalanan paket</h3>${tahapan(jalan)}</div>
       <div class="tindakan"><button type="button" class="kedua" id="tutup">Tutup</button><span class="sebaris">${lapor ? '<button type="button" class="bahaya" id="laporP">Laporkan masalah</button>' : ''}${antar ? '<button type="button" id="serahP">Serahkan</button>' : ''}</span></div></div>`, { kembali });
     if (lapor) $('#laporP').onclick = () => laporkan(k.nomor, sesudah);
@@ -89,14 +92,14 @@ async function rincianPaket(nomor, sesudah, kembali) {
 
 /* ---------- pengiriman ---------- */
 function halKirim() {
-  halaman({ judul: 'Pengiriman', ket: 'Satu surat jalan untuk satu titik. Petugas gudang menyusunnya, petugas pengiriman menghitung ulang lalu mengantarnya.', aksi: boleh('surat.susun') ? '<button type="button" id="susunS">Susun surat jalan</button>' : '' }, async () => {
+  halaman({ judul: 'Penyaluran Mustahik', ket: 'Satu surat jalan untuk satu titik. Petugas gudang menyusunnya, petugas pengiriman menghitung ulang lalu mengantarnya.', aksi: boleh('surat.susun') ? '<button type="button" id="susunS">Susun surat jalan</button>' : '' }, async () => {
     const d = await api('/surat');
     return (el, muat) => {
-      el.innerHTML = `${boleh('surat.susun') ? `<section class="panel"><h2>Mustahik yang menunggu paket</h2>${tabel(['Titik', 'LAZ', '#Menunggu', '#Stok gudang'], d.titik.map((t) => [`${esc(t.nama)}<small>${esc(t.desa)}, ${esc(t.kab_kota)}</small>`, esc(pendek(t.laz)), n(t.menunggu), n(d.stok.find((s) => s.laz_id === t.laz_id)?.n ?? 0)]), 'Belum ada. Pelaksana program LAZ mencatat mustahik di halaman Mustahik.')}</section>` : ''}
+      el.innerHTML = `${boleh('surat.susun') ? `<section class="panel"><h2>Mustahik yang menunggu paket</h2>${tabel(['Titik', 'LAZ', '#Menunggu', '#Stok gudang'], d.titik.map((t) => [`${esc(t.nama)}<small>${esc(t.desa)}, ${esc(t.kab_kota)}</small>`, esc(pendek(t.laz)), n(t.menunggu), n(d.stok.find((s) => s.laz_id === t.laz_id)?.n ?? 0)]), 'Belum ada. Pelaksana program LAZ mencatat mustahik di halaman Data Mustahik.')}</section>` : ''}
         <section class="panel"><h2>Surat jalan</h2>${tabel(['Nomor', 'Titik', 'LAZ', 'Petugas', '#Diterima', 'Status', ''], d.surat.map((s) => [`<button type="button" class="tautan angka" data-surat="${esc(s.nomor)}">${esc(s.nomor)}</button>`, `${esc(s.titik)}<small>${esc(s.desa)}, ${esc(s.kab_kota)}</small>`, esc(pendek(s.laz)), esc(s.petugas), `<span class="angka">${n(s.diterima)} dari ${n(s.jumlah)}</span>`, `${status(s.status, SURAT[s.status])}${s.berangkat_pada ? `<small>${waktu(s.berangkat_pada)}</small>` : ''}`,
-        s.status === 'DISIAPKAN' && boleh('surat.susun') ? `<button type="button" class="bahaya" data-batal="${esc(s.nomor)}">Batalkan</button>` : s.status === 'DISIAPKAN' && s.milik_saya ? `<button type="button" data-jalan="${esc(s.nomor)}">Berangkat</button>` : s.status === 'DIKIRIM' && s.milik_saya ? `<button type="button" data-surat="${esc(s.nomor)}">Serah terima</button>` : '']), 'Belum ada surat jalan.')}</section>`;
+        s.status === 'DISIAPKAN' && boleh('surat.susun') ? `<button type="button" class="bahaya" data-batal="${esc(s.nomor)}">Batalkan</button>` : s.status === 'DISIAPKAN' && s.milik_saya ? `<button type="button" data-jalan="${esc(s.nomor)}">Berangkat</button>` : s.status === 'DIKIRIM' && s.milik_saya ? `<button type="button" data-surat="${esc(s.nomor)}">Serah terima</button>` : '']), 'Belum ada surat jalan.')}${d.surat.length >= 100 ? '<p class="kecil redup">Menampilkan 100 surat jalan. Yang belum selesai selalu tampil lebih dulu.</p>' : ''}</section>`;
       tiap(el, 'surat', (v) => rincianSurat(v, muat));
-      tiap(el, 'batal', (v, b) => kerjakan(b, $('#galat'), async () => { await api(`/surat/${v}/batal`, {}); kabari(`${v} dibatalkan`); await muat(); }));
+      tiap(el, 'batal', (v) => { const x = d.surat.find((s) => s.nomor === v); konfirmasi({ judul: `Batalkan ${esc(v)}?`, tombol: 'Batalkan surat jalan', batal: 'Kembali', bahaya: true, isi: `<p>${n(x.jumlah)} paket untuk ${esc(x.titik)} kembali menjadi stok gudang, dan mustahiknya kembali menunggu.</p>`, kirim: async () => { await api(`/surat/${v}/batal`, {}); kabari(`${v} dibatalkan`); await muat(); } }); });
       tiap(el, 'jalan', (v) => tanya({ judul: `Berangkatkan ${esc(v)}`, isi: `<p>Hitung paket yang sudah ada di truk.</p>${isian('hitung', 'Jumlah paket di truk', 'inputmode="numeric" autocomplete="off"')}`, tombol: 'Berangkat', kirim: async () => { await api(`/surat/${v}/berangkat`, { jumlah: Number($('#hitung').value) }); await usaiH(`${v} berangkat`, muat)(); } }));
       if ($('#susunS')) $('#susunS').onclick = () => {
         const siap = d.titik.map((t) => ({ ...t, maks: Math.min(t.menunggu, d.stok.find((s) => s.laz_id === t.laz_id)?.n ?? 0, 200) })).filter((t) => t.maks);
@@ -112,7 +115,7 @@ async function rincianSurat(nomor, sesudah) {
   const kembali = async () => { await sesudah(); await rincianSurat(nomor, sesudah); };
   try {
     const { surat: s, paket } = await api('/surat/' + nomor);
-    const D = bukaDialog(`<div class="susun">${judulDialog(esc(s.nomor), status(s.status, SURAT[s.status]))}
+    const D = rincianSamping(`<div class="susun">${judulDialog(esc(s.nomor), status(s.status, SURAT[s.status]))}
       <dl><dt>Titik</dt><dd>${esc(s.titik)}, ${esc(s.desa)}, ${esc(s.kab_kota)}</dd><dt>Petugas</dt><dd>${esc(s.petugas)}</dd><dt>Berangkat</dt><dd>${s.berangkat_pada ? waktu(s.berangkat_pada) : 'Belum'}</dd></dl>
       <ul class="antar">${paket.map((k) => `<li><div>${paketBtn(k.nomor)}<p>${k.mustahik ? mustahikHtml(k.mustahik) : `<span class="redup">${k.sebab ? SEBAB[k.sebab] : 'Dikembalikan ke gudang'}</span>`}</p></div>${k.status === 'DIKIRIM' && s.milik_saya ? `<button type="button" data-serah="${esc(k.nomor)}">Serahkan</button>` : statusP(k.status)}</li>`).join('') || '<li class="redup">Surat ini tidak memuat paket.</li>'}</ul>
       <div class="tindakan"><button type="button" class="kedua" id="tutup">Tutup</button></div></div>`);
@@ -135,16 +138,16 @@ function kotakTtd(kanvas, berubah) {
 
 /* ---------- mustahik ---------- */
 function halMustahik() {
-  halaman({ judul: 'Mustahik', ket: 'Setiap mustahik menerima satu paket. Nama dan alamatnya hanya terbuka untuk pelaksana program dan petugas yang sedang mengantar.', aksi: '<button type="button" id="catatM">Catat mustahik</button>' }, async () => {
+  halaman({ judul: 'Data Mustahik', ket: 'Setiap mustahik menerima satu paket. Nama dan alamatnya hanya terbuka untuk pelaksana program dan petugas yang sedang mengantar.', aksi: '<button type="button" id="catatM">Catat mustahik</button>' }, async () => {
     const d = await api('/titik');
     return (el, muat) => {
       const jml = (k) => d.titik.reduce((a, x) => a + Number(x[k]), 0);
-      el.innerHTML = `${ringkas([[n(jml('jumlah')), 'Mustahik tercatat', `di ${n(d.titik.length)} titik`, 'h'], [n(jml('menunggu')), 'Menunggu paket'], [n(jml('diterima')), 'Sudah menerima', persen(jml('diterima'), jml('jumlah'))]])}
+      el.innerHTML = `${ringkas([[n(jml('jumlah')), 'Mustahik tercatat', `di ${n(d.titik.length)} titik`], [n(jml('menunggu')), 'Menunggu paket'], [n(jml('diterima')), 'Sudah menerima', persen(jml('diterima'), jml('jumlah'))]])}
         <section class="panel"><h2>Titik serah terima</h2>${tabel(['Titik', '#Mustahik', '#Menunggu paket', '#Sudah menerima'], d.titik.map((t) => [`<button type="button" class="tautan" data-titik="${t.id}">${esc(t.nama)}</button><small>${esc(t.desa)}, ${esc(t.kab_kota)}</small>`, n(t.jumlah), n(t.menunggu), n(t.diterima)]), 'Belum ada titik. Catat mustahik untuk membuat titik pertama.')}</section>`;
       el.querySelectorAll('[data-titik]').forEach((b) => { b.onclick = async () => {
         try {
           const r = await api('/titik/' + b.dataset.titik);
-          bukaDialog(`<div class="susun">${judulDialog(esc(r.nama))}${tabel(['Mustahik', 'Paket'], r.mustahik.map((m) => [mustahikHtml(m), m.paket ? `<span class="angka">${esc(m.paket)}</span> ${statusP(m.status)}` : 'Menunggu']), 'Belum ada mustahik.')}<div class="tindakan"><button type="button" class="kedua" id="tutup">Tutup</button></div></div>`);
+          rincianSamping(`<div class="susun">${judulDialog(esc(r.nama))}${tabel(['Mustahik', 'Paket'], r.mustahik.map((m) => [mustahikHtml(m), m.paket ? `<span class="angka">${esc(m.paket)}</span> ${statusP(m.status)}` : 'Menunggu']), 'Belum ada mustahik.')}<div class="tindakan"><button type="button" class="kedua" id="tutup">Tutup</button></div></div>`);
         } catch (e) { kabari(e.message, 'er'); }
       }; });
       $('#catatM').onclick = () => {
@@ -182,24 +185,26 @@ function pasangSertifikat() { if ($('#cetakS')) $('#cetakS').onclick = () => cet
 async function lihatSertifikat(dam, sesudah) {
   try {
     const s = await api(`/dam/${dam}/sertifikat`), tahan = s.status === 'TERBIT' && boleh('sertifikat.tahan'), lepas = s.status === 'DITAHAN' && boleh('sertifikat.lepas');
-    const D = bukaDialog(`<div class="susun">${judulDialog(esc(s.nomor), status(s.status, SRT[s.status]))}${s.alasan ? `<p class="catatan">Alasan ditahan: ${esc(s.alasan)}</p>` : ''}${s.utuh ? '' : '<p class="putus">Isi sertifikat tidak cocok dengan jejak audit.</p>'}
-      <div class="gulir">${sertifikatHtml(s)}</div><p class="salah" role="alert"></p><div class="tindakan"><button type="button" class="kedua" id="tutup">Tutup</button><span class="sebaris"><a class="tombol" href="${esc(s.tautan)}" target="_blank" rel="noopener">Halaman verifikasi</a>${tahan ? '<button type="button" class="bahaya" id="tahanS">Tahan sertifikat</button>' : ''}${lepas ? '<button type="button" id="lepasS">Lepas sertifikat</button>' : ''}</span></div></div>`);
+    bukaDialog(`<div class="susun">${judulDialog(esc(s.nomor), status(s.status, SRT[s.status]))}${s.alasan ? `<p class="catatan">Alasan ditahan: ${esc(s.alasan)}</p>` : ''}${s.utuh ? '' : '<p class="putus">Isi sertifikat tidak cocok dengan jejak audit.</p>'}
+      <div class="gulir">${sertifikatHtml(s)}</div><p class="salah" role="alert"></p><div class="tindakan"><button type="button" class="kedua" id="tutup">Tutup</button><span class="sebaris"><a class="tombol" href="${esc(s.tautan)}" target="_blank" rel="noopener">Halaman verifikasi</a>${tahan ? '<button type="button" class="bahaya" id="tahanS">Tahan sertifikat</button>' : ''}${lepas ? '<button type="button" id="lepasS">Lepas sertifikat</button>' : ''}</span></div></div>`, { lebar: true });
     if (tahan) $('#tahanS').onclick = () => tanya({ judul: `Tahan ${esc(s.nomor)}`, isi: `<p>Jemaah dan halaman QR akan melihat bahwa sertifikat ini sedang ditahan. Yang melepasnya pimpinan LAZ.</p>${isian('alasan', 'Alasan')}`, tombol: 'Tahan sertifikat', bahaya: true, kirim: async () => { await api(`/dam/${dam}/sertifikat/tahan`, { alasan: $('#alasan').value }); await usaiH(`${s.nomor} ditahan`, sesudah)(); } });
-    if (lepas) $('#lepasS').onclick = () => kerjakan($('#lepasS'), $('.salah', D), async () => { await api(`/dam/${dam}/sertifikat/lepas`, {}); await usaiH(`${s.nomor} dilepas`, sesudah)(); });
+    if (lepas) $('#lepasS').onclick = () => konfirmasi({ judul: `Lepas ${esc(s.nomor)}?`, tombol: 'Lepas sertifikat', isi: `<p>Sertifikat kembali berlaku dan bisa dibuka jemaah serta siapa pun yang memindai QR-nya.</p>${s.alasan ? `<dl><dt>Alasan ditahan</dt><dd>${esc(s.alasan)}</dd></dl>` : ''}`, kirim: async () => { await api(`/dam/${dam}/sertifikat/lepas`, {}); await usaiH(`${s.nomor} dilepas`, sesudah)(); } });
   } catch (e) { kabari(e.message, 'er'); }
 }
 
 /* ---------- dasbor logistik ---------- */
-const kosongP = (t) => ['html', { h: `<p class="kosong">${t}</p>` }];
 NYATA.logistik = (d) => {
-  const t = d.ds.total, jalan = d.ds.surat.filter((s) => s.status === 'DIKIRIM').length;
+  const t = d.ds.total, jalan = d.ds.surat.filter((s) => s.status === 'DIKIRIM').length, siap = d.ds.surat.length - jalan;
   return {
-    judul: 'Dari gudang dingin ke mustahik', ket: `${esc(S.pengguna.lembaga_nama)} · data tanpa identitas jemaah`, pil: `${n(t.hari_ini)} paket hari ini`,
-    kpi: [[n(t.stok), 'Paket di gudang dingin', kg(t.berat_stok), 'h'], [n(t.menuju_gudang + t.kembali), 'Menuju gudang', t.kembali ? `${n(t.kembali)} kembali dari pengiriman` : 'Dari RPH'], [n(t.dimuat + t.dikirim), 'Dalam pengiriman', `${n(jalan)} surat jalan di perjalanan`], [n(t.selisih), 'Selisih paket', t.selisih ? 'Menunggu keputusan LAZ' : 'Tidak ada', '', t.selisih], [n(t.diterima), 'Paket diterima mustahik', `${n(t.hari_ini)} hari ini di ${n(t.titik_hari_ini)} titik`]],
-    panel: {
-      'Armada aktif': d.ds.surat.length ? ['table', { cols: ['Surat', 'Tujuan', 'Paket', 'Status'], rows: d.ds.surat.slice(0, 6).map((s) => [`<span class="angka">${esc(s.nomor)}</span>`, esc(s.kab_kota), `${n(s.diterima)}/${n(s.jumlah)}`, s.status === 'DIKIRIM' ? 'in:' + SURAT.DIKIRIM : 'wa:' + SURAT.DISIAPKAN]) }, '', 'Surat jalan aktif'] : [...kosongP('Tidak ada surat jalan yang aktif.'), '', 'Surat jalan aktif'],
-      'Jadwal distribusi': d.ds.wilayah.length ? ['bars', { lw: 140, rows: d.ds.wilayah.map((w) => [esc(w.nama), w.diterima, w.n, `${n(w.diterima)}/${n(w.n)}`]) }, 'diterima dari yang dikirim', 'Distribusi per wilayah'] : [...kosongP('Belum ada paket yang dikirim.'), '', 'Distribusi per wilayah'],
-      'Serah terima terbaru (POD)': d.ds.terbaru.length ? ['alerts', { items: d.ds.terbaru.map((x) => [x.diterima === x.jumlah ? 'ok' : 'wa', `${esc(x.titik)}, ${esc(x.kab_kota)} · ${n(x.diterima)} dari ${n(x.jumlah)} paket`, `Foto + tanda tangan + GPS · ${waktu(x.waktu)}`]) }] : kosongP('Belum ada serah terima.'),
-    },
+    bidang: [
+      ['Gudang dingin', 'paket', [{ nama: 'Paket di gudang', nilai: n(t.stok), satuan: 'paket', ket: `Beratnya ${kg(t.berat_stok)}`, href: ke('paket', 'tab=DI_GUDANG') }, { nama: 'Menuju gudang', nilai: n(t.menuju_gudang + t.kembali), satuan: 'paket', ket: t.kembali ? `${n(t.kembali)} kembali dari pengiriman` : 'Dari RPH', href: ke('paket', 'tab=DIKEMAS') }]],
+      ['Pengiriman', 'kirim', [{ nama: 'Dalam pengiriman', nilai: n(t.dimuat + t.dikirim), satuan: 'paket', ket: `${n(t.dimuat)} belum berangkat`, href: ke('paket', 'tab=DIMUAT') }, { nama: 'Surat jalan di perjalanan', nilai: n(jalan), satuan: 'surat', ket: `${n(siap)} siap berangkat`, href: ke('kirim') }]],
+      ['Hasil penyaluran', 'mustahik', [{ nama: 'Diterima mustahik', nilai: n(t.diterima), satuan: 'paket', ket: `${n(t.hari_ini)} hari ini di ${n(t.titik_hari_ini)} titik`, href: ke('paket', 'tab=DITERIMA') }, { nama: 'Selisih paket', nilai: n(t.selisih), satuan: 'paket', ket: t.selisih ? 'Menunggu keputusan LAZ' : 'Tidak ada', href: ke('paket', 'tab=SELISIH'), awas: t.selisih }]],
+    ],
+    panel: [
+      panelSurat(d.ds.surat),
+      [3, 'Penyaluran per wilayah', ...(d.ds.wilayah.length ? ['bars', { lw: 140, rows: d.ds.wilayah.map((w) => [esc(w.nama), w.diterima, w.n, `${n(w.diterima)}/${n(w.n)}`, '', `${esc(w.nama)}: ${n(w.diterima)} dari ${n(w.n)} paket diterima`]) }] : kosongP('Belum ada paket yang dikirim.')), 'Diterima dari yang dikirim'],
+      [6, 'Serah terima terbaru', ...(d.ds.terbaru.length ? ['table', { cols: ['Titik', 'Kab/kota', 'Paket diterima', 'Terakhir'], rows: d.ds.terbaru.map((x) => [esc(x.titik), esc(x.kab_kota), `${n(x.diterima)} dari ${n(x.jumlah)}`, waktu(x.waktu)]) }] : kosongP('Belum ada serah terima.')), 'Foto, tanda tangan, dan GPS tercatat'],
+    ],
   };
 };

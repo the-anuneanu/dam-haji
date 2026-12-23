@@ -1,13 +1,13 @@
 'use strict';
-// Dasbor tiap pihak dengan susunan seperti di presentasi.
-// Mode nyata: panel yang datanya sudah tercatat memakai database; panel tahap berikutnya memakai contoh dan diberi label.
-// Mode contoh: seluruh layar memakai data mockup. Kedua mode tidak pernah dicampur di dalam satu panel.
+// Dasbor Operasional tiap pihak.
+// Data nyata: angka per bidang, tahapan, dan panel dari database, semuanya bisa dibuka ke daftar asalnya.
+// Data contoh: seluruh layar dari presentasi, di dalam bingkai tersendiri. Kedua sumber tidak pernah dicampur di satu layar.
 const PIHAK = { DOKTER_HEWAN: 'rph', LAZ: 'laz', BANK: 'bank', KEMENTERIAN: 'kementerian', AUDITOR: 'kementerian', OPERATOR: 'operator', RPH: 'rph', LOGISTIK: 'logistik' };
 const rpS = (v) => { const [b, s] = Math.abs(v) >= 1e12 ? [1e12, ' T'] : Math.abs(v) >= 1e9 ? [1e9, ' M'] : Math.abs(v) >= 1e6 ? [1e6, ' jt'] : [1, '']; return (v < 0 ? '−' : '') + 'Rp' + (Math.abs(v) / b).toLocaleString('id-ID', { maximumFractionDigits: 2 }) + s; };
 const belum = 'nt:Belum';
 const pendek = (nama) => nama.match(/\((.+)\)/)?.[1] ?? nama.replace(/^(LAZNAS|LAZ) /, '');
-// Tahap yang terakhir terisi disorot, seperti di mockup.
-const alur = (langkah) => { const awal = langkah[0][1]; return { cur: Math.max(0, langkah.findLastIndex((l) => l[1] > 0)), steps: langkah.map(([nama, v]) => [nama, v, awal ? Math.min(100, v / awal * 100) : 0]) }; };
+// Tautan ke halaman kerja, hanya bila peran ini boleh membukanya.
+const ke = (hal, q = '') => (terbuka(hal) ? `#${hal}${q && '?' + q}` : '');
 
 /* ---------- panel dari data nyata ---------- */
 function temuan(d) {
@@ -24,73 +24,94 @@ function temuan(d) {
   for (const x of d.sla?.target ?? []) if (x.mendekati) t.push(['wa', `${n(x.mendekati)} pekerjaan mendekati batas: ${esc(x.nama)}`, 'Sudah memakai 75% waktu SLA']);
   return t;
 }
-const sembelihKet = (r) => (r.disembelih ? `${n(r.bukti_sah)} bukti sah` : 'Belum ada');
 const barisBukti = (h) => [eartagBtn(h.eartag), `<span class="angka">${esc(h.dam)}</span>`, esc(pendek(h.laz)), esc(h.juleha), waktu(h.waktu).replace(/ \d{4}/, ''), h.kurang.includes('FOTO') ? 'er:Tidak ada' : 'ok:Ada', h.kurang.includes('GPS') ? 'er:Tidak ada' : 'ok:Ada', kg(h.karkas_kg), cipBukti(h.bukti, h.kurang)];
+
+// Satu bidang: [judul, ikon, baris]. Baris: { nama, nilai, satuan, ket, href, awas, penuh }. penuh: angka lengkap saat nilainya disingkat.
+const uang = (nama, v, ket, href, awas) => ({ nama, nilai: rpS(v), penuh: (v < 0 ? '−' : '') + rp(Math.abs(v)), ket, href, awas });
+const bidang = (daftar) => `<div class="bidang">${daftar.map(([judul, gambar, baris]) => `<section class="panel"><h2>${ikon(gambar)}${judul}</h2>${baris.map((x) => { const t = x.href ? 'a' : 'div'; return `<${t} class="ang ${x.awas ? 'awas' : ''}" ${x.href ? `href="${x.href}"` : ''} ${x.penuh && x.penuh !== x.nilai ? `data-tip="${x.penuh}"` : ''}><span>${x.nama}</span>${x.href ? ikon('kanan', 'mini') : ''}<b>${x.nilai}${x.satuan ? `<i>${x.satuan}</i>` : ''}</b><small>${x.ket ?? ''}</small></${t}>`; }).join('')}</section>`).join('')}</div>`;
+// Tahapan berurutan: [nama, jumlah, tautan]. Persennya terhadap langkah pertama, yang tertunda dihitung dari langkah sebelumnya.
+const tahapanAlir = ({ judul, ket, langkah, satuan }) => { const awal = langkah[0][1]; return `<section class="panel"><div class="alat"><h2>${judul}</h2><p class="kecil redup">${ket}</p></div><ol class="alir" data-gaya="--n:${langkah.length}">${langkah.map(([nama, v, href], i) => {
+  const t = href ? 'a' : 'div', tunda = i ? Math.max(0, langkah[i - 1][1] - v) : 0, selesai = awal && v >= awal;
+  return `<li><${t} ${href ? `href="${href}"` : ''}><span class="nama">${nama}</span><span class="nilai"><b>${n(v)}</b><small>${persen(v, awal)}</small></span><span class="jalur" data-gaya="--p:${awal ? Math.min(100, v / awal * 100) : 0}%"></span><small>${i ? (tunda ? `${n(tunda)} ${satuan} tertunda` : awal ? 'Tidak ada yang tertunda' : 'Belum ada data') : 'Jumlah seluruhnya'}</small>${selesai ? label('ok', 'Lengkap') : v ? label('in', 'Berjalan') : label('nt', 'Belum mulai')}</${t}></li>`; }).join('')}</ol></section>`; };
+const langkahDamR = (r, daftar) => daftar.map(([kode, nama, k]) => [nama, r[k], ke('jemaah', `status=t:${kode}`)]);
+
+const kosongP = (t) => ['html', { h: kosong(t) }];
+const panelSla = (sla) => { const d = sla.target.filter((t) => t.berjalan || t.terlambat).slice(0, 6); return [3, 'Ketepatan waktu (SLA)', ...(d.length ? ['table', { cols: ['Pekerjaan', 'Berjalan', 'Mendekati batas', 'Terlambat'], rows: d.map((t) => [esc(t.nama), t.berjalan, t.mendekati, t.terlambat]) }] : kosongP('Tidak ada pekerjaan yang sedang dihitung.')), 'Pekerjaan berjalan', [ke('sla'), 'Buka SLA']]; };
+const panelSurat = (surat) => [3, 'Jadwal penyaluran', ...(surat.length ? ['table', { cols: ['Surat jalan', 'Tujuan', 'Paket', 'Status'], rows: surat.slice(0, 6).map((s) => [`<span class="angka">${esc(s.nomor)}</span>`, `${esc(s.titik)}<small>${esc(s.kab_kota)}</small>`, `${n(s.diterima)} dari ${n(s.jumlah)}`, s.status === 'DIKIRIM' ? 'in:' + SURAT.DIKIRIM : 'wa:' + SURAT.DISIAPKAN]) }] : kosongP('Tidak ada surat jalan yang aktif.')), 'Surat jalan aktif', [ke('kirim'), 'Buka Penyaluran Mustahik']];
+const panelTemuan = (t) => [3, 'Temuan otomatis', ...(t.length ? ['alerts', { items: t.slice(0, 8) }] : kosongP('Belum ada temuan. SLA terlambat, selisih dana, dan bukti yang ditahan muncul di sini.')), t.length > 8 ? `8 dari ${n(t.length)} temuan` : ''];
+
+// Dasbor pemilik data jemaah: LAZ, amil, Kementerian, dan auditor.
+function dasborDam(d, nasional) {
+  const r = d.r, a = r.dana, t = temuan(d), laz = r.per_laz.filter((l) => l.n), sisa = r.nilai_lunas - r.nilai_diteruskan, belumSalur = r.paket - r.paket_diterima, kel = r.audit_kelompok ?? [];
+  const selisihTerbuka = d.rekon?.selisih.some((s) => !s.setuju_laz_pada || !s.setuju_bank_pada);
+  return {
+    bidang: [
+      ['Jemaah', 'jemaah', [{ nama: 'Total jemaah', nilai: n(r.terdaftar), satuan: 'jemaah', ket: `${n(r.hari_ini)} mendaftar hari ini`, href: ke('jemaah', 'status=t:TERDAFTAR') }, { nama: 'Belum lunas', nilai: n(r.menunggu), satuan: 'jemaah', ket: `${rpS(r.nilai - r.nilai_lunas)} belum dibayar`, href: ke('jemaah', 'status=MENUNGGU_PEMBAYARAN') }, { nama: 'Sudah lunas', nilai: n(r.lunas), satuan: 'jemaah', ket: `${persen(r.lunas, r.terdaftar)} dari pendaftar`, href: ke('jemaah', 'status=t:LUNAS') }]],
+      ['Keuangan', 'dana', [uang('Dana diterima', r.nilai_lunas, `Dibayar ${n(r.lunas)} jemaah ke bank`, ke('dana')), uang('Diteruskan ke LAZ', r.nilai_diteruskan, `${persen(r.nilai_diteruskan, r.nilai_lunas)} dari dana diterima`, ke('dana')), a ? uang('Selisih penerimaan', a.selisih, selisihTerbuka ? 'Belum disepakati LAZ dan bank' : a.selisih ? 'Dibanding catatan transfer bank' : 'Tidak ada selisih', ke('rekon'), selisihTerbuka) : uang('Belum diteruskan', sisa, `${n(r.lunas - r.diteruskan)} jemaah`, '')]],
+      ['Pelaksanaan', 'sembelih', [{ nama: 'Hewan dialokasikan', nilai: n(r.dialokasikan), satuan: 'ekor', ket: `${n(Math.max(0, r.diteruskan - r.dialokasikan))} jemaah menunggu hewan`, href: ke('jemaah', 'status=t:DIALOKASIKAN') }, { nama: 'Hewan disembelih', nilai: n(r.disembelih), satuan: 'ekor', ket: `${persen(r.disembelih, r.dialokasikan)} dari yang dialokasikan`, href: ke('jemaah', 'status=t:DISEMBELIH') }, { nama: 'Bukti tervalidasi', nilai: n(r.bukti_sah), satuan: 'bukti', ket: `${n(Math.max(0, r.disembelih - r.bukti_sah))} belum disahkan`, href: ke('jemaah', 'status=t:BUKTI_SAH') }]],
+      ['Distribusi', 'paket', [{ nama: 'Paket disiapkan', nilai: n(r.paket), satuan: 'paket', ket: '4 paket dari setiap ekor', href: ke('paket') }, { nama: 'Paket tersalurkan', nilai: n(r.paket_diterima), satuan: 'paket', ket: `${persen(r.paket_diterima, r.paket)} dari yang disiapkan`, href: ke('paket', 'tab=DITERIMA') }, { nama: 'Belum tersalurkan', nilai: n(belumSalur), satuan: 'paket', ket: `${n(r.sertifikat)} sertifikat sudah terbit`, href: ke('paket') }]],
+    ],
+    tahap: { judul: 'Progres operasional', ket: 'Buka satu tahap untuk melihat jemaah yang sudah mencapainya.', satuan: 'jemaah', langkah: langkahDamR(r, TAHAP) },
+    panel: [
+      [3, 'Asal jemaah', 'html', { h: grafikAsal(r) }, `${n(r.terdaftar)} jemaah`],
+      ...(!lembaga && laz.length ? [[3, 'Progres per LAZ', 'bars', { lw: 130, legend: ['Baru lunas', 'Dana diteruskan', 'Disembelih'], rows: laz.map((l) => [esc(pendek(l.nama)), [l.lunas - l.diteruskan, Math.max(0, l.diteruskan - l.disembelih), l.disembelih], Math.max(l.n, 1), `${n(l.lunas)}/${n(l.n)}`, '', `${esc(l.nama)}: ${n(l.n)} terdaftar, ${n(l.lunas)} lunas, ${n(l.diteruskan)} dananya diteruskan, ${n(l.disembelih)} disembelih`]) }, 'Lunas dari terdaftar']] : []),
+      ...(nasional || t.length ? [panelTemuan(t)] : []), ...(d.sla ? [panelSla(d.sla)] : []), ...(d.ds ? [panelSurat(d.ds.surat)] : []),
+      ...(d.v ? [[3, 'Integritas jejak audit', 'html', { h: `<div class="besar ${d.v.utuh ? 'utuh' : 'putus'}">${d.v.utuh ? 'Rantai utuh' : 'Rantai putus'}</div><p class="kecil redup">${d.v.utuh ? `${n(d.v.jumlah)} catatan, baru diverifikasi` : `Periksa catatan nomor ${n(d.v.rusak_di ?? 0)}`}</p>${W.bars({ lw: 130, rows: kel.map((k) => [esc(k.nama), k.n, Math.max(...kel.map((x) => x.n), 1)]) })}` }, 'Catatan per pihak', [ke('audit'), 'Buka Jejak Audit']]] : []),
+    ],
+    bukti: true, catatan: 'Kemitraan dan MoU serta desain kemasan belum dicatat di SiDAM. Gambarannya ada di Data contoh.',
+  };
+}
 const NYATA = {
-  kementerian: (d) => {
-    const r = d.r, t = temuan(d), kel = r.audit_kelompok ?? [], maks = Math.max(...kel.map((k) => k.n), 1);
-    return {
-      judul: 'Pengawasan nasional DAM/hadyu tanah air', ket: `Seluruh LAZ dan bank penerima dalam satu layar · ${S.musim.tahun_h} H / ${S.musim.tahun_m} M`,
-      kpi: [[n(r.terdaftar), 'Jemaah memilih DAM di Indonesia', `${persen(r.lunas, r.terdaftar)} sudah lunas`, 'h'], [rpS(r.nilai_lunas), `Dana terkumpul (${n(r.lunas)} lunas)`, r.dana?.selisih ? `Selisih penerimaan ${rpS(r.dana.selisih)}` : 'Tidak ada selisih'], [n(r.disembelih), 'Hewan disembelih', sembelihKet(r)], [n(r.paket_diterima), 'Paket daging tersalur', `${n(r.sertifikat)} sertifikat terbit`], [n(t.length), 'Temuan terbuka', t.length ? 'Perlu ditindaklanjuti' : 'Tidak ada temuan', '', t.length]],
-      panel: {
-        'Tahapan pelaksanaan nasional': ['flow', alur([['Terdaftar', r.terdaftar], ['Lunas', r.lunas], ['Dana ke LAZ', r.diteruskan], ['Hewan dialokasikan', r.dialokasikan], ['Diterima & layak di RPH', d.p?.total.layak ?? 0], ['Disembelih', r.disembelih], ['Bukti sah', r.bukti_sah], ['Dikemas', r.dikemas], ['Tersalur lengkap', r.disalurkan]]), 'Dari data SiDAM'],
-        'Progres per LAZ': ['bars', { lw: 130, legend: ['Lunas', 'Dana ke LAZ', 'Disembelih'], rows: r.per_laz.map((l) => [esc(pendek(l.nama)), [l.lunas - l.diteruskan, l.diteruskan - l.disembelih, l.disembelih], Math.max(l.n, 1), n(l.n)]) }, 'Jemaah terdaftar'],
-        'Temuan otomatis': t.length ? ['alerts', { items: t }] : ['html', { h: '<p class="kosong">Belum ada temuan. SLA terlambat, selisih dana, dan bukti yang ditahan muncul di sini.</p>' }],
-        'Integritas jejak audit': ['html', { h: `<div class="besar ${d.v?.utuh ? 'utuh' : 'putus'}">${d.v?.utuh ? 'Rantai utuh' : 'Rantai putus'}</div><p class="kecil redup">${d.v?.utuh ? `${n(d.v.jumlah)} catatan · baru diverifikasi` : `Periksa catatan nomor ${n(d.v?.rusak_di ?? 0)}`}</p>${W.bars({ lw: 130, rows: kel.map((k) => [esc(k.nama), k.n, maks]) })}` }],
-      },
-    };
-  },
+  kementerian: (d) => dasborDam(d, true),
+  laz: (d) => dasborDam(d, false),
   bank: (d) => {
-    const r = d.r, a = r.dana, saldo = a.masuk - a.diteruskan, terbukaS = d.t.transfer.some((t) => t.selisih && !(t.setuju_laz_pada && t.setuju_bank_pada)), cocok = a.masuk === r.nilai_lunas && !terbukaS, maks = Math.max(a.masuk, 1);
+    const r = d.r, a = r.dana, saldo = a.masuk - a.diteruskan, terbukaS = d.t.transfer.some((t) => t.selisih && !(t.setuju_laz_pada && t.setuju_bank_pada)), cocok = a.masuk === r.nilai_lunas && !terbukaS, maks = Math.max(a.masuk, 1), hari = r.harian.map((h) => tglPanjang(h.tanggal).replace(/ \d{4}$/, '').replace(/( \w{3})\w*/, '$1'));
     const akhir = (nama) => d.t.transfer.find((t) => t.laz === nama && t.status !== 'DITOLAK');
     return {
-      judul: 'Dana DAM: masuk, tercocokkan, tersalur', ket: `Pembayaran DAM ${S.musim.tahun_h} H${S.bayar_simulasi ? ' · simulasi, tidak ada uang yang berpindah' : ''}`, pil: cocok ? 'Rekonsiliasi: cocok' : 'Rekonsiliasi: ada selisih',
-      kpi: [[rpS(a.masuk), `Dana masuk dari ${n(r.lunas)} jemaah`, `+${rpS(r.harian.at(-1).nominal)} hari ini`, 'h'], [rpS(a.diteruskan), 'Diteruskan ke LAZ', persen(a.diteruskan, a.masuk)], [rpS(saldo), 'Belum diteruskan', `${n(r.lunas - r.diteruskan)} jemaah`], [n(r.menunggu), 'VA aktif belum dibayar', `${rpS(r.nilai - r.nilai_lunas)} potensi`], [rpS(a.selisih), 'Selisih penerimaan LAZ', terbukaS ? 'Belum disepakati' : a.selisih ? 'Sudah dijelaskan dan disepakati' : 'Tidak ada selisih', '', terbukaS]],
-      panel: {
-        'Penerimaan harian (Rp juta)': ['cols', { v: r.harian.map((h) => h.nominal / 1e6), x: r.harian.map((h, i) => (i % 3 === 1 ? tglPanjang(h.tanggal).replace(/ \d{4}$/, '').replace(/( \w{3})\w*/, '$1') : '')) }, '14 hari terakhir'],
-        'Penyaluran dana ke LAZ': ['table', { cols: ['LAZ', 'Jemaah lunas', 'Nominal', 'Diteruskan', 'Referensi', 'Status'], rows: r.per_laz.filter((l) => l.lunas).slice(0, 8).map((l) => { const t = akhir(l.nama); return [esc(pendek(l.nama)), l.lunas, rpS(l.nilai_lunas), rpS(l.nilai_diteruskan), esc(t?.referensi ?? 'Belum ada'), l.lunas > l.diteruskan ? (t?.status === 'DISIAPKAN' ? 'wa:Menunggu otorisasi' : 'in:Siap diteruskan') : 'ok:Diteruskan']; }) }],
-        'Rekonsiliasi tiga arah': ['html', { h: `${W.bars({ lw: 100, rows: [['Bank', a.masuk, maks, rpS(a.masuk)], ['SiDAM', r.nilai_lunas, maks, rpS(r.nilai_lunas)], ['Laporan LAZ', a.diterima, maks, rpS(a.diterima), 'var(--g4)']] })}<p class="kecil">Masuk <b>${rpS(a.masuk)}</b> = diteruskan <b>${rpS(a.diteruskan)}</b> + belum diteruskan <b>${rpS(saldo)}</b></p><span class="status ${cocok ? 'ok' : 'wa'}">${!cocok ? 'Ada selisih' : a.selisih ? 'Cocok, selisih sudah disepakati' : 'Cocok, tanpa selisih'}</span>` }],
-      },
-    };
-  },
-  laz: (d) => {
-    const r = d.r, a = r.dana;
-    return {
-      judul: `Amanah ${n(r.terdaftar)} jemaah, dari dana sampai mustahik`, ket: `${esc(namaLembaga())}${S.pengguna.demo ? ' · nama dan nomor porsi disamarkan' : ''}`,
-      kpi: [[n(r.terdaftar), 'Jemaah memilih LAZ ini', `${n(r.hari_ini)} mendaftar hari ini`, 'h'], a ? [rpS(a.diterima), 'Dana diterima dari bank', `${rpS(a.diteruskan)} sudah ditransfer`] : [rpS(r.nilai_diteruskan), 'Dana diteruskan bank', `${rpS(r.nilai_lunas)} sudah dibayar jemaah`], [n(r.lunas), 'Jemaah sudah lunas', persen(r.lunas, r.terdaftar)], [n(r.disembelih), 'Ekor disembelih', sembelihKet(r)], [n(r.paket_diterima), 'Paket tersalur', `${n(r.sertifikat)} sertifikat terbit`]],
-      panel: {
-        'Status pesanan hadyu': ['flow', alur([['Terdaftar', r.terdaftar], ['Lunas', r.lunas], ['Dana diteruskan', r.diteruskan], ['Hewan dialokasikan', r.dialokasikan], ['Disembelih', r.disembelih], ['Bukti sah', r.bukti_sah], ['Dikemas', r.dikemas], ['Tersalur lengkap', r.disalurkan]])],
-        'Distribusi per wilayah': r.per_kab.length ? ['bars', { lw: 150, rows: r.per_kab.map((k) => [esc(daerah(k.nama)), k.n, Math.max(...r.per_kab.map((x) => x.n))]) }, '', 'Asal jemaah'] : ['html', { h: '<p class="kosong">Belum ada pendaftar.</p>' }, '', 'Asal jemaah'],
-        'Bukti pelaksanaan per jemaah': d.dam.baris.length ? ['table', { cols: ['No. DAM', 'Jemaah', 'Kab/kota', 'Status', 'Eartag', 'Waktu sembelih', 'Bukti', 'Sertifikat'], rows: d.dam.baris.slice(0, 8).map((b) => [`<button type="button" class="tautan angka" data-dam="${esc(b.nomor)}">${esc(b.nomor)}</button>`, esc(b.nama), esc(daerah(b.kab_kota)), `${NADA[b.status]}:${STATUS[b.status]}`, b.hewan ? (boleh('hewan.lihat') ? eartagBtn(b.hewan.eartag) : esc(b.hewan.eartag)) : belum, b.hewan?.waktu ? waktu(b.hewan.waktu).replace(/ \d{4}/, '') : belum, cipBukti(b.hewan?.bukti, b.hewan?.kurang), b.sertifikat ? (b.sertifikat.status === 'TERBIT' ? 'ok:Terbit' : 'er:Ditahan') : b.paket?.jumlah ? `in:${b.paket.diterima}/${b.paket.jumlah} paket` : belum]) }] : ['html', { h: '<p class="kosong">Belum ada jemaah yang memilih lembaga ini. Pendaftar baru akan muncul di sini.</p>' }],
-      },
+      bidang: [
+        ['Jemaah', 'jemaah', [{ nama: 'Total jemaah', nilai: n(r.terdaftar), satuan: 'jemaah', ket: `${n(r.hari_ini)} mendaftar hari ini`, href: ke('jemaah', 'status=t:TERDAFTAR') }, { nama: 'Belum lunas', nilai: n(r.menunggu), satuan: 'jemaah', ket: `${rpS(r.nilai - r.nilai_lunas)} belum dibayar`, href: ke('jemaah', 'status=MENUNGGU_PEMBAYARAN') }, { nama: 'Sudah lunas', nilai: n(r.lunas), satuan: 'jemaah', ket: `${persen(r.lunas, r.terdaftar)} dari pendaftar`, href: ke('jemaah', 'status=t:LUNAS') }]],
+        ['Keuangan', 'dana', [uang('Dana diterima', a.masuk, `${rpS(r.harian.at(-1).nominal)} masuk hari ini`, ke('dana')), uang('Diteruskan ke LAZ', a.diteruskan, `${persen(a.diteruskan, a.masuk)} dari dana diterima`, ke('dana')), uang('Belum diteruskan', saldo, `${n(r.lunas - r.diteruskan)} jemaah`, ke('dana'))]],
+        ['Rekonsiliasi', 'rekon', [uang('Diterima LAZ', a.diterima, 'Menurut konfirmasi LAZ', ke('rekon')), uang('Selisih penerimaan', a.selisih, terbukaS ? 'Belum disepakati' : a.selisih ? 'Sudah dijelaskan dan disepakati' : 'Tidak ada selisih', ke('rekon'), terbukaS), { nama: 'Hasil pencocokan', nilai: cocok ? 'Cocok' : 'Ada selisih', ket: 'Catatan bank dibanding SiDAM', href: ke('rekon'), awas: !cocok }]],
+      ],
+      tahap: { judul: 'Perjalanan dana', ket: 'Buka satu tahap untuk melihat jemaah yang sudah mencapainya.', satuan: 'jemaah', langkah: langkahDamR(r, TAHAP.slice(0, 3)) },
+      panel: [
+        [3, 'Penerimaan harian', 'cols', { v: r.harian.map((h) => h.nominal / 1e6), x: hari.map((h, i) => (i % 3 === 1 ? h : '')), tip: r.harian.map((h, i) => `${hari[i]}: ${rp(h.nominal)}`) }, '14 hari terakhir, juta rupiah'],
+        [3, 'Rekonsiliasi tiga arah', 'html', { h: `${W.bars({ lw: 100, rows: [['Bank', a.masuk, maks, rpS(a.masuk)], ['SiDAM', r.nilai_lunas, maks, rpS(r.nilai_lunas)], ['Laporan LAZ', a.diterima, maks, rpS(a.diterima)]] })}<p class="kecil">Masuk <b>${rpS(a.masuk)}</b> = diteruskan <b>${rpS(a.diteruskan)}</b> + belum diteruskan <b>${rpS(saldo)}</b></p>${label(cocok ? 'ok' : 'wa', !cocok ? 'Ada selisih' : a.selisih ? 'Cocok, selisih sudah disepakati' : 'Cocok, tanpa selisih')}` }, '', [ke('rekon'), 'Buka Rekonsiliasi']],
+        [6, 'Penyaluran dana ke LAZ', 'table', { cols: ['LAZ', 'Jemaah lunas', 'Nominal', 'Diteruskan', 'Referensi', 'Status'], rows: r.per_laz.filter((l) => l.lunas).map((l) => { const t = akhir(l.nama); return [esc(pendek(l.nama)), l.lunas, rpS(l.nilai_lunas), rpS(l.nilai_diteruskan), esc(t?.referensi ?? 'Belum ada'), l.lunas > l.diteruskan ? (t?.status === 'DISIAPKAN' ? 'wa:Menunggu otorisasi' : 'in:Siap diteruskan') : 'ok:Diteruskan']; }) }, '', [ke('dana'), 'Buka Dana ke LAZ']],
+      ],
     };
   },
   operator: (d) => {
     const t = d.p.total, x = temuan(d), menunggu = d.b.siap.reduce((a, s) => a + s.jumlah, 0);
-    if (t.batch_menunggu) x.push(['wa', `${n(t.batch_menunggu)} batch menunggu persetujuan`, 'Diputuskan pimpinan operator']);
     if (menunggu > t.stok) x.push(['wa', `Kurang ${n(menunggu - t.stok)} hewan ber-SKSH`, `${n(menunggu)} nomor DAM menunggu, ${n(t.stok)} hewan siap`]);
-    if (t.menunggu_sksh) x.push(['in', `SKSH ${n(t.menunggu_sksh)} ekor belum terbit`, 'Menunggu dokter hewan']);
     return {
-      judul: 'Control tower hadyu tanah air', ket: `${esc(S.pengguna.lembaga_nama)} · data tanpa identitas jemaah`, pil: `${n(d.p.hari_ini.sembelih_hari_ini)} ekor hari ini`,
-      kpi: [[n(t.terdaftar), 'Hewan terdata', `${n(t.sksh)} ber-SKSH`, 'h'], [n(menunggu), 'Nomor DAM menunggu hewan', `${n(t.stok)} hewan siap dialokasikan`], [n(t.dialokasikan), 'Hewan dialokasikan', t.batch_menunggu ? `${n(t.batch_menunggu)} batch menunggu persetujuan` : 'Tidak ada batch menunggu'], [n(t.disembelih), 'Disembelih', `${n(t.sah)} bukti sah`], [n(t.ditahan), 'Bukti ditahan', t.ditahan ? 'Perlu dilengkapi RPH' : 'Tidak ada', '', t.ditahan]],
-      panel: {
-        'Direktorat wilayah': d.p.per_rph.length ? ['table', { cols: ['RPH', 'Dialokasikan', 'Diterima', 'Disembelih', 'Hari ini', 'Bukti'], rows: d.p.per_rph.map((r) => [esc(r.nama), r.dialokasikan, r.diterima, r.disembelih, r.sembelih_hari_ini, r.ditahan ? `er:${n(r.ditahan)} ditahan` : r.disembelih ? `ok:${n(r.sah)} sah` : belum]) }, 'Dari data SiDAM', 'Pelaksanaan per RPH'] : ['html', { h: '<p class="kosong">Belum ada alokasi yang disetujui.</p>' }, '', 'Pelaksanaan per RPH'],
-        'Peringatan operasional': x.length ? ['alerts', { items: x }] : ['html', { h: '<p class="kosong">Tidak ada peringatan.</p>' }],
-        'Lacak batch': d.b.batch.length ? ['table', { cols: ['Batch', 'Disembelih', 'Status'], rows: d.b.batch.slice(0, 7).map((b) => [`<button type="button" class="tautan angka" data-batch="${esc(b.nomor)}">${esc(b.nomor)}</button>`, `${n(b.disembelih)} dari ${n(b.jumlah)}`, `${NADA[b.status]}:${b.status === 'DIAJUKAN' ? 'Menunggu' : BATCH[b.status]}`]) }] : ['html', { h: '<p class="kosong">Belum ada batch.</p>' }],
-      },
+      bidang: [
+        ['Hewan', 'hewan', [{ nama: 'Hewan terdata', nilai: n(t.terdaftar), satuan: 'ekor', ket: `${n(t.tidak_sehat)} ditolak dokter hewan`, href: ke('hewan') }, { nama: 'Menunggu SKSH', nilai: n(t.menunggu_sksh), satuan: 'ekor', ket: 'Diperiksa dokter hewan', href: ke('hewan', 'tab=TERDAFTAR') }, { nama: 'Siap dialokasikan', nilai: n(t.stok), satuan: 'ekor', ket: 'Sudah ber-SKSH', href: ke('hewan', 'tab=SEHAT') }]],
+        ['Alokasi', 'alokasi', [{ nama: 'Nomor DAM menunggu', nilai: n(menunggu), satuan: 'DAM', ket: 'Dananya sudah disahkan LAZ', href: ke('alokasi') }, { nama: 'Batch menunggu keputusan', nilai: n(t.batch_menunggu), satuan: 'batch', ket: 'Diputuskan pimpinan operator', href: ke('alokasi') }, { nama: 'Hewan dialokasikan', nilai: n(t.dialokasikan), satuan: 'ekor', ket: `${n(t.dialokasikan - t.diterima)} belum tiba di RPH`, href: ke('hewan', 'tab=DIALOKASIKAN') }]],
+        ['Pelaksanaan', 'sembelih', [{ nama: 'Hewan disembelih', nilai: n(t.disembelih), satuan: 'ekor', ket: `${n(d.p.hari_ini.sembelih_hari_ini)} ekor hari ini`, href: ke('hewan', 'tab=DISEMBELIH') }, { nama: 'Bukti tervalidasi', nilai: n(t.sah), satuan: 'bukti', ket: `${n(t.menunggu)} menunggu pengesahan`, href: ke('sembelih', 'tab=SAH') }, { nama: 'Bukti ditahan', nilai: n(t.ditahan), satuan: 'bukti', ket: t.ditahan ? 'Perlu dilengkapi RPH' : 'Tidak ada', href: ke('sembelih', 'tab=DITAHAN'), awas: t.ditahan }]],
+      ],
+      tahap: { judul: 'Progres operasional', ket: 'Dari hewan didata sampai buktinya sah.', satuan: 'ekor', langkah: [['Hewan terdata', t.terdaftar, ke('hewan')], ['SKSH terbit', t.sksh, ke('hewan', 'tab=SEHAT')], ['Dialokasikan', t.dialokasikan, ke('alokasi')], ['Diterima di RPH', t.diterima, ke('hewan', 'tab=DITERIMA')], ['Layak sembelih', t.layak, ke('hewan', 'tab=LAYAK')], ['Disembelih', t.disembelih, ke('hewan', 'tab=DISEMBELIH')], ['Bukti sah', t.sah, ke('sembelih', 'tab=SAH')]] },
+      panel: [
+        [3, 'Peringatan operasional', ...(x.length ? ['alerts', { items: x }] : kosongP('Tidak ada peringatan.'))],
+        [3, 'Batch terbaru', ...(d.b.batch.length ? ['table', { cols: ['Batch', 'Disembelih', 'Status'], rows: d.b.batch.slice(0, 7).map((b) => [`<button type="button" class="tautan angka" data-batch="${esc(b.nomor)}">${esc(b.nomor)}</button>`, `${n(b.disembelih)} dari ${n(b.jumlah)}`, `${NADA[b.status]}:${b.status === 'DIAJUKAN' ? 'Menunggu' : BATCH[b.status]}`]) }] : kosongP('Belum ada batch.')), '', [ke('alokasi'), 'Buka Alokasi Hewan']],
+        [6, 'Pelaksanaan per RPH', ...(d.p.per_rph.length ? ['table', { cols: ['RPH', 'Dialokasikan', 'Diterima', 'Disembelih', 'Hari ini', 'Bukti'], rows: d.p.per_rph.map((r) => [esc(r.nama), r.dialokasikan, r.diterima, r.disembelih, r.sembelih_hari_ini, r.ditahan ? `er:${n(r.ditahan)} ditahan` : r.disembelih ? `ok:${n(r.sah)} sah` : belum]) }] : kosongP('Belum ada alokasi yang disetujui.'))],
+      ],
     };
   },
   rph: (d) => {
-    const t = d.p.total, h = d.p.hari_ini, jam = d.p.per_jam, dari = Math.min(5, ...jam.map((j) => j.jam)), sampai = Math.max(13, ...jam.map((j) => j.jam)), deret = Array.from({ length: sampai - dari + 1 }, (_, i) => dari + i), lain = t.ditolak - t.ditolak_bobot, menunggu = t.diterima - t.layak - t.ditolak;
+    const t = d.p.total, h = d.p.hari_ini, jamN = d.p.per_jam, dari = Math.min(5, ...jamN.map((j) => j.jam)), sampai = Math.max(13, ...jamN.map((j) => j.jam)), deret = Array.from({ length: sampai - dari + 1 }, (_, i) => dari + i), nJam = (j) => jamN.find((x) => x.jam === j)?.n ?? 0, menunggu = t.diterima - t.layak - t.ditolak, maks = Math.max(t.diterima, 1);
     return {
-      judul: `Produksi harian ${S.pengguna.jenis === 'RPH' ? esc(S.pengguna.lembaga_nama) : 'RPH'}`, ket: 'Setiap ekor dicatat dengan eartag, foto, GPS, dan waktu server', pil: tglPanjang(new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10)),
-      kpi: [[n(h.diterima), 'Ternak diterima hari ini', `${n(t.dialokasikan - t.diterima)} masih menuju RPH`, 'h'], [n(h.layak), 'Lolos pemeriksaan', `${persen(h.layak, h.diterima)} · ${n(h.ditolak)} ditolak`], [n(h.sembelih_hari_ini), 'Disembelih hari ini', `${n(t.disembelih)} sejak awal`], [n(t.ditahan), 'Bukti ditahan', t.ditahan ? 'Perlu dilengkapi' : `${n(t.menunggu)} menunggu pengesahan`, '', t.ditahan], [h.rata_karkas === null ? 'Belum' : kg(h.rata_karkas), 'Rata-rata karkas hari ini', 'standar 8 kg']],
-      panel: {
-        'Lini produksi hari ini': ['flow', alur([['Ternak diterima', h.diterima], ['Ante-mortem', h.layak], ['Disembelih', h.disembelih], ['Bukti sah', h.sah], ['Karkas ditimbang', h.karkas]]), 'Ternak yang diterima hari ini'],
-        'Penyembelihan per jam': ['cols', { v: deret.map((j) => jam.find((x) => x.jam === j)?.n ?? 0), x: deret.map((j) => String(j).padStart(2, '0')) }, 'Hari ini'],
-        'Catatan penyembelihan terbaru': d.p.terbaru.length ? ['table', { cols: ['Eartag', 'No. DAM', 'LAZ', 'Juleha', 'Waktu', 'Foto', 'GPS', 'Karkas', 'Bukti'], rows: d.p.terbaru.map(barisBukti) }] : ['html', { h: '<p class="kosong">Belum ada penyembelihan yang dicatat.</p>' }],
-        'Pemeriksaan ternak': t.diterima ? ['donut', { center: n(t.diterima), cl: 'ekor', off: 3, parts: [['Layak sembelih', t.layak], [`Bobot < ${d.p.bobot_min} kg`, t.ditolak_bobot], ['Ditolak, sebab lain', lain], ['Menunggu diperiksa', menunggu]] }, 'Sejak awal'] : ['html', { h: '<p class="kosong">Belum ada ternak yang diterima.</p>' }],
-      },
+      bidang: [
+        ['Penerimaan ternak', 'hewan', [{ nama: 'Diterima hari ini', nilai: n(h.diterima), satuan: 'ekor', ket: `${n(t.diterima)} sejak awal musim`, href: ke('hewan', 'tab=DITERIMA') }, { nama: 'Menuju RPH', nilai: n(t.dialokasikan - t.diterima), satuan: 'ekor', ket: 'Sudah dialokasikan', href: ke('hewan', 'tab=DIALOKASIKAN') }, { nama: 'Menunggu pemeriksaan', nilai: n(menunggu), satuan: 'ekor', ket: `${n(t.ditolak)} pernah ditolak`, href: ke('hewan', 'tab=DITERIMA') }]],
+        ['Penyembelihan', 'sembelih', [{ nama: 'Disembelih hari ini', nilai: n(h.sembelih_hari_ini), satuan: 'ekor', ket: `${n(t.disembelih)} sejak awal musim`, href: ke('hewan', 'tab=DISEMBELIH') }, { nama: 'Siap disembelih', nilai: n(t.layak - t.disembelih), satuan: 'ekor', ket: 'Sudah dinyatakan layak', href: ke('sembelih', 'tab=LAYAK') }, { nama: 'Rata-rata karkas hari ini', nilai: h.rata_karkas === null ? 'Belum ada' : kg(h.rata_karkas), ket: 'Perkiraan dokumen teknis 8 kg' }]],
+        ['Bukti', 'audit', [{ nama: 'Bukti tervalidasi', nilai: n(t.sah), satuan: 'bukti', ket: `${persen(t.sah, t.disembelih)} dari yang disembelih`, href: ke('sembelih', 'tab=SAH') }, { nama: 'Menunggu pengesahan', nilai: n(t.menunggu), satuan: 'bukti', ket: 'Diperiksa pengawas mutu', href: ke('sembelih', 'tab=MENUNGGU') }, { nama: 'Bukti ditahan', nilai: n(t.ditahan), satuan: 'bukti', ket: t.ditahan ? 'Perlu dilengkapi' : 'Tidak ada', href: ke('sembelih', 'tab=DITAHAN'), awas: t.ditahan }]],
+      ],
+      tahap: { judul: 'Lini produksi hari ini', ket: 'Mengikuti ternak yang diterima hari ini.', satuan: 'ekor', langkah: [['Ternak diterima', h.diterima, ke('hewan', 'tab=DITERIMA')], ['Layak sembelih', h.layak, ke('hewan', 'tab=LAYAK')], ['Disembelih', h.disembelih, ke('hewan', 'tab=DISEMBELIH')], ['Bukti sah', h.sah, ke('sembelih', 'tab=SAH')], ['Karkas ditimbang', h.karkas, ke('hewan', 'tab=DISEMBELIH')]] },
+      panel: [
+        [3, 'Penyembelihan per jam', 'cols', { v: deret.map(nJam), x: deret.map((j) => String(j).padStart(2, '0')), tip: deret.map((j) => `Pukul ${String(j).padStart(2, '0')}: ${n(nJam(j))} ekor`) }, 'Hari ini'],
+        [3, 'Hasil pemeriksaan ternak', ...(t.diterima ? ['bars', { lw: 150, rows: [['Layak sembelih', t.layak, maks, '', 'var(--ok-titik)'], [`Bobot di bawah ${d.p.bobot_min} kg`, t.ditolak_bobot, maks, '', 'var(--er-titik)'], ['Ditolak, sebab lain', t.ditolak - t.ditolak_bobot, maks, '', 'var(--er-titik)'], ['Menunggu diperiksa', menunggu, maks, '', 'var(--nt-titik)']].map((x) => [x[0], x[1], x[2], `${n(x[1])} <small>${persen(x[1], t.diterima)}</small>`, x[4]]) }] : kosongP('Belum ada ternak yang diterima.')), 'Sejak awal musim'],
+        [6, 'Catatan penyembelihan terbaru', ...(d.p.terbaru.length ? ['table', { cols: ['Eartag', 'No. DAM', 'LAZ', 'Juleha', 'Waktu', 'Foto', 'GPS', 'Karkas', 'Bukti'], rows: d.p.terbaru.map(barisBukti) }] : kosongP('Belum ada penyembelihan yang dicatat.')), '', [ke('sembelih'), 'Buka Penyembelihan']],
+      ],
     };
   },
 };
@@ -105,53 +126,61 @@ const TAUTAN = { 'Pendaftaran DAM': 'daftar', Pembayaran: 'daftar', 'Pernyataan 
 const modul = (R0) => {
   // Tiga keadaan yang dibedakan: bisa dibuka, ditangani peran lain, dan belum dibangun.
   const butir = R0.modsD.map(([nama, ket]) => ({ nama, ket, h: TAUTAN[nama] })), kartu = ({ nama, ket, h }) => { const ada = h && terbuka(h), t = ada ? 'a' : 'div'; return `<${t} class="md" ${ada ? `href="#${h}"` : ''}><b>${esc(nama)}${ada ? '' : label('nt', h ? 'Peran lain' : 'Menyusul')}</b><p>${esc(ket)}</p></${t}>`; };
-  return `<aside class="modul"><h2>Modul &amp; fitur</h2>${butir.map(kartu).join('')}</aside>`;
+  return `<aside class="modul"><h2>Modul dan fitur</h2>${butir.map(kartu).join('')}</aside>`;
 };
-const panel = (span, judul, jenis, isiP, ket, contoh) => `<section class="w s${span}"><h2>${esc(judul)}${contoh ? `<em>${label('wa', 'Data contoh')}</em>` : ket ? `<span>${esc(ket)}</span>` : ''}</h2><div class="wi">${W[jenis](isiP)}</div></section>`;
+// Panel: judul, isi grafik atau tabel, keterangan singkat, dan tautan ke halaman rincinya bila boleh dibuka.
+const panel = ([span, judul, jenis, isiP, ket, lanjut]) => `<section class="w s${span}"><h2>${esc(judul)}${ket ? `<span>${esc(ket)}</span>` : ''}</h2><div class="wi">${W[jenis](isiP)}</div>${lanjut?.[0] ? `<a class="lanjut" href="${lanjut[0]}">${lanjut[1]}</a>` : ''}</section>`;
+const sisaHari = (v) => { const h = Math.round((Date.parse(v) - Date.parse(new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10))) / 86400e3); return h > 0 ? `${n(h)} hari lagi` : h === 0 ? 'hari ini' : 'sudah lewat'; };
 
 function halDasbor() {
-  const ini = giliran, p = PIHAK[S.pengguna.jenis] ?? 'laz', C0 = R[p], dataDam = boleh('dam.lihat'), bisaNyata = dataDam || boleh('hewan.lihat') || boleh('distribusi.lihat');
+  const ini = giliran, p = PIHAK[S.pengguna.jenis] ?? 'laz', C0 = R[p], dataDam = boleh('dam.lihat'), bisaNyata = dataDam || boleh('hewan.lihat') || boleh('distribusi.lihat'), punyaTugas = sumberTugas().length > 0;
   const contoh = () => modeContoh || !bisaNyata;
-  let urut = 0;
-  isi(`<div class="dsb">${kepala({ judul: esc(C0.title), aksi: `<div class="alat2">${bisaNyata ? `${p === 'laz' ? pilihanLaz() : ''}${dataDam ? '<form id="cariDam" role="search"><input type="search" id="qd" maxlength="80" placeholder="Cari nomor DAM atau nama" aria-label="Cari nomor DAM atau nama"></form>' : ''}
-        <fieldset class="peran" aria-label="Sumber data"><label><input type="radio" name="sumber" value="" ${modeContoh ? '' : 'checked'}>Data nyata</label><label><input type="radio" name="sumber" value="1" ${modeContoh ? 'checked' : ''}>Data contoh</label></fieldset>` : ''}<span class="pill a" id="pil"></span></div>` })}
-    <p class="catatan" id="tanda" hidden></p><p class="salah" id="galat" role="alert"></p>
-    <div class="tata"><div id="badan">${memuat}</div>${modul(C0)}</div></div>`);
-  function gambar(d) {
-    const N = d && NYATA[p](d);
-    $('#judul').textContent = N ? N.judul : C0.title;
-    $('#ket').innerHTML = N ? N.ket : esc(C0.desc);
-    $('#pil').textContent = N ? N.pil ?? `Masa bayar s.d. ${tglPanjang(S.musim.bayar_sampai)}` : C0.pill;
-    $('#tanda').hidden = Boolean(N);
-    $('#tanda').textContent = bisaNyata ? 'Semua angka, nama, dan lokasi di layar ini adalah data contoh dari presentasi.' : 'Semua angka, nama, dan lokasi di layar ini adalah data contoh dari presentasi. Pencatatan sungguhan untuk pihak ini belum dibuka.';
-    $('#badan').innerHTML = `${ringkas(N ? N.kpi : C0.kpi)}
-      <div class="gr">${C0.w.map(([span, judul, jenis, isiP, ket]) => { const x = N?.panel[judul]; return x ? panel(span, x[3] ?? judul, x[0], x[1], x[2]) : panel(span, judul, jenis, isiP, ket, Boolean(N)); }).join('')}</div>`;
+  let urut = 0, muatBukti = null;
+  isi(`<div class="dsb">${kepala({ judul: 'Dasbor Operasional', ket: 'Ringkasan pengelolaan dana amanah, jemaah, pelaksanaan hadyu, dan distribusi manfaat.', aksi: bisaNyata ? `<div class="alat2">${p === 'laz' || p === 'kementerian' ? pilihanLaz() : ''}
+        <fieldset class="peran" aria-label="Sumber data"><label><input type="radio" name="sumber" value="" ${modeContoh ? '' : 'checked'}>Data nyata</label><label><input type="radio" name="sumber" value="1" ${modeContoh ? 'checked' : ''}>Data contoh</label></fieldset></div>` : '' })}
+    <div class="konteks" id="konteks"><dl><div><dt>Lembaga</dt><dd id="lembagaIni"></dd></div><div><dt>Periode data</dt><dd>Musim haji ${S.musim.tahun_h} H / ${S.musim.tahun_m} M</dd></div><div><dt>Batas pembayaran</dt><dd>${tglPanjang(S.musim.bayar_sampai)}, ${sisaHari(S.musim.bayar_sampai)}</dd></div></dl>
+      <div class="alat2">${S.bayar_simulasi ? label('wa', 'Pembayaran simulasi') : ''}<span class="redup angka">Diperbarui <span id="diperbarui">…</span></span><button type="button" class="kedua" id="segar">${ikon('segar', 'mini')}Perbarui</button></div></div>
+    <p class="salah" id="galat" role="alert"></p><div id="tugas"></div><div id="badan">${memuat}</div><div id="buktiDam"></div></div>`);
+  $('#lembagaIni').textContent = p === 'laz' || p === 'kementerian' ? namaLembaga() : S.pengguna.lembaga_nama;
+  function gambarContoh() {
+    $('#konteks').hidden = true; $('#tugas').innerHTML = ''; $('#buktiDam').innerHTML = ''; muatBukti = null;
+    $('#badan').innerHTML = `<div class="contohBingkai"><div class="kepalaContoh">${label('wa', 'Data contoh')}<h2>${esc(C0.title)}</h2><p id="tanda">Semua angka, nama, dan lokasi di dalam bingkai ini adalah data contoh dari presentasi.${bisaNyata ? '' : ' Pencatatan sungguhan untuk pihak ini belum dibuka.'}</p></div>
+      ${ringkas(C0.kpi)}<div class="gr">${C0.w.map(panel).join('')}</div>${modul(C0)}</div>`;
+    pakaiGaya($('#badan'));
+  }
+  function gambar(d, tugas) {
+    const N = NYATA[p](d);
+    $('#konteks').hidden = false;
+    $('#diperbarui').textContent = `${new Date().toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit' })} WIB`;
+    $('#tugas').innerHTML = tugas ? panelTugas(tugas) : '';
+    $('#badan').innerHTML = `${bidang(N.bidang)}${N.tahap ? tahapanAlir(N.tahap) : ''}<div class="gr">${N.panel.map(panel).join('')}</div>${N.catatan ? `<p class="kecil redup catatanDasbor">${N.catatan}</p>` : ''}`;
     pakaiGaya($('#badan'));
     tiap($('#badan'), 'ekor', (v) => rincianHewan(v, muat));
     tiap($('#badan'), 'batch', (v) => isiBatch(v, muat));
-    tiap($('#badan'), 'dam', (v) => rincian(v, muat));
+    if (N.bukti && !muatBukti) muatBukti = panelDam($('#buktiDam'), { judul: 'Bukti pelaksanaan per jemaah', bukti: true, usai: muat });
+    if (muatBukti && !$('#tabel').contains(document.activeElement)) muatBukti();
   }
   async function muat() {
     const u = ++urut;
-    if (contoh()) return gambar(null);
+    if (contoh()) return gambarContoh();
     try {
-      const laz = p === 'laz' ? lembaga ?? '' : '', ambil = (h, j) => (boleh(h) ? api(j) : null);
-      const [r, dam, t, rekon, sla, v, pl, b, ds] = await Promise.all([dataDam ? api('/ringkasan?laz=' + laz) : null, p === 'laz' ? api('/dam?laz=' + laz) : null, p === 'bank' ? api('/transfer') : null,
-        p === 'kementerian' ? ambil('rekon.lihat', '/rekonsiliasi') : null, p === 'kementerian' ? ambil('sla.lihat', '/sla') : null, p === 'kementerian' ? ambil('audit.lihat', '/audit/verifikasi') : null,
-        ['kementerian', 'operator', 'rph'].includes(p) ? ambil('hewan.lihat', '/pelaksanaan') : null, p === 'operator' ? api('/batch') : null, ['kementerian', 'logistik'].includes(p) ? ambil('distribusi.lihat', '/distribusi') : null]);
+      const dam = p === 'laz' || p === 'kementerian', laz = dam ? lembaga ?? '' : '', ambil = (h, j) => (boleh(h) ? api(j) : null), nasional = p === 'kementerian';
+      const [r, t, rekon, sla, v, pl, b, ds, tugas] = await Promise.all([dataDam ? api('/ringkasan?laz=' + laz) : null, p === 'bank' ? api('/transfer') : null,
+        dam ? ambil('rekon.lihat', '/rekonsiliasi') : null, dam ? ambil('sla.lihat', '/sla') : null, nasional ? ambil('audit.lihat', '/audit/verifikasi') : null,
+        nasional || ['operator', 'rph'].includes(p) ? ambil('hewan.lihat', '/pelaksanaan') : null, p === 'operator' ? api('/batch') : null, dam || p === 'logistik' ? ambil('distribusi.lihat', '/distribusi') : null, punyaTugas ? muatTugas(true) : null]);
       if (ini !== giliran || u !== urut || contoh()) return;
-      $('#galat').textContent = ''; gambar({ r, dam, t, rekon, sla, v, p: pl, b, ds });
+      $('#galat').textContent = ''; gambar({ r, t, rekon, sla, v, p: pl, b, ds }, tugas);
     } catch (e) { if (ini === giliran && u === urut) tampilGagal($('#badan'), e, muat); }
   }
-  if ($('#saring')) $('#saring').onchange = (e) => { lembaga = Number(e.target.value) || null; muat(); };
-  document.querySelectorAll('[name=sumber]').forEach((x) => { x.onchange = () => { modeContoh = Boolean(x.value); muat(); }; });
-  if ($('#cariDam')) $('#cariDam').onsubmit = (e) => { e.preventDefault(); cariAwal = $('#qd').value.trim(); location.hash = 'jemaah'; };
+  if ($('#saring')) $('#saring').onchange = (e) => { lembaga = Number(e.target.value) || null; $('#lembagaIni').textContent = namaLembaga(); muatBukti?.(true); muat(); };
+  document.querySelectorAll('[name=sumber]').forEach((x) => { x.onchange = () => { modeContoh = Boolean(x.value); $('#badan').innerHTML = memuat; muat(); }; });
+  $('#segar').onclick = () => kerjakan($('#segar'), $('#galat'), muat);
   muat();
   // Rantai audit panjang, jadi dasbor pengawas disegarkan lebih jarang. Tidak menyegarkan saat fokus ada di panel.
-  if (bisaNyata) pewaktu = setInterval(() => { if (!document.hidden && !contoh() && !$('#dialog').open && !$('#badan').contains(document.activeElement)) muat(); }, p === 'kementerian' ? 60000 : 15000);
+  if (bisaNyata) pewaktu = setInterval(() => { if (!document.hidden && !contoh() && !$('#dialog').open && !$('#badan').contains(document.activeElement) && !$('#tugas').contains(document.activeElement)) muat(); }, p === 'kementerian' ? 60000 : 15000);
 }
 function halContohJemaah() {
-  isi(`<div class="dsb">${kepala({ judul: esc(R.jemaah.title), ket: 'Gambaran layar jemaah setelah semua tahap berjalan.' })}
-    <p class="catatan">Nama, nomor, bukti, dan kode QR di halaman ini adalah contoh dari presentasi.</p><div class="tata"><div id="badan">${phones()}</div>${modul(R.jemaah)}</div></div>`);
+  isi(`<div class="dsb">${kepala({ judul: 'Contoh Layar Jemaah', ket: 'Gambaran layar jemaah setelah semua tahap berjalan.' })}
+    <div class="contohBingkai"><div class="kepalaContoh">${label('wa', 'Data contoh')}<h2>${esc(R.jemaah.title)}</h2><p>Nama, nomor, bukti, dan kode QR di halaman ini adalah contoh dari presentasi.</p></div><div id="badan">${phones()}</div>${modul(R.jemaah)}</div></div>`);
   pakaiGaya($('#badan'));
 }

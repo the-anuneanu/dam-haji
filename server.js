@@ -25,6 +25,7 @@ const FILES = {
   '/app/app.js': ['app/app.js', 'text/javascript; charset=utf-8', 'no-cache'],
   '/app/contoh.js': ['app/contoh.js', 'text/javascript; charset=utf-8', 'no-cache'],
   '/app/dasbor.js': ['app/dasbor.js', 'text/javascript; charset=utf-8', 'no-cache'],
+  ...Object.fromEntries(['tugas', 'jemaah'].map((f) => [`/app/${f}.js`, [`app/${f}.js`, 'text/javascript; charset=utf-8', 'no-cache']])),
   '/app/hewan.js': ['app/hewan.js', 'text/javascript; charset=utf-8', 'no-cache'],
   '/app/distribusi.js': ['app/distribusi.js', 'text/javascript; charset=utf-8', 'no-cache'],
   '/app/verifikasi.js': ['app/verifikasi.js', 'text/javascript; charset=utf-8', 'no-cache'],
@@ -36,7 +37,7 @@ const FILES = {
   '/app/sw.js': ['app/sw.js', 'text/javascript; charset=utf-8', 'no-cache', { 'Service-Worker-Allowed': '/app' }],
   '/app/luring': ['app/luring.html', 'text/html; charset=utf-8', 'no-cache'],
   ...Object.fromEntries(['ikon-192', 'ikon-512', 'ikon-maskable-192', 'ikon-maskable-512', 'ikon-apple-180'].map((i) => [`/app/${i}.png`, [`app/${i}.png`, 'image/png', 'public, max-age=86400']])),
-  '/app/jakarta.woff2': ['app/jakarta.woff2', 'font/woff2', 'public, max-age=604800'],
+  '/app/inter.woff2': ['app/inter.woff2', 'font/woff2', 'public, max-age=604800'],
 };
 // Katalog komponen untuk tim yang membangun halaman. Tidak ada di produksi.
 if (APP_ENV !== 'production') Object.assign(FILES, { '/app/komponen': ['app/komponen.html', 'text/html; charset=utf-8', 'no-cache'], '/app/katalog.js': ['app/katalog.js', 'text/javascript; charset=utf-8', 'no-cache'] });

@@ -37,6 +37,6 @@ async function main() {
   });
   console.log(`${AKUN.length} akun demo siap. Kata sandi untuk semuanya: ${sandi}\n`);
   for (const [username, peran, kode] of AKUN) console.log(`  ${username.padEnd(22)} ${PERAN[peran].nama} (${kode})`);
-  console.log('\nKata sandi hanya ditampilkan sekali. Buka /app, pilih perannya, lalu isi kata sandi ini. Setelah masuk, peran bisa diganti tanpa sandi.');
+  console.log('\nKata sandi hanya ditampilkan sekali. Buka alamat utama situs, pilih perannya, lalu isi kata sandi ini. Setelah masuk, peran bisa diganti tanpa sandi.');
 }
 main().catch((e) => { console.error('GAGAL:', e.message); process.exitCode = 1; }).finally(() => db.tutup());

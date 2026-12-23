@@ -1,5 +1,5 @@
-// Server SiDAM Haji di VPS (PM2): prototipe di /, aplikasi pendaftaran di /app, API-nya di /api/app.
-// Tanpa DATABASE_URL di .env, prototipe tetap jalan dan aplikasi menjawab "belum dikonfigurasi".
+// Server SiDAM Haji di VPS (PM2): aplikasi di /, berkas pendukungnya di /app/*, API-nya di /api/app, prototipe lama di /prototipe.
+// Tanpa DATABASE_URL di .env (produksi saat ini), / tetap menampilkan prototipe.
 // Hanya file yang ada di daftar FILES yang dilayani; .git, tests, dan berkas lain tidak bisa diakses.
 'use strict';
 const http = require('node:http');
@@ -17,10 +17,9 @@ const ROOT = __dirname;
 const pkg = require('./package.json');
 
 const FILES = {
-  '/': ['index.html', 'text/html; charset=utf-8', 'no-cache'],
-  '/index.html': ['index.html', 'text/html; charset=utf-8', 'no-cache'],
+  '/': [db.dikonfigurasi() ? 'app/index.html' : 'index.html', 'text/html; charset=utf-8', 'no-cache'],
+  '/prototipe': ['index.html', 'text/html; charset=utf-8', 'no-cache'],
   '/api/openapi.yaml': ['api/openapi.yaml', 'application/yaml; charset=utf-8', 'public, max-age=300'],
-  '/app': ['app/index.html', 'text/html; charset=utf-8', 'no-cache'],
   ...Object.fromEntries(['komponen', 'rangka', 'grafik'].map((f) => [`/app/${f}.js`, [`app/${f}.js`, 'text/javascript; charset=utf-8', 'no-cache']])),
   '/app/app.js': ['app/app.js', 'text/javascript; charset=utf-8', 'no-cache'],
   '/app/contoh.js': ['app/contoh.js', 'text/javascript; charset=utf-8', 'no-cache'],
@@ -33,14 +32,16 @@ const FILES = {
   ...Object.fromEntries(['token', 'komponen'].map((f) => [`/app/${f}.css`, [`app/${f}.css`, 'text/css; charset=utf-8', 'no-cache']])),
   '/app/app.css': ['app/app.css', 'text/css; charset=utf-8', 'no-cache'],
   '/app/manifest.webmanifest': ['app/manifest.webmanifest', 'application/manifest+json; charset=utf-8', 'no-cache'],
-  // Halaman aplikasi beralamat /app tanpa garis miring, di luar jangkauan bawaan sw.js (/app/), jadi perlu izin eksplisit.
-  '/app/sw.js': ['app/sw.js', 'text/javascript; charset=utf-8', 'no-cache', { 'Service-Worker-Allowed': '/app' }],
+  // Halaman aplikasi beralamat /, di luar jangkauan bawaan sw.js (/app/), jadi perlu izin eksplisit.
+  '/app/sw.js': ['app/sw.js', 'text/javascript; charset=utf-8', 'no-cache', { 'Service-Worker-Allowed': '/' }],
   '/app/luring': ['app/luring.html', 'text/html; charset=utf-8', 'no-cache'],
   ...Object.fromEntries(['ikon-192', 'ikon-512', 'ikon-maskable-192', 'ikon-maskable-512', 'ikon-apple-180'].map((i) => [`/app/${i}.png`, [`app/${i}.png`, 'image/png', 'public, max-age=86400']])),
   '/app/inter.woff2': ['app/inter.woff2', 'font/woff2', 'public, max-age=604800'],
 };
 // Katalog komponen untuk tim yang membangun halaman. Tidak ada di produksi.
 if (APP_ENV !== 'production') Object.assign(FILES, { '/app/komponen': ['app/komponen.html', 'text/html; charset=utf-8', 'no-cache'], '/app/katalog.js': ['app/katalog.js', 'text/javascript; charset=utf-8', 'no-cache'] });
+// Alamat lama. Peramban membawa serta bagian #..., jadi tautan dan QR label paket lama (/app#paket=NOMOR) tetap sampai ke halamannya.
+const PINDAH = new Set(['/app', '/app/', '/index.html']);
 // Aplikasi memuat data pribadi: hanya sumber dari server sendiri yang boleh jalan.
 const APP_HEADERS = {
   'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
@@ -59,12 +60,12 @@ let COMMIT = process.env.GIT_COMMIT || null;
 try { if (!COMMIT) COMMIT = require('node:child_process').execSync('git rev-parse --short HEAD', { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch { /* bukan checkout git */ }
 // Pita penanda di lingkungan selain produksi, supaya dev tidak tertukar dengan produksi.
 const BANNER = APP_ENV === 'production' ? '' :
-  `<div style="position:fixed;z-index:99999;left:0;right:0;bottom:0;padding:4px 10px;background:#E0795F;color:#fff;font:600 12px/1.4 system-ui,sans-serif;text-align:center;pointer-events:none">LINGKUNGAN ${APP_ENV.toUpperCase()} · data uji, bukan produksi${process.env.MODE_DEMO === '1' ? ' · <a href="/app" style="pointer-events:auto;color:#fff">Buka pendaftaran DAM (tahap 1–6)</a>' : ''}</div>`;
+  `<div style="position:fixed;z-index:99999;left:0;right:0;bottom:0;padding:4px 10px;background:#E0795F;color:#fff;font:600 12px/1.4 system-ui,sans-serif;text-align:center;pointer-events:none">LINGKUNGAN ${APP_ENV.toUpperCase()} · data uji, bukan produksi${process.env.MODE_DEMO === '1' ? ' · <a href="/" style="pointer-events:auto;color:#fff">Buka aplikasi SiDAM</a>' : ''}</div>`;
 
-// Berubah setiap kali salah satu berkas /app berubah, supaya service worker menyimpan salinan yang baru.
+// Berubah setiap kali salah satu berkas aplikasi berubah, supaya service worker menyimpan salinan yang baru.
 function sidikAplikasi() {
   const h = require('node:crypto').createHash('sha256');
-  for (const [alamat, [file]] of Object.entries(FILES)) if (alamat.startsWith('/app')) h.update(alamat).update(fs.readFileSync(path.join(ROOT, file)));
+  for (const [alamat, [file]] of Object.entries(FILES)) if (file.startsWith('app/')) h.update(alamat).update(fs.readFileSync(path.join(ROOT, file)));
   return h.digest('hex').slice(0, 12);
 }
 
@@ -91,10 +92,10 @@ const server = http.createServer(async (req, res) => {
     if (berkas) return send(res, status, tipe, berkas, { 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex', ...(tipe !== 'image/jpeg' && { 'Content-Disposition': 'attachment; filename="dokumen.pdf"' }) });
     return send(res, status, 'application/json; charset=utf-8', JSON.stringify(data), { 'Cache-Control': 'no-store', ...(cookie && { 'Set-Cookie': cookie }) });
   }
-  if (url.pathname === '/app/') { res.writeHead(301, { Location: '/app' }); return res.end(); }
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     return send(res, 405, 'text/plain; charset=utf-8', 'Metode tidak diizinkan', { Allow: 'GET, HEAD' });
   }
+  if (PINDAH.has(url.pathname)) { res.writeHead(302, { Location: '/' + url.search, 'Cache-Control': 'no-cache' }); return res.end(); }
   if (url.pathname === '/healthz') {
     return send(res, 200, 'application/json', JSON.stringify({ status: 'ok', app: pkg.name, env: APP_ENV, version: pkg.version, commit: COMMIT, uptime_s: Math.round(process.uptime()) }), { 'Cache-Control': 'no-store' });
   }
@@ -104,7 +105,7 @@ const server = http.createServer(async (req, res) => {
   if (!entry) return send(res, 404, 'text/plain; charset=utf-8', 'Tidak ditemukan');
   try {
     const [file, type, cacheControl, tambahan] = entry;
-    send(res, 200, type, load(file), { 'Cache-Control': cacheControl, ...((verifikasi || url.pathname.startsWith('/app')) && APP_HEADERS), ...tambahan });
+    send(res, 200, type, load(file), { 'Cache-Control': cacheControl, ...(file.startsWith('app/') && APP_HEADERS), ...tambahan });
   } catch (err) {
     console.error(err);
     send(res, 500, 'text/plain; charset=utf-8', 'Kesalahan server');

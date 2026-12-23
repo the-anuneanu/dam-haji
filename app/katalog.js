@@ -73,6 +73,6 @@ function buka() {
   pakaiGaya($('#isi')); pasang?.(); scrollTo(0, 0);
 }
 for (const k of Object.keys(LEMBAR)) GAMBAR[k] = GAMBAR[LEMBAR[k][1]];
-kartuSiapa({ nama: 'Katalog komponen', ket: ['Hanya di luar produksi'], aksi: '<a href="/app">Buka aplikasi</a>' });
+kartuSiapa({ nama: 'Katalog komponen', ket: ['Hanya di luar produksi'], aksi: '<a href="/">Buka aplikasi</a>' });
 addEventListener('hashchange', buka);
 buka();

@@ -17,9 +17,9 @@ Jemaah contoh yang DAM-nya sudah selesai: nomor porsi `1100123456`, NIK `3372015
 
 Data tersimpan di peramban (localStorage). Tombol **Atur ulang data simulasi** di kaki halaman mengembalikan data awal.
 
-## Aplikasi (`/app`, tahap 1-6)
+## Aplikasi (alamat utama `/`, tahap 1-6)
 
-Berbeda dari prototipe di `/`, aplikasi ini memakai PostgreSQL sungguhan.
+Berbeda dari prototipe di `/prototipe`, aplikasi ini memakai PostgreSQL sungguhan.
 
 1. Isi nomor porsi untuk menemukan nama, atau isi nama untuk menemukan nomor porsi. Hasilnya disamarkan sampai OTP benar.
 2. Isi nomor HP, lalu masukkan 4 digit kode OTP. Di dev, kodenya tampil di layar.
@@ -106,7 +106,7 @@ Setiap pihak punya dasbor dengan susunan seperti di presentasi (`app/dasbor.js`)
 
 Hak setiap peran tertulis di `lib/peran.js` dan diperiksa server di setiap permintaan. Dari 26 peran, yang belum aktif hanya mitra peternak (menunggu pendaftaran mitra).
 
-- Halaman depan `/app` meminta pengunjung memilih dirinya. Jemaah dan amil di dev langsung lanjut tanpa akun; peran lain mengisi kata sandi. Berganti pengguna dilakukan di halaman yang sama.
+- Halaman depan meminta pengunjung memilih dirinya. Jemaah dan amil di dev langsung lanjut tanpa akun; peran lain mengisi kata sandi. Berganti pengguna dilakukan di halaman yang sama.
 - `npm run akun-demo` menyiapkan satu akun demo per peran dan mencetak satu kata sandi untuk semuanya. Akun demo hanya hidup di `MODE_DEMO=1` dan selalu menerima nama serta nomor porsi yang tersamar.
 - Yang mengajukan dan yang menyetujui harus orang yang berbeda. Aturan ini dijaga di hak peran, di kode, dan di batasan database.
 - RPH, logistik, dan dokter hewan punya pimpinan sendiri yang menyetujui akun petugasnya. Auditor dan pengelola sistem belum punya, jadi akunnya dibuat dari server.
@@ -118,15 +118,15 @@ Belum ada: verifikasi dua langkah, akses darurat, jeda SLA, notifikasi eskalasi 
 npm install
 cp .env.development.example .env     # lalu isi DATABASE_URL dan DATA_KEY
 npm run data-tiruan -- 2000
-npm start                            # http://localhost:3001/app
+npm start                            # http://localhost:3001
 ```
 
 | Berkas | Isi |
 |---|---|
-| `app/manifest.webmanifest`, `app/sw.js`, `app/luring.html` | PWA untuk `/app`: pemasangan dan pembukaan tanpa koneksi. Yang masuk cache hanya kode aplikasi, tidak pernah data |
+| `app/manifest.webmanifest`, `app/sw.js`, `app/luring.html` | PWA: pemasangan dan pembukaan tanpa koneksi. Yang masuk cache hanya kode aplikasi, tidak pernah data |
 | `app/antrean.js`, `app/lapangan.js` | Antrean kiriman tanpa sinyal di ponsel, dan halaman petugas lapangan |
 | `app/token.css`, `app/komponen.*`, `app/rangka.js` | Design system bersama. Panduan: [docs/DESAIN.md](docs/DESAIN.md), contoh hidup di `/app/komponen` (bukan di produksi) |
-| `app/tugas.js`, `app/jemaah.js`, `app/dasbor.js`, `app/hewan.js`, `app/distribusi.js` | Halaman per modul di `/app` |
+| `app/tugas.js`, `app/jemaah.js`, `app/dasbor.js`, `app/hewan.js`, `app/distribusi.js` | Halaman per modul |
 | `lib/api.js` | API internal `/api/app/*` dan aturan hak akses |
 | `lib/daftar.js`, `bin/impor-daftar.js` | Pembaca dan impor PDF daftar kuota jemaah |
 | `lib/kantor.js`, `lib/data/kantor-laz.json` | Kantor LAZ di Jawa Timur beserta sumbernya, dan perhitungan jarak |

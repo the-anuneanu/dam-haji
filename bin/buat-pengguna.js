@@ -32,6 +32,6 @@ async function main() {
     } else ({ rows: [{ id }] } = await c.query('INSERT INTO pengguna (username, nama, peran, lembaga_id, sandi) VALUES ($1,$2,$3,$4,$5) RETURNING id', [username, nama || username, peran, l.id, hash]));
     await audit.catat(c, { aksi: ada ? 'SANDI_DIATUR_ULANG' : 'PENGGUNA_DIBUAT', aktor: 'server', laz: l.laz_id, objek: 'akun:' + id, data: { username, peran } });
   });
-  console.log(`Akun ${PERAN[peran].nama} siap.\n  Nama pengguna: ${username}\n  Kata sandi   : ${sandi}\nKata sandi hanya ditampilkan sekali. Masuk di /app#masuk.`);
+  console.log(`Akun ${PERAN[peran].nama} siap.\n  Nama pengguna: ${username}\n  Kata sandi   : ${sandi}\nKata sandi hanya ditampilkan sekali. Masuk di /#masuk.`);
 }
 main().catch((e) => { console.error('GAGAL:', e.message); process.exitCode = 1; }).finally(() => db.tutup());

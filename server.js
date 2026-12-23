@@ -25,7 +25,7 @@ const FILES = {
   '/app/app.js': ['app/app.js', 'text/javascript; charset=utf-8', 'no-cache'],
   '/app/contoh.js': ['app/contoh.js', 'text/javascript; charset=utf-8', 'no-cache'],
   '/app/dasbor.js': ['app/dasbor.js', 'text/javascript; charset=utf-8', 'no-cache'],
-  ...Object.fromEntries(['tugas', 'jemaah'].map((f) => [`/app/${f}.js`, [`app/${f}.js`, 'text/javascript; charset=utf-8', 'no-cache']])),
+  ...Object.fromEntries(['tugas', 'jemaah', 'antrean', 'lapangan'].map((f) => [`/app/${f}.js`, [`app/${f}.js`, 'text/javascript; charset=utf-8', 'no-cache']])),
   '/app/hewan.js': ['app/hewan.js', 'text/javascript; charset=utf-8', 'no-cache'],
   '/app/distribusi.js': ['app/distribusi.js', 'text/javascript; charset=utf-8', 'no-cache'],
   '/app/verifikasi.js': ['app/verifikasi.js', 'text/javascript; charset=utf-8', 'no-cache'],
@@ -61,10 +61,18 @@ try { if (!COMMIT) COMMIT = require('node:child_process').execSync('git rev-pars
 const BANNER = APP_ENV === 'production' ? '' :
   `<div style="position:fixed;z-index:99999;left:0;right:0;bottom:0;padding:4px 10px;background:#E0795F;color:#fff;font:600 12px/1.4 system-ui,sans-serif;text-align:center;pointer-events:none">LINGKUNGAN ${APP_ENV.toUpperCase()} · data uji, bukan produksi${process.env.MODE_DEMO === '1' ? ' · <a href="/app" style="pointer-events:auto;color:#fff">Buka pendaftaran DAM (tahap 1–6)</a>' : ''}</div>`;
 
+// Berubah setiap kali salah satu berkas /app berubah, supaya service worker menyimpan salinan yang baru.
+function sidikAplikasi() {
+  const h = require('node:crypto').createHash('sha256');
+  for (const [alamat, [file]] of Object.entries(FILES)) if (alamat.startsWith('/app')) h.update(alamat).update(fs.readFileSync(path.join(ROOT, file)));
+  return h.digest('hex').slice(0, 12);
+}
+
 function load(file) {
   if (process.env.NODE_ENV === 'production' && cache.has(file)) return cache.get(file);
   let body = fs.readFileSync(path.join(ROOT, file));
-  if (file.startsWith('app/') && file.endsWith('.html')) body = Buffer.from(body.toString('utf8').replace('{{LINGKUNGAN}}', APP_ENV === 'production' ? '' : `Lingkungan ${APP_ENV}`));
+  if (file === 'app/sw.js') body = Buffer.from(body.toString('utf8').replace('${AWALAN}-{{VERSI}}', '${AWALAN}-' + sidikAplikasi()));
+  else if (file.startsWith('app/') && file.endsWith('.html')) body = Buffer.from(body.toString('utf8').replace('{{LINGKUNGAN}}', APP_ENV === 'production' ? '' : `Lingkungan ${APP_ENV}`));
   else if (BANNER && file.endsWith('.html')) body = Buffer.from(body.toString('utf8').replace('</body>', BANNER + '</body>'));
   cache.set(file, body);
   return body;
@@ -80,7 +88,7 @@ const server = http.createServer(async (req, res) => {
   try { url = new URL(req.url, 'http://localhost'); } catch { return send(res, 400, 'text/plain; charset=utf-8', 'Alamat tidak sah'); }
   if (url.pathname.startsWith('/api/app/')) {
     const { status, data, cookie, berkas, tipe } = await api.tangani(req, url);
-    if (berkas) return send(res, status, tipe, berkas, { 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex' });
+    if (berkas) return send(res, status, tipe, berkas, { 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex', ...(tipe !== 'image/jpeg' && { 'Content-Disposition': 'attachment; filename="dokumen.pdf"' }) });
     return send(res, status, 'application/json; charset=utf-8', JSON.stringify(data), { 'Cache-Control': 'no-store', ...(cookie && { 'Set-Cookie': cookie }) });
   }
   if (url.pathname === '/app/') { res.writeHead(301, { Location: '/app' }); return res.end(); }

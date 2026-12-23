@@ -103,6 +103,7 @@ npm start                            # http://localhost:3001/app
 | Berkas | Isi |
 |---|---|
 | `app/manifest.webmanifest`, `app/sw.js`, `app/luring.html` | PWA untuk `/app`: pemasangan dan halaman luring. Data tidak pernah disimpan di cache |
+| `app/token.css`, `app/komponen.*`, `app/rangka.js` | Design system bersama. Panduan: [docs/DESAIN.md](docs/DESAIN.md), contoh hidup di `/app/komponen` (bukan di produksi) |
 | `lib/api.js` | API internal `/api/app/*` dan aturan hak akses |
 | `lib/daftar.js`, `bin/impor-daftar.js` | Pembaca dan impor PDF daftar kuota jemaah |
 | `lib/kantor.js`, `lib/data/kantor-laz.json` | Kantor LAZ di Jawa Timur beserta sumbernya, dan perhitungan jarak |

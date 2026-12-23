@@ -90,7 +90,7 @@ try {
   // Cache dan layar luring
   await p.setViewportSize({ width: 360, height: 740 });
   const isiCache = await p.evaluate(async () => Object.fromEntries(await Promise.all((await caches.keys()).map(async (k) => [k, (await (await caches.open(k)).keys()).map((x) => new URL(x.url).pathname).sort()]))));
-  assert(Object.keys(isiCache).every((k) => k.startsWith("dam_haji_amalkan_app")) && Object.values(isiCache).flat().join() === "/app/app.css,/app/ikon-192.png,/app/jakarta.woff2,/app/luring", "cache berawalan dam_haji_amalkan_app dan hanya berisi halaman luring");
+  assert(Object.keys(isiCache).every((k) => k.startsWith("dam_haji_amalkan_app")) && Object.values(isiCache).flat().join() === "/app/ikon-192.png,/app/jakarta.woff2,/app/komponen.css,/app/luring,/app/token.css", "cache berawalan dam_haji_amalkan_app dan hanya berisi halaman luring");
   assert(galat.length === 0, "tanpa galat di peramban" + galat.join("; "));
   // setOffline tidak memutus fetch milik service worker, jadi servernya ikut dimatikan.
   await ctx.setOffline(true); await s.tutup(); await p.reload(); assert((await p.textContent("h1")) === "Tidak ada koneksi internet", "tanpa koneksi, halaman luring tampil"); assert(await p.evaluate(() => getComputedStyle(document.body).fontFamily.includes("Jakarta")), "halaman luring tetap bergaya"); await shot("ponsel-3-luring");

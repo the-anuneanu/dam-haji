@@ -4,8 +4,6 @@
 // Mode contoh: seluruh layar memakai data mockup. Kedua mode tidak pernah dicampur di dalam satu panel.
 const PIHAK = { DOKTER_HEWAN: 'rph', LAZ: 'laz', BANK: 'bank', KEMENTERIAN: 'kementerian', AUDITOR: 'kementerian', OPERATOR: 'operator', RPH: 'rph', LOGISTIK: 'logistik' };
 const rpS = (v) => { const [b, s] = Math.abs(v) >= 1e12 ? [1e12, ' T'] : Math.abs(v) >= 1e9 ? [1e9, ' M'] : Math.abs(v) >= 1e6 ? [1e6, ' jt'] : [1, '']; return (v < 0 ? '−' : '') + 'Rp' + (Math.abs(v) / b).toLocaleString('id-ID', { maximumFractionDigits: 2 }) + s; };
-const persen = (a, b) => (b ? (a / b * 100).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + '%' : '0%');
-const pakaiGaya = (el) => el.querySelectorAll('[data-gaya]').forEach((x) => { x.style.cssText = x.dataset.gaya; });
 const belum = 'nt:Belum';
 const pendek = (nama) => nama.match(/\((.+)\)/)?.[1] ?? nama.replace(/^(LAZNAS|LAZ) /, '');
 // Tahap yang terakhir terisi disorot, seperti di mockup.
@@ -51,7 +49,7 @@ const NYATA = {
       panel: {
         'Penerimaan harian (Rp juta)': ['cols', { v: r.harian.map((h) => h.nominal / 1e6), x: r.harian.map((h, i) => (i % 3 === 1 ? tglPanjang(h.tanggal).replace(/ \d{4}$/, '').replace(/( \w{3})\w*/, '$1') : '')) }, '14 hari terakhir'],
         'Penyaluran dana ke LAZ': ['table', { cols: ['LAZ', 'Jemaah lunas', 'Nominal', 'Diteruskan', 'Referensi', 'Status'], rows: r.per_laz.filter((l) => l.lunas).slice(0, 8).map((l) => { const t = akhir(l.nama); return [esc(pendek(l.nama)), l.lunas, rpS(l.nilai_lunas), rpS(l.nilai_diteruskan), esc(t?.referensi ?? 'Belum ada'), l.lunas > l.diteruskan ? (t?.status === 'DISIAPKAN' ? 'wa:Menunggu otorisasi' : 'in:Siap diteruskan') : 'ok:Diteruskan']; }) }],
-        'Rekonsiliasi tiga arah': ['html', { h: `${W.bars({ lw: 100, rows: [['Bank', a.masuk, maks, rpS(a.masuk)], ['SiDAM', r.nilai_lunas, maks, rpS(r.nilai_lunas)], ['Laporan LAZ', a.diterima, maks, rpS(a.diterima), '#4aa3a8']] })}<p class="kecil">Masuk <b>${rpS(a.masuk)}</b> = diteruskan <b>${rpS(a.diteruskan)}</b> + belum diteruskan <b>${rpS(saldo)}</b></p><span class="cip ${cocok ? 'ok' : 'wa'}">${!cocok ? 'Ada selisih' : a.selisih ? 'Cocok, selisih sudah disepakati' : 'Cocok, tanpa selisih'}</span>` }],
+        'Rekonsiliasi tiga arah': ['html', { h: `${W.bars({ lw: 100, rows: [['Bank', a.masuk, maks, rpS(a.masuk)], ['SiDAM', r.nilai_lunas, maks, rpS(r.nilai_lunas)], ['Laporan LAZ', a.diterima, maks, rpS(a.diterima), 'var(--g4)']] })}<p class="kecil">Masuk <b>${rpS(a.masuk)}</b> = diteruskan <b>${rpS(a.diteruskan)}</b> + belum diteruskan <b>${rpS(saldo)}</b></p><span class="status ${cocok ? 'ok' : 'wa'}">${!cocok ? 'Ada selisih' : a.selisih ? 'Cocok, selisih sudah disepakati' : 'Cocok, tanpa selisih'}</span>` }],
       },
     };
   },
@@ -106,18 +104,17 @@ const TAUTAN = { 'Pendaftaran DAM': 'daftar', Pembayaran: 'daftar', 'Pernyataan 
   'Jadwal distribusi': 'kirim', 'Serah terima (POD)': 'kirim', Distribusi: 'kirim', 'Mustahik & distribusi': 'mustahik', 'Packing & vakum': 'paket', 'Sertifikat DAM': 'daftar' };
 const modul = (R0) => {
   // Tiga keadaan yang dibedakan: bisa dibuka, ditangani peran lain, dan belum dibangun.
-  const butir = R0.modsD.map(([nama, ket]) => ({ nama, ket, h: TAUTAN[nama] })), kartu = ({ nama, ket, h }) => { const ada = h && terbuka(h), t = ada ? 'a' : 'div'; return `<${t} class="md" ${ada ? `href="#${h}"` : ''}><b>${esc(nama)}${ada ? '' : `<span class="cip">${h ? 'Peran lain' : 'Menyusul'}</span>`}</b><p>${esc(ket)}</p></${t}>`; };
+  const butir = R0.modsD.map(([nama, ket]) => ({ nama, ket, h: TAUTAN[nama] })), kartu = ({ nama, ket, h }) => { const ada = h && terbuka(h), t = ada ? 'a' : 'div'; return `<${t} class="md" ${ada ? `href="#${h}"` : ''}><b>${esc(nama)}${ada ? '' : label('nt', h ? 'Peran lain' : 'Menyusul')}</b><p>${esc(ket)}</p></${t}>`; };
   return `<aside class="modul"><h2>Modul &amp; fitur</h2>${butir.map(kartu).join('')}</aside>`;
 };
-const panel = (span, judul, jenis, isiP, ket, contoh) => `<section class="w s${span}"><h2>${esc(judul)}${contoh ? '<em class="cip wa">Data contoh</em>' : ket ? `<span>${esc(ket)}</span>` : ''}</h2><div class="wi">${W[jenis](isiP)}</div></section>`;
+const panel = (span, judul, jenis, isiP, ket, contoh) => `<section class="w s${span}"><h2>${esc(judul)}${contoh ? `<em>${label('wa', 'Data contoh')}</em>` : ket ? `<span>${esc(ket)}</span>` : ''}</h2><div class="wi">${W[jenis](isiP)}</div></section>`;
 
 function halDasbor() {
   const ini = giliran, p = PIHAK[S.pengguna.jenis] ?? 'laz', C0 = R[p], dataDam = boleh('dam.lihat'), bisaNyata = dataDam || boleh('hewan.lihat') || boleh('distribusi.lihat');
   const contoh = () => modeContoh || !bisaNyata;
   let urut = 0;
-  isi(`<div class="dsb"><div class="kepala"><div><h1 id="judul">${esc(C0.title)}</h1><p class="redup" id="ket"></p></div>
-      <div class="alat2">${bisaNyata ? `${p === 'laz' ? pilihanLaz() : ''}${dataDam ? '<form id="cariDam" role="search"><input type="search" id="qd" maxlength="80" placeholder="Cari nomor DAM atau nama" aria-label="Cari nomor DAM atau nama"></form>' : ''}
-        <fieldset class="peran" aria-label="Sumber data"><label><input type="radio" name="sumber" value="" ${modeContoh ? '' : 'checked'}>Data nyata</label><label><input type="radio" name="sumber" value="1" ${modeContoh ? 'checked' : ''}>Data contoh</label></fieldset>` : ''}<span class="pill a" id="pil"></span></div></div>
+  isi(`<div class="dsb">${kepala({ judul: esc(C0.title), aksi: `<div class="alat2">${bisaNyata ? `${p === 'laz' ? pilihanLaz() : ''}${dataDam ? '<form id="cariDam" role="search"><input type="search" id="qd" maxlength="80" placeholder="Cari nomor DAM atau nama" aria-label="Cari nomor DAM atau nama"></form>' : ''}
+        <fieldset class="peran" aria-label="Sumber data"><label><input type="radio" name="sumber" value="" ${modeContoh ? '' : 'checked'}>Data nyata</label><label><input type="radio" name="sumber" value="1" ${modeContoh ? 'checked' : ''}>Data contoh</label></fieldset>` : ''}<span class="pill a" id="pil"></span></div>` })}
     <p class="catatan" id="tanda" hidden></p><p class="salah" id="galat" role="alert"></p>
     <div class="tata"><div id="badan">${memuat}</div>${modul(C0)}</div></div>`);
   function gambar(d) {
@@ -130,9 +127,9 @@ function halDasbor() {
     $('#badan').innerHTML = `${ringkas(N ? N.kpi : C0.kpi)}
       <div class="gr">${C0.w.map(([span, judul, jenis, isiP, ket]) => { const x = N?.panel[judul]; return x ? panel(span, x[3] ?? judul, x[0], x[1], x[2]) : panel(span, judul, jenis, isiP, ket, Boolean(N)); }).join('')}</div>`;
     pakaiGaya($('#badan'));
-    $('#badan').querySelectorAll('[data-ekor]').forEach((b) => { b.onclick = () => rincianHewan(b.dataset.ekor, muat); });
-    $('#badan').querySelectorAll('[data-batch]').forEach((b) => { b.onclick = () => isiBatch(b.dataset.batch, muat); });
-    $('#badan').querySelectorAll('[data-dam]').forEach((b) => { b.onclick = () => rincian(b.dataset.dam, muat); });
+    tiap($('#badan'), 'ekor', (v) => rincianHewan(v, muat));
+    tiap($('#badan'), 'batch', (v) => isiBatch(v, muat));
+    tiap($('#badan'), 'dam', (v) => rincian(v, muat));
   }
   async function muat() {
     const u = ++urut;
@@ -154,7 +151,7 @@ function halDasbor() {
   if (bisaNyata) pewaktu = setInterval(() => { if (!document.hidden && !contoh() && !$('#dialog').open && !$('#badan').contains(document.activeElement)) muat(); }, p === 'kementerian' ? 60000 : 15000);
 }
 function halContohJemaah() {
-  isi(`<div class="dsb"><div class="kepala"><div><h1>${esc(R.jemaah.title)}</h1><p class="redup">Gambaran layar jemaah setelah semua tahap berjalan.</p></div></div>
+  isi(`<div class="dsb">${kepala({ judul: esc(R.jemaah.title), ket: 'Gambaran layar jemaah setelah semua tahap berjalan.' })}
     <p class="catatan">Nama, nomor, bukti, dan kode QR di halaman ini adalah contoh dari presentasi.</p><div class="tata"><div id="badan">${phones()}</div>${modul(R.jemaah)}</div></div>`);
   pakaiGaya($('#badan'));
 }

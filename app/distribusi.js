@@ -23,7 +23,7 @@ function halPaket(buka) {
   const semua = (d) => Object.values(d.jumlah).reduce((a, b) => a + b, 0), J = (...k) => (d) => k.reduce((a, x) => a + (d.jumlah[x] ?? 0), 0);
   const saringan = [['Semua', '', semua], ['Menuju gudang', 'DIKEMAS,KEMBALI', J('DIKEMAS', 'KEMBALI')], ['Di gudang dingin', 'DI_GUDANG', J('DI_GUDANG')], ['Dalam pengiriman', 'DIMUAT,DIKIRIM', J('DIMUAT', 'DIKIRIM')], ['Diterima mustahik', 'DITERIMA', J('DITERIMA')], ['Selisih', 'SELISIH,SELISIH_DISETUJUI', J('SELISIH', 'SELISIH_DISETUJUI')]];
   let t = boleh('gudang.masuk') ? 1 : 0, hal = 1, cari = '', ketik = false;
-  halaman('<div><h1>Paket daging</h1><p class="redup">Satu ekor menjadi 4 paket. Setiap paket dilacak dari RPH sampai mustahik.</p></div>', async () => {
+  halaman({ judul: 'Paket daging', ket: 'Satu ekor menjadi 4 paket. Setiap paket dilacak dari RPH sampai mustahik.' }, async () => {
     const d = await api(`/paket?hal=${hal}&q=${encodeURIComponent(cari)}${saringan[t][1] ? '&status=' + saringan[t][1] : ''}`);
     return (el, muat) => {
       const akhir = Math.max(1, Math.ceil(d.total / d.per_halaman)), pilih = t === 1 && boleh('gudang.masuk') && d.baris.length;
@@ -32,20 +32,17 @@ function halPaket(buka) {
       el.innerHTML = `${boleh('paket.kemas') ? `<section class="panel"><h2>Siap dikemas</h2>${tabel(['Eartag', 'Nomor DAM', 'LAZ', '#Karkas', ''], d.siap.map((h) => [eartagBtn(h.eartag), `<span class="angka">${esc(h.dam)}</span>`, esc(pendek(h.laz)), kg(h.karkas), `<button type="button" data-kemas="${esc(h.eartag)}">Kemas 4 paket</button>`]), 'Tidak ada. Hewan muncul di sini setelah buktinya disahkan dan karkasnya ditimbang.')}</section>` : ''}
         ${tab(saringan.map(([nama, , f]) => [nama, f(d)]), t)}
         <section class="panel"><div class="alat"><h2>${saringan[t][0]}</h2><form id="cariP" role="search"><input type="search" id="qp" maxlength="40" placeholder="Nomor paket, DAM, eartag, surat" aria-label="Cari nomor paket, DAM, eartag, atau surat jalan" value="${esc(cari)}"></form></div>
-        ${pilih ? '<div class="sebaris massal"><label><input type="checkbox" id="semua">Pilih semua di halaman ini</label><span class="kecil redup" id="terpilih"></span><button type="button" id="terimaG">Terima di gudang</button></div>' : ''}
-        ${tabel([...(pilih ? [null] : []), 'Paket', 'Nomor DAM', 'LAZ', '#Berat', 'Tujuan', 'Status', ''], d.baris.map((k) => [...(pilih ? [`<input type="checkbox" name="pkt" value="${esc(k.nomor)}" aria-label="Pilih ${esc(k.nomor)}">`] : []), paketBtn(k.nomor), `<span class="angka">${esc(k.dam)}</span><small>${esc(k.eartag)}</small>`, esc(pendek(k.laz)), kg(k.berat),
+        ${pilih ? bilahMassal('<button type="button" id="terimaG">Terima di gudang</button>') : ''}
+        ${tabel([...(pilih ? [null] : []), 'Paket', 'Nomor DAM', 'LAZ', '#Berat', 'Tujuan', 'Status', ''], d.baris.map((k) => [...(pilih ? [kotakPilih('pkt', k.nomor)] : []), paketBtn(k.nomor), `<span class="angka">${esc(k.dam)}</span><small>${esc(k.eartag)}</small>`, esc(pendek(k.laz)), kg(k.berat),
           k.mustahik ? `${esc(k.titik)}<small>${esc(k.desa)}, ${esc(k.kab_kota)}</small>` : 'Belum', statusPaket(k),
           k.status === 'SELISIH' && boleh('selisih-paket.putus') ? `<button type="button" data-putus="${esc(k.nomor)}">Putuskan</button>` : boleh('paket.kemas') && k.status === 'DIKEMAS' ? `<button type="button" class="kedua" data-label="${esc(k.eartag)}">Cetak label</button>` : '']), cari ? 'Tidak ada paket yang cocok dengan pencarian.' : 'Tidak ada paket di sini.')}<div class="hal">${navHal(hal, akhir)}</div></section>`;
-      const tiap = (k, fn) => el.querySelectorAll(`[data-${k}]`).forEach((b) => { b.onclick = () => fn(b.dataset[k], b); });
-      tiap('tab', (v) => { t = Number(v); hal = 1; muat(); }); tiap('ke', (v) => { hal = Number(v); muat(); });
-      tiap('paket', (v) => rincianPaket(v, muat)); tiap('ekor', (v) => rincianHewan(v, muat)); tiap('label', cetakLabel);
-      tiap('putus', (v) => putuskanSelisih(v, muat)); tiap('kemas', (v) => formKemas(d.siap.find((h) => h.eartag === v), d.gudang, muat));
+      pasangTab(el, (v) => { t = v; hal = 1; muat(); }); pasangHal(el, (v) => { hal = v; muat(); });
+      tiap(el, 'paket', (v) => rincianPaket(v, muat)); tiap(el, 'ekor', (v) => rincianHewan(v, muat)); tiap(el, 'label', cetakLabel);
+      tiap(el, 'putus', (v) => putuskanSelisih(v, muat)); tiap(el, 'kemas', (v) => formKemas(d.siap.find((h) => h.eartag === v), d.gudang, muat));
       ketik = cariLangsung('#cariP', '#qp', { cari, ketik, sisaKetik, terapkan: (v) => { cari = v; hal = 1; ketik = true; muat(); } });
       if (buka) { const x = buka; buka = null; rincianPaket(x, muat); }
       if (!pilih) return;
-      const kotak = [...el.querySelectorAll('[name=pkt]')], dipilih = () => kotak.filter((k) => k.checked).map((k) => k.value);
-      const segar = () => { const j = dipilih().length; $('#terpilih').textContent = j ? `${n(j)} paket dipilih` : 'Pilih paket yang sudah ada di gudang'; $('#terimaG').disabled = !j; $('#semua').checked = j === kotak.length; };
-      kotak.forEach((k) => { k.onchange = segar; }); $('#semua').onchange = (e) => { kotak.forEach((k) => { k.checked = e.target.checked; }); segar(); }; segar();
+      const dipilih = pasangMassal(el, 'pkt', { satuan: 'paket', ajakan: 'Pilih paket yang sudah ada di gudang' });
       $('#terimaG').onclick = () => kerjakan($('#terimaG'), $('#galat'), async () => { const r = await api('/paket/masuk', { nomor: dipilih() }); kabari(`${n(r.jumlah)} paket masuk gudang`); await muat(); });
     };
   });
@@ -53,7 +50,7 @@ function halPaket(buka) {
 function formKemas(h, gudang, muat) {
   const bagi = Math.floor(h.karkas / 4 * 10) / 10;
   tanya({ judul: `Kemas ${esc(h.eartag)}`, tombol: 'Simpan dan buat label', isi: `<p>Karkas ${kg(h.karkas)}, dibagi 4. Sesuaikan dengan hasil timbangan.</p><div class="empat">${[1, 2, 3, 4].map((i) => isian('berat' + i, `Paket ${i} (kg)`, `inputmode="decimal" autocomplete="off" value="${String(bagi).replace('.', ',')}"`)).join('')}</div>
-    ${gudang.length > 1 ? `<div><label for="gudangK">Gudang tujuan</label><select id="gudangK">${gudang.map((g) => `<option value="${g.id}">${esc(g.nama)}</option>`).join('')}</select></div>` : ''}`, kirim: async () => {
+    ${gudang.length > 1 ? isianPilih('gudangK', 'Gudang tujuan', gudang.map((g) => [g.id, g.nama])) : ''}`, kirim: async () => {
     await api(`/hewan/${h.eartag}/kemas`, { berat: [1, 2, 3, 4].map((i) => $('#berat' + i).value), gudang_id: $('#gudangK') ? Number($('#gudangK').value) : undefined });
     await muat(); await cetakLabel(h.eartag);
   } });
@@ -64,17 +61,17 @@ async function cetakLabel(eartag) {
     bukaDialog(`<div class="susun">${judulDialog(`Label paket ${esc(eartag)}`)}<div class="label4">${paket.map((p) => `<article class="lbl">${gambarQr(p.qr, 'QR ' + p.nomor)}<div><small>DAGING HADYU</small><b class="angka">${esc(p.nomor)}</b><span>Paket ${p.urut} dari 4 · ${kg(p.berat)}</span><span>${esc(pendek(p.laz))}</span><span>${p.jenis === 'DOMBA' ? 'Domba' : 'Kambing'} · ${esc(p.eartag)}</span><span>Dikemas ${waktu(p.dikemas_pada)}</span><span>Simpan pada −18°C</span></div></article>`).join('')}</div>
       <div class="tindakan"><button type="button" class="kedua" id="tutup">Tutup</button><button type="button" id="cetakL">Cetak label</button></div></div>`);
     $('#cetakL').onclick = () => cetak('label');
-  } catch (e) { kabari(e.message); }
+  } catch (e) { kabari(e.message, 'er'); }
 }
 function putuskanSelisih(nomor, sesudah) {
   tanya({ judul: `Putuskan ${esc(nomor)}`, isi: `<p>Paket ini tidak akan diganti. Sertifikat menyebutkan jumlah paket yang benar-benar diterima.</p>${isian('tl', 'Tindak lanjut')}`, tombol: 'Tutup selisih', kirim: async () => { await api(`/paket/${nomor}/putus-selisih`, { tindak_lanjut: $('#tl').value }); await usaiH(`Selisih ${nomor} ditutup`, sesudah)(); } });
 }
 function laporkan(nomor, sesudah) {
   const kirim = boleh('paket.serah');
-  tanya({ judul: `Laporkan ${esc(nomor)}`, tombol: 'Simpan laporan', bahaya: true, isi: `<div><label for="sebab">Yang terjadi</label><select id="sebab">${Object.entries(SEBAB).filter(([k]) => kirim || k !== 'KEMBALI').map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>${isian('alasan', 'Penjelasan')}<p class="kecil redup">Jangan menulis nama mustahik di sini.${kirim ? ' Mustahiknya kembali menunggu paket lain.' : ''}</p>`, kirim: async () => { await api(`/paket/${nomor}/lapor`, { sebab: $('#sebab').value, alasan: $('#alasan').value }); await usaiH(`${nomor} dilaporkan`, sesudah)(); } });
+  tanya({ judul: `Laporkan ${esc(nomor)}`, tombol: 'Simpan laporan', bahaya: true, isi: `${isianPilih('sebab', 'Yang terjadi', Object.entries(SEBAB).filter(([k]) => kirim || k !== 'KEMBALI'))}${isian('alasan', 'Penjelasan')}<p class="kecil redup">Jangan menulis nama mustahik di sini.${kirim ? ' Mustahiknya kembali menunggu paket lain.' : ''}</p>`, kirim: async () => { await api(`/paket/${nomor}/lapor`, { sebab: $('#sebab').value, alasan: $('#alasan').value }); await usaiH(`${nomor} dilaporkan`, sesudah)(); } });
 }
 const mustahikHtml = (m) => (m ? `<b>${esc(m.nama)}</b>${m.alamat ? `<br><small>${esc(m.alamat)}</small>` : ''}` : 'Belum');
-async function rincianPaket(nomor, sesudah) {
+async function rincianPaket(nomor, sesudah, kembali) {
   try {
     const { paket: k, serah, milik_saya: saya } = await api('/paket/' + encodeURIComponent(nomor)), antar = k.status === 'DIKIRIM' && saya && boleh('paket.serah');
     const lapor = boleh('paket.lapor') && (antar || (boleh('gudang.masuk') && ['DIKEMAS', 'DI_GUDANG', 'KEMBALI'].includes(k.status)));
@@ -83,29 +80,28 @@ async function rincianPaket(nomor, sesudah) {
       <dl><dt>Nomor DAM</dt><dd class="angka">${esc(k.dam)}</dd><dt>Eartag</dt><dd class="angka">${esc(k.eartag)}</dd><dt>LAZ</dt><dd>${esc(k.laz)}</dd>${k.mustahik ? `<dt>Surat jalan</dt><dd class="angka">${esc(k.surat)}</dd><dt>Titik</dt><dd>${esc(k.titik)}, ${esc(k.desa)}, ${esc(k.kab_kota)}</dd><dt>Mustahik</dt><dd>${mustahikHtml(k.mustahik)}</dd>` : ''}${k.tindak_lanjut ? `<dt>Tindak lanjut</dt><dd>${esc(k.tindak_lanjut)}</dd>` : ''}</dl>
       ${serah ? `<figure class="bukti">${serah.foto ? `<img src="${esc(serah.foto)}" alt="Foto serah terima ${esc(k.nomor)}"><img class="ttd" src="${esc(serah.ttd)}" alt="Tanda tangan penerima">` : '<p class="kosong">Foto, tanda tangan, dan lokasi tercatat, tetapi hanya terbuka untuk pelaksana program LAZ.</p>'}
         <figcaption>${serah.contoh ? '<span class="status wa">Contoh demo</span> ' : ''}${serah.lat === undefined ? `GPS tercatat (±${n(serah.akurasi)} m)` : `GPS ${serah.lat.toFixed(5)}, ${serah.lng.toFixed(5)} (±${n(serah.akurasi)} m)`}<br>Sidik foto <code>${esc(serah.sidik_foto.slice(0, 16))}…</code></figcaption></figure>` : ''}
-      <div><h3>Perjalanan paket</h3><ol class="tahapan">${jalan.map(([nama, w, ket]) => `<li class="${w ? 'sudah' : ''}"><b>${nama}</b><span>${w ? `${ket ? ket + ' · ' : ''}${waktu(w)}` : 'Belum'}</span></li>`).join('')}</ol></div>
-      <div class="tindakan"><button type="button" class="kedua" id="tutup">Tutup</button><span class="sebaris">${lapor ? '<button type="button" class="bahaya" id="laporP">Laporkan masalah</button>' : ''}${antar ? '<button type="button" id="serahP">Serahkan</button>' : ''}</span></div></div>`);
+      <div><h3>Perjalanan paket</h3>${tahapan(jalan)}</div>
+      <div class="tindakan"><button type="button" class="kedua" id="tutup">Tutup</button><span class="sebaris">${lapor ? '<button type="button" class="bahaya" id="laporP">Laporkan masalah</button>' : ''}${antar ? '<button type="button" id="serahP">Serahkan</button>' : ''}</span></div></div>`, { kembali });
     if (lapor) $('#laporP').onclick = () => laporkan(k.nomor, sesudah);
     if (antar) $('#serahP').onclick = () => { D.close(); rekam({ serah: k, sesudah }); };
-  } catch (e) { kabari(e.message); }
+  } catch (e) { kabari(e.message, 'er'); }
 }
 
 /* ---------- pengiriman ---------- */
 function halKirim() {
-  halaman(`<div><h1>Pengiriman</h1><p class="redup">Satu surat jalan untuk satu titik. Petugas gudang menyusunnya, petugas pengiriman menghitung ulang lalu mengantarnya.</p></div>${boleh('surat.susun') ? '<button type="button" id="susunS">Susun surat jalan</button>' : ''}`, async () => {
+  halaman({ judul: 'Pengiriman', ket: 'Satu surat jalan untuk satu titik. Petugas gudang menyusunnya, petugas pengiriman menghitung ulang lalu mengantarnya.', aksi: boleh('surat.susun') ? '<button type="button" id="susunS">Susun surat jalan</button>' : '' }, async () => {
     const d = await api('/surat');
     return (el, muat) => {
       el.innerHTML = `${boleh('surat.susun') ? `<section class="panel"><h2>Mustahik yang menunggu paket</h2>${tabel(['Titik', 'LAZ', '#Menunggu', '#Stok gudang'], d.titik.map((t) => [`${esc(t.nama)}<small>${esc(t.desa)}, ${esc(t.kab_kota)}</small>`, esc(pendek(t.laz)), n(t.menunggu), n(d.stok.find((s) => s.laz_id === t.laz_id)?.n ?? 0)]), 'Belum ada. Pelaksana program LAZ mencatat mustahik di halaman Mustahik.')}</section>` : ''}
         <section class="panel"><h2>Surat jalan</h2>${tabel(['Nomor', 'Titik', 'LAZ', 'Petugas', '#Diterima', 'Status', ''], d.surat.map((s) => [`<button type="button" class="tautan angka" data-surat="${esc(s.nomor)}">${esc(s.nomor)}</button>`, `${esc(s.titik)}<small>${esc(s.desa)}, ${esc(s.kab_kota)}</small>`, esc(pendek(s.laz)), esc(s.petugas), `<span class="angka">${n(s.diterima)} dari ${n(s.jumlah)}</span>`, `${status(s.status, SURAT[s.status])}${s.berangkat_pada ? `<small>${waktu(s.berangkat_pada)}</small>` : ''}`,
         s.status === 'DISIAPKAN' && boleh('surat.susun') ? `<button type="button" class="bahaya" data-batal="${esc(s.nomor)}">Batalkan</button>` : s.status === 'DISIAPKAN' && s.milik_saya ? `<button type="button" data-jalan="${esc(s.nomor)}">Berangkat</button>` : s.status === 'DIKIRIM' && s.milik_saya ? `<button type="button" data-surat="${esc(s.nomor)}">Serah terima</button>` : '']), 'Belum ada surat jalan.')}</section>`;
-      const tiap = (k, fn) => el.querySelectorAll(`[data-${k}]`).forEach((b) => { b.onclick = () => fn(b.dataset[k], b); });
-      tiap('surat', (v) => rincianSurat(v, muat));
-      tiap('batal', (v, b) => kerjakan(b, $('#galat'), async () => { await api(`/surat/${v}/batal`, {}); kabari(`${v} dibatalkan`); await muat(); }));
-      tiap('jalan', (v) => tanya({ judul: `Berangkatkan ${esc(v)}`, isi: `<p>Hitung paket yang sudah ada di truk.</p>${isian('hitung', 'Jumlah paket di truk', 'inputmode="numeric" autocomplete="off"')}`, tombol: 'Berangkat', kirim: async () => { await api(`/surat/${v}/berangkat`, { jumlah: Number($('#hitung').value) }); await usaiH(`${v} berangkat`, muat)(); } }));
+      tiap(el, 'surat', (v) => rincianSurat(v, muat));
+      tiap(el, 'batal', (v, b) => kerjakan(b, $('#galat'), async () => { await api(`/surat/${v}/batal`, {}); kabari(`${v} dibatalkan`); await muat(); }));
+      tiap(el, 'jalan', (v) => tanya({ judul: `Berangkatkan ${esc(v)}`, isi: `<p>Hitung paket yang sudah ada di truk.</p>${isian('hitung', 'Jumlah paket di truk', 'inputmode="numeric" autocomplete="off"')}`, tombol: 'Berangkat', kirim: async () => { await api(`/surat/${v}/berangkat`, { jumlah: Number($('#hitung').value) }); await usaiH(`${v} berangkat`, muat)(); } }));
       if ($('#susunS')) $('#susunS').onclick = () => {
         const siap = d.titik.map((t) => ({ ...t, maks: Math.min(t.menunggu, d.stok.find((s) => s.laz_id === t.laz_id)?.n ?? 0, 200) })).filter((t) => t.maks);
         if (!siap.length || !d.petugas.length) return kabari(!d.titik.length ? 'Belum ada mustahik yang menunggu.' : !siap.length ? 'Belum ada paket di gudang untuk mustahik yang menunggu.' : 'Belum ada petugas pengiriman yang aktif.');
-        tanya({ judul: 'Susun surat jalan', tombol: 'Simpan', isi: `<div><label for="titikS">Titik serah terima</label><select id="titikS">${siap.map((t) => `<option value="${t.id}">${esc(t.nama)}, ${esc(t.kab_kota)} (${esc(pendek(t.laz))})</option>`).join('')}</select></div><div class="dua">${isian('jumlahS', 'Jumlah paket', `inputmode="numeric" value="${siap[0].maks}"`)}<div><label for="petugasS">Petugas pengiriman</label><select id="petugasS">${d.petugas.map((p) => `<option value="${p.id}">${esc(p.nama)}</option>`).join('')}</select></div></div><p class="kecil redup">Paket yang lebih dulu dikemas dikirim lebih dulu, satu paket untuk satu mustahik.</p>`, kirim: async () => {
+        tanya({ judul: 'Susun surat jalan', tombol: 'Simpan', isi: `${isianPilih('titikS', 'Titik serah terima', siap.map((t) => [t.id, `${t.nama}, ${t.kab_kota} (${pendek(t.laz)})`]))}<div class="dua">${isian('jumlahS', 'Jumlah paket', `inputmode="numeric" value="${siap[0].maks}"`)}${isianPilih('petugasS', 'Petugas pengiriman', d.petugas.map((p) => [p.id, p.nama]))}</div><p class="kecil redup">Paket yang lebih dulu dikemas dikirim lebih dulu, satu paket untuk satu mustahik.</p>`, kirim: async () => {
           const r = await api('/surat', { titik_id: Number($('#titikS').value), jumlah: Number($('#jumlahS').value), petugas_id: Number($('#petugasS').value) }); await usaiH(`${r.nomor} siap berangkat`, muat)(); } });
         $('#titikS').onchange = (e) => { $('#jumlahS').value = siap.find((t) => t.id === Number(e.target.value)).maks; };
       };
@@ -120,9 +116,9 @@ async function rincianSurat(nomor, sesudah) {
       <dl><dt>Titik</dt><dd>${esc(s.titik)}, ${esc(s.desa)}, ${esc(s.kab_kota)}</dd><dt>Petugas</dt><dd>${esc(s.petugas)}</dd><dt>Berangkat</dt><dd>${s.berangkat_pada ? waktu(s.berangkat_pada) : 'Belum'}</dd></dl>
       <ul class="antar">${paket.map((k) => `<li><div>${paketBtn(k.nomor)}<p>${k.mustahik ? mustahikHtml(k.mustahik) : `<span class="redup">${k.sebab ? SEBAB[k.sebab] : 'Dikembalikan ke gudang'}</span>`}</p></div>${k.status === 'DIKIRIM' && s.milik_saya ? `<button type="button" data-serah="${esc(k.nomor)}">Serahkan</button>` : statusP(k.status)}</li>`).join('') || '<li class="redup">Surat ini tidak memuat paket.</li>'}</ul>
       <div class="tindakan"><button type="button" class="kedua" id="tutup">Tutup</button></div></div>`);
-    D.querySelectorAll('[data-paket]').forEach((b) => { b.onclick = () => rincianPaket(b.dataset.paket, sesudah); });
+    tiap(D, 'paket', (v) => rincianPaket(v, sesudah, () => rincianSurat(nomor, sesudah)));
     D.querySelectorAll('[data-serah]').forEach((b) => { b.onclick = () => { D.close(); rekam({ serah: paket.find((k) => k.nomor === b.dataset.serah), sesudah: kembali }); }; });
-  } catch (e) { kabari(e.message); }
+  } catch (e) { kabari(e.message, 'er'); }
 }
 // Kotak tanda tangan. ambil() mengembalikan JPEG base64, atau null jika masih kosong.
 function kotakTtd(kanvas, berubah) {
@@ -139,7 +135,7 @@ function kotakTtd(kanvas, berubah) {
 
 /* ---------- mustahik ---------- */
 function halMustahik() {
-  halaman('<div><h1>Mustahik</h1><p class="redup">Setiap mustahik menerima satu paket. Nama dan alamatnya hanya terbuka untuk pelaksana program dan petugas yang sedang mengantar.</p></div><button type="button" id="catatM">Catat mustahik</button>', async () => {
+  halaman({ judul: 'Mustahik', ket: 'Setiap mustahik menerima satu paket. Nama dan alamatnya hanya terbuka untuk pelaksana program dan petugas yang sedang mengantar.', aksi: '<button type="button" id="catatM">Catat mustahik</button>' }, async () => {
     const d = await api('/titik');
     return (el, muat) => {
       const jml = (k) => d.titik.reduce((a, x) => a + Number(x[k]), 0);
@@ -149,12 +145,12 @@ function halMustahik() {
         try {
           const r = await api('/titik/' + b.dataset.titik);
           bukaDialog(`<div class="susun">${judulDialog(esc(r.nama))}${tabel(['Mustahik', 'Paket'], r.mustahik.map((m) => [mustahikHtml(m), m.paket ? `<span class="angka">${esc(m.paket)}</span> ${statusP(m.status)}` : 'Menunggu']), 'Belum ada mustahik.')}<div class="tindakan"><button type="button" class="kedua" id="tutup">Tutup</button></div></div>`);
-        } catch (e) { kabari(e.message); }
+        } catch (e) { kabari(e.message, 'er'); }
       }; });
       $('#catatM').onclick = () => {
         tanya({ judul: 'Catat mustahik', tombol: 'Simpan', isi: `<div class="dua">${isian('titikM', 'Titik serah terima', 'maxlength="80" placeholder="Balai Desa Sumberjo"')}${isian('desaM', 'Desa atau kelurahan', 'maxlength="60"')}${isian('kabM', 'Kab/kota', 'maxlength="60"')}</div>
-          <div><label for="orangM">Nama dan alamat, satu mustahik per baris</label><textarea id="orangM" rows="6" placeholder="Nama; RT 02 RW 01"></textarea></div>${S.demo ? '<p class="kecil redup">Situs demo: jangan isi data mustahik sungguhan. <button type="button" class="tautan" id="contohM">Isi 4 mustahik contoh</button></p>' : ''}`, kirim: async () => {
-          const mustahik = $('#orangM').value.split('\n').map((x) => x.trim()).filter(Boolean).map((x, i) => { const [nama, ...a] = x.split(';'); if (!a.join('').trim()) throw new Error(`Baris ${i + 1}: tulis nama, titik koma, lalu alamatnya.`); return { nama, alamat: a.join(';') }; });
+          ${isianArea('orangM', 'Nama dan alamat, satu mustahik per baris', 'rows="6" placeholder="Nama; RT 02 RW 01"')}${S.demo ? '<p class="kecil redup">Situs demo: jangan isi data mustahik sungguhan. <button type="button" class="tautan" id="contohM">Isi 4 mustahik contoh</button></p>' : ''}`, kirim: async () => {
+          const mustahik = $('#orangM').value.split('\n').map((x) => x.trim()).filter(Boolean).map((x, i) => { const [nama, ...a] = x.split(';'); if (!a.join('').trim()) throw galatKolom('orangM', `Baris ${i + 1}: tulis nama, titik koma, lalu alamatnya.`); return { nama, alamat: a.join(';') }; });
           const r = await api('/titik', { titik: $('#titikM').value, desa: $('#desaM').value, kab_kota: $('#kabM').value, mustahik }); await usaiH(`${n(r.jumlah)} mustahik tercatat`, muat)();
         } });
         if ($('#contohM')) $('#contohM').onclick = () => { const no = 100 + crypto.getRandomValues(new Uint32Array(1))[0] % 900; $('#titikM').value = 'Balai Desa Contoh'; $('#desaM').value = 'Desa Contoh'; $('#kabM').value = 'Kab. Grobogan'; $('#orangM').value = ['Siti', 'Budi', 'Wati', 'Joko'].map((x, i) => `${x} Contoh ${no + i}; RT 0${i + 1} RW 01`).join('\n'); };
@@ -190,7 +186,7 @@ async function lihatSertifikat(dam, sesudah) {
       <div class="gulir">${sertifikatHtml(s)}</div><p class="salah" role="alert"></p><div class="tindakan"><button type="button" class="kedua" id="tutup">Tutup</button><span class="sebaris"><a class="tombol" href="${esc(s.tautan)}" target="_blank" rel="noopener">Halaman verifikasi</a>${tahan ? '<button type="button" class="bahaya" id="tahanS">Tahan sertifikat</button>' : ''}${lepas ? '<button type="button" id="lepasS">Lepas sertifikat</button>' : ''}</span></div></div>`);
     if (tahan) $('#tahanS').onclick = () => tanya({ judul: `Tahan ${esc(s.nomor)}`, isi: `<p>Jemaah dan halaman QR akan melihat bahwa sertifikat ini sedang ditahan. Yang melepasnya pimpinan LAZ.</p>${isian('alasan', 'Alasan')}`, tombol: 'Tahan sertifikat', bahaya: true, kirim: async () => { await api(`/dam/${dam}/sertifikat/tahan`, { alasan: $('#alasan').value }); await usaiH(`${s.nomor} ditahan`, sesudah)(); } });
     if (lepas) $('#lepasS').onclick = () => kerjakan($('#lepasS'), $('.salah', D), async () => { await api(`/dam/${dam}/sertifikat/lepas`, {}); await usaiH(`${s.nomor} dilepas`, sesudah)(); });
-  } catch (e) { kabari(e.message); }
+  } catch (e) { kabari(e.message, 'er'); }
 }
 
 /* ---------- dasbor logistik ---------- */

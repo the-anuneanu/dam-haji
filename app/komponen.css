@@ -29,13 +29,15 @@ main:focus{outline:0}
 .loncat{position:fixed;left:var(--j4);top:var(--j2);z-index:var(--z-kabar);padding:var(--j2) var(--j4);border-radius:var(--r2);background:var(--putih);border:1px solid var(--garis);transform:translateY(-200%)}
 .loncat:focus{transform:none}
 
-/* 2. Tombol: utama (tanpa kelas), kedua, bahaya, tautan, ikon */
+/* 2. Tombol: utama (tanpa kelas, atau a.tombol.utama untuk tautan), kedua, bahaya, tautan, ikon */
 button,input,select,textarea{font:inherit}
 button,a.tombol{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:var(--j2);min-height:var(--sentuh);padding:0 var(--j4);border:1px solid transparent;border-radius:var(--r2);background:var(--hijau);color:var(--putih);font-weight:600;line-height:1.3;text-decoration:none;transition:background var(--cepat),border-color var(--cepat)}
 button:hover:enabled{background:var(--hijau2)}
 button:disabled{opacity:.5;cursor:not-allowed}
 button.kedua,a.tombol{background:var(--putih);color:var(--hijau);border-color:var(--garis)}
 button.kedua:hover:enabled,a.tombol:hover{background:var(--lembut);border-color:var(--titik)}
+a.tombol.utama{background:var(--hijau);color:var(--putih);border-color:transparent}
+a.tombol.utama:hover{background:var(--hijau2)}
 button.bahaya{background:var(--putih);color:var(--buruk);border-color:var(--buruk-garis)}
 button.bahaya:hover:enabled{background:var(--buruk-lembut)}
 button.tautan{display:inline;min-height:0;padding:0;border:0;border-radius:var(--r4);background:none;color:var(--hijau);text-align:left;text-decoration:underline;text-underline-offset:3px}

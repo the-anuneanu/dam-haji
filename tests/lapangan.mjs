@@ -52,6 +52,12 @@ try {
   assert(r.length === 1 && r[0].jenis === "SKSH" && unduh.headers.get("content-type") === "application/pdf" && unduh.headers.get("content-disposition").startsWith("attachment") && Buffer.from(await unduh.arrayBuffer()).toString("base64") === pdf, "satu PDF berlaku untuk semua hewannya, dan selalu diunduh, tidak dijalankan di peramban");
   assert((await koreksi("koordinator", "EARTAG", "ET-700001", "ET-700078")).s === 409, "eartag terkunci setelah SKSH terbit");
 
+  console.log("Daftar yang menunggu lampiran");
+  const daftar = async (k) => Object.fromEntries((await A[k]("/lampiran")).d.jenis.map((j) => [j.kode, j]));
+  r = [await daftar("koordinator"), await daftar("rph"), await daftar("gudang"), await daftar("bank"), await daftar("dokter")];
+  assert(r.map((x) => Object.keys(x).join()).join("|") === "FOTO_PENDATAAN|FOTO_TERIMA,FOTO_KEMAS|FOTO_GUDANG|BUKTI_TRANSFER|SKSH" && (await A.juleha("/lampiran")).s === 403, "setiap peran hanya mendapat jenis lampiran tahapnya");
+  assert(r[0].FOTO_PENDATAAN.menunggu === 4 && r[3].BUKTI_TRANSFER.baris[0].objek === "TRF48-00001" && r[1].FOTO_TERIMA.total === 0 && r[2].FOTO_GUDANG.total === 0 && r[4].SKSH.total === 4 && r[4].SKSH.menunggu === 0, "yang tahapnya belum terjadi dan yang sudah punya lampiran tidak ditawarkan");
+
   console.log("Lampiran di setiap tahap");
   const unggah = (k, jenis, objek, berkas) => A[k]("/lampiran", { jenis, objek, berkas });
   assert((await unggah("koordinator", "FOTO_PENDATAAN", "ET-700001", jpeg("data"))).s === 201 && (await unggah("koordinator", "FOTO_PENDATAAN", "ET-700002", jpeg("data"))).s === 409, "foto pendataan tersimpan, dan foto yang sama tidak bisa dipakai lagi");
@@ -90,7 +96,10 @@ try {
   r = await koreksi("rph", "BERAT_PAKET", P[0], "2,3");
   assert((await A.pRph(`/koreksi/${r.d.id}/putus`, { setuju: true })).s === 200 && (await A.rph("/paket/" + P[0])).d.paket.berat === 2.3, "berat paket dikoreksi");
   assert((await unggah("rph", "FOTO_KEMAS", P[0], jpeg("kemas"))).s === 201 && (await unggah("gudang", "FOTO_GUDANG", P[0], jpeg("gudang"))).s === 409, "foto pengemasan tersimpan, foto gudang menunggu paketnya diterima");
+  assert((await daftar("koordinator")).FOTO_PENDATAAN.menunggu === 3 && (await daftar("rph")).FOTO_KEMAS.menunggu === P.length - 1, "yang sudah diunggah hilang dari daftar");
   await A.gudang("/paket/masuk", { nomor: P });
+  r = (await daftar("gudang")).FOTO_GUDANG;
+  assert(r.menunggu === P.length && r.baris.every((x) => P.includes(x.objek)), "paket yang baru diterima menunggu foto gudang");
   assert((await unggah("gudang", "FOTO_GUDANG", P[0], jpeg("gudang"))).s === 201, "foto gudang tersimpan setelah paket diterima");
   assert((await A.gudang(`/paket/${P[7]}/lapor`, { sebab: "RUSAK", alasan: "plastiknya sobek" })).s === 422 && (await A.gudang(`/paket/${P[7]}/lapor`, { sebab: "RUSAK", alasan: "plastiknya sobek", foto: jpeg("rusak") })).s === 200 && (await A.program("/paket/" + P[7])).d.lampiran[0].jenis === "PAKET_BERMASALAH", "paket rusak wajib berfoto, dan LAZ melihat fotonya");
   await A.program("/titik", { titik: "Balai Desa Uji", desa: "Desa Uji", kab_kota: "Kab. Grobogan", mustahik: [1, 2, 3].map((i) => ({ nama: `Tertutup Salah${i}`, alamat: `Gang Rahasia ${i}` })) });

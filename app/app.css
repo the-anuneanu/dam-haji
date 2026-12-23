@@ -76,6 +76,7 @@
 .contohBingkai .kepalaContoh .status{background:var(--emas);color:var(--atas-emas)}
 .contohBingkai .kepalaContoh p{flex:1 0 100%;color:var(--wa2)}
 .catatanDasbor{margin-bottom:var(--j4)}
+.unggahan{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--j3)}.unggahan>div{flex:1 1 280px}.unggahan p{margin:0}
 .tugas{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:var(--j2)}
 .tugas a{display:flex;align-items:center;gap:var(--j3);height:100%;padding:var(--j2) var(--j3);border:1px solid var(--garis);border-radius:var(--r2);color:inherit;text-decoration:none}
 .tugas a:hover{background:var(--lembut);border-color:var(--titik)}

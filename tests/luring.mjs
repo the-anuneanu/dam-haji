@@ -52,7 +52,9 @@ try {
     const [k] = await semua("kunci"), baca = (x) => new TextDecoder().decode(x.segel.isi);
     return { ekspor: k.extractable, isi: (await semua("antrean")).concat(await semua("bekal")).map((x) => baca(x) + Object.keys(x)).join() };
   });
-  assert(lokal.ekspor === false && !/ET-8|DAM48|demo\.|hak/.test(lokal.isi), "isi antrean dan daftar pekerjaan terenkripsi di ponsel");
+  // Penanda minimal 4 huruf: foto terenkripsi panjangnya puluhan ribu byte acak, jadi kata 3 huruf bisa muncul kebetulan.
+  const bocor = lokal.isi.match(/ET-8|DAM48|demo\.|"hak"/)?.[0]; if (bocor) console.error("Terbaca di ponsel:", bocor);
+  assert(lokal.ekspor === false && !bocor, "isi antrean dan daftar pekerjaan terenkripsi di ponsel");
   await j.click("#laporK"); await j.selectOption("#jenisK", "ALAT_RUSAK"); await j.fill("#uraianK", "Timbangan mati sejak pagi"); await j.check("#mendesakK");
   const gambar = new PNG({ width: 2400, height: 1800 }); for (let i = 0; i < gambar.data.length; i++) gambar.data[i] = i % 4 === 3 ? 255 : (i * 7919) % 251;
   await j.setInputFiles("#fotoK", { name: "timbangan.png", mimeType: "image/png", buffer: PNG.sync.write(gambar) }); await shot(j, "lapangan-3-lapor-kendala"); await j.click(simpan); await tutup(j);
